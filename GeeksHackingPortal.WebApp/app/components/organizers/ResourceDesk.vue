@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesListResponseResponseResource,
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesOverviewParticipantResourceRedemptionDto,
@@ -27,6 +28,9 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL, parseHackathonDateTimeValue } from '~/utils/hackathon-date-time'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * The resource desk for one event (meal vouchers, swag, …), shared by hackathons and workshops.
  * Same shape as the check-in desk:
@@ -48,7 +52,6 @@ const props = defineProps<{
 type Resource = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesListResponseResponseResource
 type Participant = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesOverviewParticipantResourceRedemptionDto
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const isHackathon = computed(() => props.kind === 'hackathon')
 const activityId = computed(() => props.activityId)
@@ -187,11 +190,11 @@ async function redeemFromList(p: Participant) {
   pendingUserId.value = p.userId
   try {
     await redeem(p.userId)
-    toast.add({ title: `${selectedResource.value?.name ?? 'Resource'} redeemed`, description: `For ${p.userName ?? 'participant'}.`, tone: 'ok' })
+    toast.success(`${selectedResource.value?.name ?? 'Resource'} redeemed`, { description: `For ${p.userName ?? 'participant'}.` })
   }
   catch (error) {
     console.error('Redeem from list failed', error)
-    toast.add({ title: 'Not redeemed', description: getApiErrorMessage(error, 'Try again in a moment.'), tone: 'err' })
+    toast.error('Not redeemed', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
   }
   finally {
     pendingUserId.value = null
@@ -329,11 +332,11 @@ async function saveResource() {
   try {
     if (editingId.value) {
       await updateMutation.mutateAsync({ path: { activityId: activityId.value, resourceId: editingId.value }, body: { ...body, redemptionStmt: body.redemptionStmt ?? null } })
-      toast.add({ title: 'Resource saved', tone: 'ok' })
+      toast.success('Resource saved')
     }
     else {
       const created = await createMutation.mutateAsync({ path: { activityId: activityId.value }, body })
-      toast.add({ title: 'Resource added', tone: 'ok' })
+      toast.success('Resource added')
       const createdId = (created as { id?: string } | undefined)?.id
       if (createdId)
         selectedResourceId.value = createdId
@@ -362,7 +365,7 @@ async function deleteResource() {
     await deleteMutation.mutateAsync({ path: { activityId: activityId.value, resourceId: resource.id } })
     isDeleteOpen.value = false
     selectedResourceId.value = ''
-    toast.add({ title: `${resource.name ?? 'Resource'} deleted`, tone: 'ok' })
+    toast.success(`${resource.name ?? 'Resource'} deleted`)
     refreshResources()
   }
   catch (error) {
@@ -374,63 +377,79 @@ async function deleteResource() {
 
 <template>
   <div class="rd">
-    <GLoading
+    <Empty
       v-if="isLoadingResources"
-      label="Loading resources…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading resources…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <!-- no resources yet -->
-    <GEmptyState
+    <Empty
       v-else-if="!resources.length"
-      icon="material-symbols:redeem-rounded"
-      title="No resources yet"
-      :description="manage ? 'Add things to hand out, like meal vouchers or swag, then redeem them by scanning participants\' QR codes.' : 'This hackathon has no resources to hand out yet.'"
-      bordered
+      class="border-dashed"
     >
-      <template
-        v-if="manage"
-        #actions
-      >
-        <GButton
-          variant="primary"
-          icon="material-symbols:add-rounded"
-          label="Add resource"
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>No resources yet</EmptyTitle>
+        <EmptyDescription>{{ manage ? 'Add things to hand out, like meal vouchers or swag, then redeem them by scanning participants\' QR codes.' : 'This hackathon has no resources to hand out yet.' }}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent v-if="manage">
+        <Button
           @click="openCreate"
-        />
-      </template>
-    </GEmptyState>
+        >
+          <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+          Add resource
+        </Button>
+      </EmptyContent>
+    </Empty>
 
     <template v-else>
       <!-- pick + scan -->
       <div class="rd-top">
-        <GFormField
-          label="Resource"
-          class="rd-top__pick"
-        >
-          <GSelect
-            v-model="selectedResourceId"
-            :items="resourceItems"
-            icon="material-symbols:redeem-rounded"
-          />
-        </GFormField>
-        <GButton
-          variant="primary"
+        <Field class="rd-top__pick">
+          <FieldLabel :for="`${uid}-resource`">Resource</FieldLabel>
+          <Select v-model="selectedResourceId">
+            <SelectTrigger :id="`${uid}-resource`">
+              <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in resourceItems"
+                :key="String(item.value)"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Button
           size="lg"
-          icon="material-symbols:qr-code-scanner-rounded"
-          label="Scan QR code"
-          class="rd-top__scan"
           :disabled="!canRedeem"
+          class="rd-top__scan"
           @click="isScannerOpen = true"
-        />
-        <GButton
+        >
+          <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+          Scan QR code
+        </Button>
+        <Button
           v-if="manage"
           variant="secondary"
           size="lg"
-          icon="material-symbols:add-rounded"
-          label="Add resource"
           class="rd-top__add"
           @click="openCreate"
-        />
+        >
+          <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+          Add resource
+        </Button>
       </div>
 
       <!-- the selected resource -->
@@ -448,11 +467,11 @@ async function deleteResource() {
               >
                 {{ selectedResource.name }}
               </h2>
-              <GBadge
-                :tone="selectedResource.isPublished ? 'ok' : 'neutral'"
-                :variant="selectedResource.isPublished ? 'soft' : 'outline'"
-                :label="selectedResource.isPublished ? 'Published' : 'Unpublished'"
-              />
+              <Badge
+                :variant="badgeVariant(selectedResource.isPublished ? 'ok' : 'neutral', selectedResource.isPublished ? 'soft' : 'outline')"
+              >
+                {{ selectedResource.isPublished ? 'Published' : 'Unpublished' }}
+              </Badge>
             </div>
             <p
               v-if="selectedResource.description"
@@ -465,20 +484,22 @@ async function deleteResource() {
             v-if="manage"
             class="rd-card__tools"
           >
-            <GButton
+            <Button
               variant="ghost"
               size="sm"
-              icon="material-symbols:edit-rounded"
-              label="Edit"
               @click="openEdit(selectedResource)"
-            />
-            <GButton
+            >
+              <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+              Edit
+            </Button>
+            <Button
               variant="ghost"
               size="sm"
-              icon="material-symbols:delete-rounded"
-              label="Delete"
               @click="openDelete"
-            />
+            >
+              <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+              Delete
+            </Button>
           </div>
         </div>
         <p
@@ -488,12 +509,14 @@ async function deleteResource() {
           <span class="rd-note__label">When redeeming</span>
           {{ selectedResource.redemptionStmt }}
         </p>
-        <GAlert
+        <Alert
           v-if="!selectedResource.isPublished"
-          tone="attention"
-          title="Unpublished"
-          :description="manage ? 'Publish it to start redeeming. You can still look at past redemptions.' : 'It can\'t be redeemed until it\'s published. You can still look at past redemptions.'"
-        />
+          variant="attention"
+        >
+          <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+          <AlertTitle>Unpublished</AlertTitle>
+          <AlertDescription>{{ manage ? 'Publish it to start redeeming. You can still look at past redemptions.' : 'It can\'t be redeemed until it\'s published. You can still look at past redemptions.' }}</AlertDescription>
+        </Alert>
       </section>
 
       <div class="rd-live">
@@ -508,23 +531,26 @@ async function deleteResource() {
           />
           {{ updatedLabel ? `Live · updated ${updatedLabel}` : 'Loading…' }}
         </p>
-        <GButton
+        <Button
           variant="ghost"
           size="sm"
-          icon="material-symbols:refresh-rounded"
-          label="Refresh"
-          :loading="isFetchingOverview"
-          loading-label="Refreshing"
+          :disabled="isFetchingOverview"
           @click="refresh"
-        />
+        >
+          <Spinner v-if="isFetchingOverview" aria-label="Refreshing" />
+          <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+          Refresh
+        </Button>
       </div>
 
-      <GAlert
+      <Alert
         v-if="overviewError && !participants.length"
-        tone="err"
-        title="Couldn't load redemptions"
-        :description="getApiErrorMessage(overviewError, 'Refresh to try again.')"
-      />
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Couldn't load redemptions</AlertTitle>
+        <AlertDescription>{{ getApiErrorMessage(overviewError, 'Refresh to try again.') }}</AlertDescription>
+      </Alert>
 
       <div class="rd-stats">
         <GStatTile
@@ -560,55 +586,78 @@ async function deleteResource() {
         >
           Participants
         </h2>
-        <GInput
-          v-model="searchQuery"
-          type="search"
-          icon="material-symbols:search-rounded"
-          placeholder="Search by name"
-          aria-label="Search participants by name"
-        />
-        <GTabs
-          v-model="redeemedFilterModel"
-          :items="redeemedFilters"
-          :content="false"
-          size="sm"
-          aria-label="Show participants"
-          class="self-start"
-        />
+        <InputGroup>
+          <InputGroupInput
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search by name"
+            aria-label="Search participants by name"
+          />
+          <InputGroupAddon>
+            <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+          </InputGroupAddon>
+        </InputGroup>
+        <Tabs v-model="redeemedFilterModel" :unmount-on-hide="false">
+          <TabsList
+            size="sm"
+            aria-label="Show participants"
+            class="self-start"
+          >
+            <TabsTrigger
+              v-for="item in redeemedFilters"
+              :key="item.value"
+              :value="item.value"
+              :disabled="item.disabled"
+            >
+              <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+              {{ item.label }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <div
           v-if="isLoadingOverview"
           class="rd-list"
           aria-busy="true"
         >
-          <GSkeleton
+          <Skeleton
             v-for="i in 5"
             :key="i"
             class="rd-skeleton"
           />
         </div>
-        <GEmptyState
+        <Empty
           v-else-if="!participants.length"
-          icon="material-symbols:group-off-rounded"
-          title="No participants yet"
-          :description="kind === 'hackathon' ? 'Accepted participants show up here.' : 'People who register show up here.'"
-          bordered
-        />
-        <GEmptyState
-          v-else-if="!visibleParticipants.length"
-          icon="material-symbols:search-off-rounded"
-          title="No one matches"
-          description="Try another name, or show everyone."
-          bordered
+          class="border-dashed"
         >
-          <template #actions>
-            <GButton
-              variant="secondary"
-              label="Show everyone"
-              @click="searchQuery = ''; redeemedFilter = 'all'"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:group-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No participants yet</EmptyTitle>
+            <EmptyDescription>{{ kind === 'hackathon' ? 'Accepted participants show up here.' : 'People who register show up here.' }}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <Empty
+          v-else-if="!visibleParticipants.length"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No one matches</EmptyTitle>
+            <EmptyDescription>Try another name, or show everyone.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                variant="secondary"
+                @click="searchQuery = ''; redeemedFilter = 'all'"
+              >
+                Show everyone
+              </Button>
+          </EmptyContent>
+        </Empty>
         <ul
           v-else
           class="rd-list"
@@ -623,36 +672,38 @@ async function deleteResource() {
                 {{ p.userName || 'Unnamed participant' }}
               </p>
               <div class="rd-row__meta">
-                <GBadge
-                  :tone="p.hasRedeemed ? 'ok' : 'neutral'"
-                  :icon="p.hasRedeemed ? 'material-symbols:check-circle-rounded' : undefined"
-                  :label="p.hasRedeemed ? (p.redemptionCount && p.redemptionCount > 1 ? `Redeemed ×${p.redemptionCount}` : 'Redeemed') : 'Not yet'"
+                <Badge
+                  :variant="badgeVariant(p.hasRedeemed ? 'ok' : 'neutral')"
                   size="sm"
-                />
+                >
+                  <Icon v-if="p.hasRedeemed ? 'material-symbols:check-circle-rounded' : undefined" :name="p.hasRedeemed ? 'material-symbols:check-circle-rounded' : undefined" aria-hidden="true" />
+                  {{ p.hasRedeemed ? (p.redemptionCount && p.redemptionCount > 1 ? `Redeemed ×${p.redemptionCount}` : 'Redeemed') : 'Not yet' }}
+                </Badge>
                 <span v-if="p.hasRedeemed">Last {{ formatTime(p.lastRedeemedAt) }}</span>
               </div>
             </div>
             <div class="rd-row__actions">
-              <GButton
-                :variant="p.hasRedeemed ? 'secondary' : 'primary'"
+              <Button
+                :variant="p.hasRedeemed ? 'secondary' : 'default'"
                 size="sm"
-                icon="material-symbols:redeem-rounded"
-                :label="p.hasRedeemed ? 'Redeem again' : 'Redeem'"
+                :disabled="(!canRedeem || !p.userId || (!!pendingUserId && pendingUserId !== p.userId)) || pendingUserId === p.userId"
                 :aria-label="`${p.hasRedeemed ? 'Redeem again' : 'Redeem'} ${selectedResource?.name ?? 'resource'} for ${p.userName ?? 'participant'}`"
-                :loading="pendingUserId === p.userId"
-                loading-label="Redeeming"
-                :disabled="!canRedeem || !p.userId || (!!pendingUserId && pendingUserId !== p.userId)"
                 @click="redeemFromList(p)"
-              />
-              <GButton
+              >
+                <Spinner v-if="pendingUserId === p.userId" aria-label="Redeeming" />
+                <Icon v-else name="material-symbols:redeem-rounded" aria-hidden="true" />
+                {{ p.hasRedeemed ? 'Redeem again' : 'Redeem' }}
+              </Button>
+              <Button
                 variant="ghost"
-                size="sm"
-                icon="material-symbols:history-rounded"
+                size="icon-sm"
+                :disabled="!p.userId"
                 :aria-label="`Redemption history for ${p.userName ?? 'participant'}`"
                 title="History"
-                :disabled="!p.userId"
                 @click="openHistory(p.userId ?? '', p.userName ?? 'Participant')"
-              />
+              >
+                <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+              </Button>
             </div>
           </li>
         </ul>
@@ -685,268 +736,300 @@ async function deleteResource() {
               <span><strong>{{ event.userName ?? 'Participant' }}</strong> redeemed {{ selectedResource?.name ?? 'it' }}</span>
             </li>
           </ol>
-          <GButton
+          <Button
             v-if="auditTrail.length > auditLimit"
             variant="ghost"
             size="sm"
-            :label="`Show all ${auditTrail.length}`"
             class="self-start"
             @click="auditLimit = auditTrail.length"
-          />
+          >
+            {{ `Show all ${auditTrail.length}` }}
+          </Button>
         </template>
       </section>
     </template>
   </div>
 
   <!-- scanner -->
-  <GModal
-    v-model:open="isScannerOpen"
-    :title="selectedResource?.name ? `Redeem ${selectedResource.name}` : 'Redeem'"
-    :description="scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.'"
-    size="md"
-  >
-    <div class="rd-scan">
-      <OrganizersQrScanner
-        v-if="!scannedUserId && !scanError"
-        @decoded="onScan"
-      />
-
-      <template v-if="scanError">
-        <GAlert
-          tone="err"
-          title="Can't use this code"
-          :description="scanError"
+  <Dialog v-model:open="isScannerOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{{ selectedResource?.name ? `Redeem ${selectedResource.name}` : 'Redeem' }}</DialogTitle>
+        <DialogDescription>{{ scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.' }}</DialogDescription>
+      </DialogHeader>
+      <div class="rd-scan">
+        <OrganizersQrScanner
+          v-if="!scannedUserId && !scanError"
+          @decoded="onScan"
         />
-        <details
-          v-if="rawQrData"
-          class="rd-scan__raw"
-        >
-          <summary>Show what the code contains</summary>
-          <pre>{{ rawQrData }}</pre>
-        </details>
-        <GButton
-          variant="primary"
-          size="lg"
-          block
-          icon="material-symbols:qr-code-scanner-rounded"
-          label="Scan again"
-          @click="scanNext"
-        />
-      </template>
 
-      <template v-else-if="scannedUserId">
-        <div class="rd-scan__person">
-          <p class="rd-scan__name">
-            {{ scannedName }}
-          </p>
-          <p
-            v-if="scanned"
-            class="rd-row__meta"
+        <template v-if="scanError">
+          <Alert
+            variant="destructive"
           >
-            {{ redeemedSummary(scanned) }}
-          </p>
-        </div>
-
-        <GAlert
-          v-if="scannedIsUnknown && !scanAction"
-          tone="attention"
-          title="Not on the participant list"
-          :description="kind === 'hackathon' ? 'Only accepted participants can redeem resources.' : 'They may not be registered for this workshop.'"
-        />
-        <GAlert
-          v-else-if="scanned?.hasRedeemed && !scanAction"
-          tone="attention"
-          :title="`Already redeemed ${times(scanned.redemptionCount)}`"
-          :description="`Last at ${formatTime(scanned.lastRedeemedAt)}. Only redeem again if they're allowed more than one.`"
-        />
-        <p
-          v-if="selectedResource?.redemptionStmt && !scanAction?.ok"
-          class="rd-note"
-        >
-          <span class="rd-note__label">When redeeming</span>
-          {{ selectedResource.redemptionStmt }}
-        </p>
-
-        <GAlert
-          v-if="scanAction"
-          :tone="scanAction.ok ? 'ok' : 'err'"
-          :title="scanAction.title"
-          :description="scanAction.message || undefined"
-        />
-
-        <div class="rd-scan__actions">
-          <GButton
-            v-if="!scanAction?.ok"
-            :variant="scanned?.hasRedeemed ? 'secondary' : 'primary'"
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Can't use this code</AlertTitle>
+            <AlertDescription>{{ scanError }}</AlertDescription>
+          </Alert>
+          <details
+            v-if="rawQrData"
+            class="rd-scan__raw"
+          >
+            <summary>Show what the code contains</summary>
+            <pre>{{ rawQrData }}</pre>
+          </details>
+          <Button
             size="lg"
-            block
-            icon="material-symbols:redeem-rounded"
-            :label="scanned?.hasRedeemed ? 'Redeem again' : 'Redeem'"
-            :loading="isActing"
-            loading-label="Redeeming"
-            :disabled="!canRedeem"
-            @click="redeemScanned"
-          />
-          <GButton
-            :variant="scanAction?.ok ? 'primary' : 'ghost'"
-            :size="scanAction?.ok ? 'lg' : 'md'"
-            block
-            icon="material-symbols:qr-code-scanner-rounded"
-            label="Scan next"
+            class="w-full"
             @click="scanNext"
-          />
-          <GButton
-            variant="ghost"
-            block
-            icon="material-symbols:history-rounded"
-            label="History"
-            @click="openHistory(scannedUserId, scannedName)"
-          />
-        </div>
-      </template>
-    </div>
-  </GModal>
+          >
+            <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+            Scan again
+          </Button>
+        </template>
+
+        <template v-else-if="scannedUserId">
+          <div class="rd-scan__person">
+            <p class="rd-scan__name">
+              {{ scannedName }}
+            </p>
+            <p
+              v-if="scanned"
+              class="rd-row__meta"
+            >
+              {{ redeemedSummary(scanned) }}
+            </p>
+          </div>
+
+          <Alert
+            v-if="scannedIsUnknown && !scanAction"
+            variant="attention"
+          >
+            <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+            <AlertTitle>Not on the participant list</AlertTitle>
+            <AlertDescription>{{ kind === 'hackathon' ? 'Only accepted participants can redeem resources.' : 'They may not be registered for this workshop.' }}</AlertDescription>
+          </Alert>
+          <Alert
+            v-else-if="scanned?.hasRedeemed && !scanAction"
+            variant="attention"
+          >
+            <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+            <AlertTitle>{{ `Already redeemed ${times(scanned.redemptionCount)}` }}</AlertTitle>
+            <AlertDescription>{{ `Last at ${formatTime(scanned.lastRedeemedAt)}. Only redeem again if they're allowed more than one.` }}</AlertDescription>
+          </Alert>
+          <p
+            v-if="selectedResource?.redemptionStmt && !scanAction?.ok"
+            class="rd-note"
+          >
+            <span class="rd-note__label">When redeeming</span>
+            {{ selectedResource.redemptionStmt }}
+          </p>
+
+          <Alert
+            v-if="scanAction"
+            :variant="alertVariant(scanAction.ok ? 'ok' : 'err')"
+          >
+            <Icon :name="alertIcon[scanAction.ok ? 'ok' : 'err']" aria-hidden="true" />
+            <AlertTitle>{{ scanAction.title }}</AlertTitle>
+            <AlertDescription>{{ scanAction.message || undefined }}</AlertDescription>
+          </Alert>
+
+          <div class="rd-scan__actions">
+            <Button
+              v-if="!scanAction?.ok"
+              :variant="scanned?.hasRedeemed ? 'secondary' : 'default'"
+              size="lg"
+              :disabled="!canRedeem || isActing"
+              class="w-full"
+              @click="redeemScanned"
+            >
+              <Spinner v-if="isActing" aria-label="Redeeming" />
+              <Icon v-else name="material-symbols:redeem-rounded" aria-hidden="true" />
+              {{ scanned?.hasRedeemed ? 'Redeem again' : 'Redeem' }}
+            </Button>
+            <Button
+              :variant="scanAction?.ok ? 'default' : 'ghost'"
+              :size="scanAction?.ok ? 'lg' : 'default'"
+              class="w-full"
+              @click="scanNext"
+            >
+              <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+              Scan next
+            </Button>
+            <Button
+              variant="ghost"
+              class="w-full"
+              @click="openHistory(scannedUserId, scannedName)"
+            >
+              <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+              History
+            </Button>
+          </div>
+        </template>
+      </div>
+    </DialogContent>
+  </Dialog>
 
   <!-- one participant's history for this resource -->
-  <GModal
-    v-model:open="isHistoryOpen"
-    :title="historyName || 'Participant'"
-    :description="selectedResource?.name ? `${selectedResource.name} redemptions, newest first.` : 'Redemptions, newest first.'"
-    size="sm"
-  >
-    <GLoading
-      v-if="historyQuery.isLoading.value"
-      label="Loading history…"
-    />
-    <GAlert
-      v-else-if="historyQuery.error.value"
-      tone="err"
-      title="Couldn't load the history"
-      :description="getApiErrorMessage(historyQuery.error.value, 'Try again in a moment.')"
-    />
-    <ol
-      v-else-if="historyItems.length"
-      class="rd-feed"
-    >
-      <li
-        v-for="(item, index) in historyItems"
-        :key="item.redemptionId ?? index"
+  <Dialog v-model:open="isHistoryOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ historyName || 'Participant' }}</DialogTitle>
+        <DialogDescription>{{ selectedResource?.name ? `${selectedResource.name} redemptions, newest first.` : 'Redemptions, newest first.' }}</DialogDescription>
+      </DialogHeader>
+      <Empty
+        v-if="historyQuery.isLoading.value"
+        role="status"
+        aria-live="polite"
       >
-        <span class="rd-feed__time">{{ formatTime(item.createdAt) }}</span>
-        <span>Redeemed</span>
-      </li>
-    </ol>
-    <p
-      v-else
-      class="rd-muted"
-    >
-      Not redeemed yet.
-    </p>
-  </GModal>
+        <EmptyHeader>
+          <Spinner class="size-6" aria-hidden="true" />
+          <EmptyDescription class="font-semibold">Loading history…</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+      <Alert
+        v-else-if="historyQuery.error.value"
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Couldn't load the history</AlertTitle>
+        <AlertDescription>{{ getApiErrorMessage(historyQuery.error.value, 'Try again in a moment.') }}</AlertDescription>
+      </Alert>
+      <ol
+        v-else-if="historyItems.length"
+        class="rd-feed"
+      >
+        <li
+          v-for="(item, index) in historyItems"
+          :key="item.redemptionId ?? index"
+        >
+          <span class="rd-feed__time">{{ formatTime(item.createdAt) }}</span>
+          <span>Redeemed</span>
+        </li>
+      </ol>
+      <p
+        v-else
+        class="rd-muted"
+      >
+        Not redeemed yet.
+      </p>
+    </DialogContent>
+  </Dialog>
 
   <!-- add / edit (workshops) -->
-  <GModal
-    v-if="manage"
-    v-model:open="isFormOpen"
-    :title="editingId ? 'Edit resource' : 'Add resource'"
-    description="Something you hand out to participants, like a meal voucher or swag."
-    size="md"
-  >
-    <form
-      id="rd-resource-form"
-      class="flex flex-col gap-4"
-      novalidate
-      @submit.prevent="saveResource"
-    >
-      <GFormField
-        label="Name"
-        required
-        :error="nameError"
+  <Dialog v-if="manage" v-model:open="isFormOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{{ editingId ? 'Edit resource' : 'Add resource' }}</DialogTitle>
+        <DialogDescription>Something you hand out to participants, like a meal voucher or swag.</DialogDescription>
+      </DialogHeader>
+      <form
+        id="rd-resource-form"
+        class="flex flex-col gap-4"
+        novalidate
+        @submit.prevent="saveResource"
       >
-        <GInput
-          v-model="form.name"
-          placeholder="Lunch voucher"
-          :invalid="!!nameError"
-          required
-        />
-      </GFormField>
-      <GFormField
-        label="Description"
-        hint="Optional. Shown to organisers on this page."
-      >
-        <GTextarea
-          v-model="form.description"
-          :rows="2"
-          autoresize
-        />
-      </GFormField>
-      <GFormField
-        label="Note when redeeming"
-        hint="Optional. Shown to whoever is redeeming, e.g. “Check their dietary preference”."
-      >
-        <GTextarea
-          v-model="form.redemptionStmt"
-          :rows="2"
-          autoresize
-        />
-      </GFormField>
-      <GSwitch
-        v-model="form.isPublished"
-        label="Published"
-        description="Only published resources can be redeemed."
-      />
-      <GAlert
-        v-if="formError"
-        tone="err"
-        title="Not saved"
-        :description="formError"
-      />
-    </form>
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Cancel"
-        @click="isFormOpen = false"
-      />
-      <GButton
-        type="submit"
-        form="rd-resource-form"
-        variant="primary"
-        :label="editingId ? 'Save' : 'Add resource'"
-        :loading="isSaving"
-        loading-label="Saving"
-      />
-    </template>
-  </GModal>
+        <Field :data-invalid="!!nameError || undefined">
+          <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
+            v-model="form.name"
+            placeholder="Lunch voucher"
+            required
+            :id="`${uid}-name`"
+            :aria-describedby="describedBy(nameError && `${uid}-name-error`)"
+            :aria-invalid="!!nameError || undefined"
+          />
+          <FieldError v-if="nameError" :id="`${uid}-name-error`">{{ nameError }}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+          <Textarea
+            class="min-h-[calc(2*1.5em+22px)]"
+            v-model="form.description"
+            :id="`${uid}-description`"
+            :aria-describedby="describedBy(`${uid}-description-hint`)"
+          />
+          <FieldDescription :id="`${uid}-description-hint`">Optional. Shown to organisers on this page.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel :for="`${uid}-note-when-redeeming`">Note when redeeming</FieldLabel>
+          <Textarea
+            class="min-h-[calc(2*1.5em+22px)]"
+            v-model="form.redemptionStmt"
+            :id="`${uid}-note-when-redeeming`"
+            :aria-describedby="describedBy(`${uid}-note-when-redeeming-hint`)"
+          />
+          <FieldDescription :id="`${uid}-note-when-redeeming-hint`">Optional. Shown to whoever is redeeming, e.g. “Check their dietary preference”.</FieldDescription>
+        </Field>
+        <Label class="items-start gap-2.5 text-[15px] font-normal">
+          <Switch v-model="form.isPublished" />
+          <span class="grid gap-0.5">
+            <span>Published</span>
+            <span class="text-[13px] text-gh-muted">Only published resources can be redeemed.</span>
+          </span>
+        </Label>
+        <Alert
+          v-if="formError"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>{{ formError }}</AlertDescription>
+        </Alert>
+      </form>
 
-  <GModal
-    v-if="manage"
-    v-model:open="isDeleteOpen"
-    :title="`Delete ${selectedResource?.name ?? 'this resource'}?`"
-    description="Its redemption history is deleted too. This can't be undone."
-    size="sm"
-  >
-    <GAlert
-      v-if="deleteError"
-      tone="err"
-      title="Not deleted"
-      :description="deleteError"
-    />
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Keep it"
-        @click="isDeleteOpen = false"
-      />
-      <GButton
-        variant="danger"
-        label="Delete"
-        :loading="deleteMutation.isPending.value"
-        loading-label="Deleting"
-        @click="deleteResource"
-      />
-    </template>
-  </GModal>
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isFormOpen = false"
+        >
+          Cancel
+        </Button>
+        <Button
+          :disabled="isSaving"
+          type="submit"
+          form="rd-resource-form"
+        >
+          <Spinner v-if="isSaving" aria-label="Saving" />
+          {{ editingId ? 'Save' : 'Add resource' }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-if="manage" v-model:open="isDeleteOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ `Delete ${selectedResource?.name ?? 'this resource'}?` }}</DialogTitle>
+        <DialogDescription>Its redemption history is deleted too. This can't be undone.</DialogDescription>
+      </DialogHeader>
+      <Alert
+        v-if="deleteError"
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Not deleted</AlertTitle>
+        <AlertDescription>{{ deleteError }}</AlertDescription>
+      </Alert>
+
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isDeleteOpen = false"
+        >
+          Keep it
+        </Button>
+        <Button
+          variant="destructive"
+          :disabled="deleteMutation.isPending.value"
+          @click="deleteResource"
+        >
+          <Spinner v-if="deleteMutation.isPending.value" aria-label="Deleting" />
+          Delete
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

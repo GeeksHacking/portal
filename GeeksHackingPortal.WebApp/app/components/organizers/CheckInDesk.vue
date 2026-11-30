@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonVenueOverviewParticipantCheckInDto } from '@geekshacking/portal-sdk'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonVenueHistoryEndpoint1QueryKey,
@@ -38,7 +39,6 @@ const props = defineProps<{
 
 type Participant = GeeksHackingPortalApiEndpointsOrganizersHackathonVenueOverviewParticipantCheckInDto
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const isHackathon = computed(() => props.kind === 'hackathon')
 const activityId = computed(() => props.activityId)
@@ -185,11 +185,11 @@ async function toggleFromList(p: Participant) {
       await checkOut(p.userId)
     else
       await checkIn(p.userId)
-    toast.add({ title: here ? `${p.userName ?? 'Participant'} checked out` : `${p.userName ?? 'Participant'} checked in`, tone: 'ok' })
+    toast.success(here ? `${p.userName ?? 'Participant'} checked out` : `${p.userName ?? 'Participant'} checked in`)
   }
   catch (error) {
     console.error('Check-in/out from list failed', error)
-    toast.add({ title: here ? 'Not checked out' : 'Not checked in', description: getApiErrorMessage(error, 'Try again in a moment.'), tone: 'err' })
+    toast.error(here ? 'Not checked out' : 'Not checked in', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
   }
   finally {
     pendingUserId.value = null
@@ -294,14 +294,14 @@ watch(isScannerOpen, (open) => {
   <div class="cd">
     <!-- scan + live status -->
     <div class="cd-top">
-      <GButton
-        variant="primary"
+      <Button
         size="lg"
-        icon="material-symbols:qr-code-scanner-rounded"
-        label="Scan QR code"
         class="cd-top__scan"
         @click="openScanner"
-      />
+      >
+        <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+        Scan QR code
+      </Button>
       <div class="cd-top__live">
         <p
           class="cd-top__updated"
@@ -319,24 +319,27 @@ watch(isScannerOpen, (open) => {
             Loading…
           </template>
         </p>
-        <GButton
+        <Button
           variant="ghost"
           size="sm"
-          icon="material-symbols:refresh-rounded"
-          label="Refresh"
-          :loading="isFetchingOverview"
-          loading-label="Refreshing"
+          :disabled="isFetchingOverview"
           @click="refresh"
-        />
+        >
+          <Spinner v-if="isFetchingOverview" aria-label="Refreshing" />
+          <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+          Refresh
+        </Button>
       </div>
     </div>
 
-    <GAlert
+    <Alert
       v-if="overviewError && !participants.length"
-      tone="err"
-      title="Couldn't load check-ins"
-      :description="getApiErrorMessage(overviewError, 'Refresh to try again.')"
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>Couldn't load check-ins</AlertTitle>
+      <AlertDescription>{{ getApiErrorMessage(overviewError, 'Refresh to try again.') }}</AlertDescription>
+    </Alert>
 
     <div class="cd-stats">
       <GStatTile
@@ -373,21 +376,30 @@ watch(isScannerOpen, (open) => {
         Participants
       </h2>
       <div class="cd-filters">
-        <GInput
-          v-model="searchQuery"
-          type="search"
-          icon="material-symbols:search-rounded"
-          placeholder="Search by name"
-          aria-label="Search participants by name"
-          class="cd-filters__search"
-        />
-        <GTabs
-          v-model="presenceFilterModel"
-          :items="presenceFilters"
-          :content="false"
-          size="sm"
-          aria-label="Show participants"
-        />
+        <InputGroup class="cd-filters__search">
+          <InputGroupInput
+            v-model="searchQuery"
+            type="search"
+            placeholder="Search by name"
+            aria-label="Search participants by name"
+          />
+          <InputGroupAddon>
+            <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+          </InputGroupAddon>
+        </InputGroup>
+        <Tabs v-model="presenceFilterModel" :unmount-on-hide="false">
+          <TabsList size="sm" aria-label="Show participants">
+            <TabsTrigger
+              v-for="item in presenceFilters"
+              :key="item.value"
+              :value="item.value"
+              :disabled="item.disabled"
+            >
+              <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+              {{ item.label }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       <div
@@ -395,34 +407,44 @@ watch(isScannerOpen, (open) => {
         class="cd-list"
         aria-busy="true"
       >
-        <GSkeleton
+        <Skeleton
           v-for="i in 5"
           :key="i"
           class="cd-skeleton"
         />
       </div>
-      <GEmptyState
+      <Empty
         v-else-if="!participants.length"
-        icon="material-symbols:group-off-rounded"
-        title="No participants yet"
-        :description="kind === 'hackathon' ? 'Accepted participants show up here.' : 'People who register show up here.'"
-        bordered
-      />
-      <GEmptyState
-        v-else-if="!visibleParticipants.length"
-        icon="material-symbols:search-off-rounded"
-        title="No one matches"
-        description="Try another name, or show everyone."
-        bordered
+        class="border-dashed"
       >
-        <template #actions>
-          <GButton
-            variant="secondary"
-            label="Show everyone"
-            @click="searchQuery = ''; presenceFilter = 'all'"
-          />
-        </template>
-      </GEmptyState>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Icon name="material-symbols:group-off-rounded" aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>No participants yet</EmptyTitle>
+          <EmptyDescription>{{ kind === 'hackathon' ? 'Accepted participants show up here.' : 'People who register show up here.' }}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+      <Empty
+        v-else-if="!visibleParticipants.length"
+        class="border-dashed"
+      >
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>No one matches</EmptyTitle>
+          <EmptyDescription>Try another name, or show everyone.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+            <Button
+              variant="secondary"
+              @click="searchQuery = ''; presenceFilter = 'all'"
+            >
+              Show everyone
+            </Button>
+        </EmptyContent>
+      </Empty>
       <ul
         v-else
         class="cd-list"
@@ -437,36 +459,38 @@ watch(isScannerOpen, (open) => {
               {{ p.userName || 'Unnamed participant' }}
             </p>
             <div class="cd-row__meta">
-              <GBadge
-                :tone="presenceBadge[presenceOf(p)].tone"
-                :icon="presenceBadge[presenceOf(p)].icon"
-                :label="presenceBadge[presenceOf(p)].label"
+              <Badge
+                :variant="badgeVariant(presenceBadge[presenceOf(p)].tone)"
                 size="sm"
-              />
+              >
+                <Icon v-if="presenceBadge[presenceOf(p)].icon" :name="presenceBadge[presenceOf(p)].icon" aria-hidden="true" />
+                {{ presenceBadge[presenceOf(p)].label }}
+              </Badge>
               <span>{{ lastActivity(p) }}</span>
             </div>
           </div>
           <div class="cd-row__actions">
-            <GButton
-              :variant="p.isCurrentlyCheckedIn ? 'secondary' : 'primary'"
+            <Button
+              :variant="p.isCurrentlyCheckedIn ? 'secondary' : 'default'"
               size="sm"
-              :icon="p.isCurrentlyCheckedIn ? 'material-symbols:logout-rounded' : 'material-symbols:login-rounded'"
-              :label="p.isCurrentlyCheckedIn ? 'Check out' : 'Check in'"
+              :disabled="(!p.userId || (!!pendingUserId && pendingUserId !== p.userId)) || pendingUserId === p.userId"
               :aria-label="`${p.isCurrentlyCheckedIn ? 'Check out' : 'Check in'} ${p.userName ?? 'participant'}`"
-              :loading="pendingUserId === p.userId"
-              :loading-label="p.isCurrentlyCheckedIn ? 'Checking out' : 'Checking in'"
-              :disabled="!p.userId || (!!pendingUserId && pendingUserId !== p.userId)"
               @click="toggleFromList(p)"
-            />
-            <GButton
+            >
+              <Spinner v-if="pendingUserId === p.userId" />
+              <Icon v-else :name="p.isCurrentlyCheckedIn ? 'material-symbols:logout-rounded' : 'material-symbols:login-rounded'" aria-hidden="true" />
+              {{ p.isCurrentlyCheckedIn ? 'Check out' : 'Check in' }}
+            </Button>
+            <Button
               variant="ghost"
-              size="sm"
-              icon="material-symbols:history-rounded"
+              size="icon-sm"
+              :disabled="!p.userId"
               :aria-label="`Check-in history for ${p.userName ?? 'participant'}`"
               title="History"
-              :disabled="!p.userId"
               @click="openHistory(p.userId ?? '', p.userName ?? 'Participant')"
-            />
+            >
+              <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+            </Button>
           </div>
         </li>
       </ul>
@@ -499,154 +523,175 @@ watch(isScannerOpen, (open) => {
             <span><strong>{{ event.userName ?? 'Participant' }}</strong> {{ event.action ?? 'updated' }}</span>
           </li>
         </ol>
-        <GButton
+        <Button
           v-if="auditTrail.length > auditLimit"
           variant="ghost"
           size="sm"
-          :label="`Show all ${auditTrail.length}`"
           class="self-start"
           @click="auditLimit = auditTrail.length"
-        />
+        >
+          {{ `Show all ${auditTrail.length}` }}
+        </Button>
       </template>
     </section>
   </div>
 
   <!-- scanner -->
-  <GModal
-    v-model:open="isScannerOpen"
-    title="Scan a QR code"
-    :description="scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.'"
-    size="md"
-  >
-    <div class="cd-scan">
-      <!-- camera (on only while this is shown) -->
-      <OrganizersQrScanner
-        v-if="!scannedUserId && !scanError"
-        @decoded="onScan"
-      />
-
-      <!-- unreadable code -->
-      <template v-if="scanError">
-        <GAlert
-          tone="err"
-          title="Can't use this code"
-          :description="scanError"
-        />
-        <details
-          v-if="rawQrData"
-          class="cd-scan__raw"
-        >
-          <summary>Show what the code contains</summary>
-          <pre>{{ rawQrData }}</pre>
-        </details>
-        <GButton
-          variant="primary"
-          size="lg"
-          block
-          icon="material-symbols:qr-code-scanner-rounded"
-          label="Scan again"
-          @click="scanNext"
-        />
-      </template>
-
-      <!-- the scanned participant -->
-      <template v-else-if="scannedUserId">
-        <div class="cd-scan__person">
-          <p class="cd-scan__name">
-            {{ scannedName }}
-          </p>
-          <div class="cd-row__meta">
-            <GBadge
-              :tone="presenceBadge[presenceOf(scanned)].tone"
-              :icon="presenceBadge[presenceOf(scanned)].icon"
-              :label="presenceBadge[presenceOf(scanned)].label"
-            />
-            <span v-if="scanned">{{ lastActivity(scanned) }} · {{ scanned.totalCheckIns ?? 0 }} {{ scanned.totalCheckIns === 1 ? 'check-in' : 'check-ins' }}</span>
-          </div>
-        </div>
-
-        <GAlert
-          v-if="scannedIsUnknown && !scanAction"
-          tone="attention"
-          title="Not on the participant list"
-          :description="kind === 'hackathon' ? 'Only accepted participants can be checked in. Check their status with the team.' : 'They may not be registered for this workshop.'"
+  <Dialog v-model:open="isScannerOpen">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Scan a QR code</DialogTitle>
+        <DialogDescription>{{ scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.' }}</DialogDescription>
+      </DialogHeader>
+      <div class="cd-scan">
+        <!-- camera (on only while this is shown) -->
+        <OrganizersQrScanner
+          v-if="!scannedUserId && !scanError"
+          @decoded="onScan"
         />
 
-        <GAlert
-          v-if="scanAction"
-          :tone="scanAction.ok ? 'ok' : 'err'"
-          :title="scanAction.title"
-          :description="scanAction.message || undefined"
-        />
-
-        <div class="cd-scan__actions">
-          <GButton
-            v-if="!scanAction?.ok"
-            :variant="scanned?.isCurrentlyCheckedIn ? 'secondary' : 'primary'"
+        <!-- unreadable code -->
+        <template v-if="scanError">
+          <Alert
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Can't use this code</AlertTitle>
+            <AlertDescription>{{ scanError }}</AlertDescription>
+          </Alert>
+          <details
+            v-if="rawQrData"
+            class="cd-scan__raw"
+          >
+            <summary>Show what the code contains</summary>
+            <pre>{{ rawQrData }}</pre>
+          </details>
+          <Button
             size="lg"
-            block
-            :icon="scanned?.isCurrentlyCheckedIn ? 'material-symbols:logout-rounded' : 'material-symbols:login-rounded'"
-            :label="scanned?.isCurrentlyCheckedIn ? 'Check out' : 'Check in'"
-            :loading="isActing"
-            :loading-label="scanned?.isCurrentlyCheckedIn ? 'Checking out' : 'Checking in'"
-            @click="actOnScanned"
-          />
-          <GButton
-            :variant="scanAction?.ok ? 'primary' : 'ghost'"
-            :size="scanAction?.ok ? 'lg' : 'md'"
-            block
-            icon="material-symbols:qr-code-scanner-rounded"
-            label="Scan next"
+            class="w-full"
             @click="scanNext"
-          />
-          <GButton
-            variant="ghost"
-            block
-            icon="material-symbols:history-rounded"
-            label="History"
-            @click="openHistory(scannedUserId, scannedName)"
-          />
-        </div>
-      </template>
-    </div>
-  </GModal>
+          >
+            <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+            Scan again
+          </Button>
+        </template>
+
+        <!-- the scanned participant -->
+        <template v-else-if="scannedUserId">
+          <div class="cd-scan__person">
+            <p class="cd-scan__name">
+              {{ scannedName }}
+            </p>
+            <div class="cd-row__meta">
+              <Badge
+                :variant="badgeVariant(presenceBadge[presenceOf(scanned)].tone)"
+              >
+                <Icon v-if="presenceBadge[presenceOf(scanned)].icon" :name="presenceBadge[presenceOf(scanned)].icon" aria-hidden="true" />
+                {{ presenceBadge[presenceOf(scanned)].label }}
+              </Badge>
+              <span v-if="scanned">{{ lastActivity(scanned) }} · {{ scanned.totalCheckIns ?? 0 }} {{ scanned.totalCheckIns === 1 ? 'check-in' : 'check-ins' }}</span>
+            </div>
+          </div>
+
+          <Alert
+            v-if="scannedIsUnknown && !scanAction"
+            variant="attention"
+          >
+            <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+            <AlertTitle>Not on the participant list</AlertTitle>
+            <AlertDescription>{{ kind === 'hackathon' ? 'Only accepted participants can be checked in. Check their status with the team.' : 'They may not be registered for this workshop.' }}</AlertDescription>
+          </Alert>
+
+          <Alert
+            v-if="scanAction"
+            :variant="alertVariant(scanAction.ok ? 'ok' : 'err')"
+          >
+            <Icon :name="alertIcon[scanAction.ok ? 'ok' : 'err']" aria-hidden="true" />
+            <AlertTitle>{{ scanAction.title }}</AlertTitle>
+            <AlertDescription>{{ scanAction.message || undefined }}</AlertDescription>
+          </Alert>
+
+          <div class="cd-scan__actions">
+            <Button
+              v-if="!scanAction?.ok"
+              :variant="scanned?.isCurrentlyCheckedIn ? 'secondary' : 'default'"
+              size="lg"
+              :disabled="isActing"
+              class="w-full"
+              @click="actOnScanned"
+            >
+              <Spinner v-if="isActing" />
+              <Icon v-else :name="scanned?.isCurrentlyCheckedIn ? 'material-symbols:logout-rounded' : 'material-symbols:login-rounded'" aria-hidden="true" />
+              {{ scanned?.isCurrentlyCheckedIn ? 'Check out' : 'Check in' }}
+            </Button>
+            <Button
+              :variant="scanAction?.ok ? 'default' : 'ghost'"
+              :size="scanAction?.ok ? 'lg' : 'default'"
+              class="w-full"
+              @click="scanNext"
+            >
+              <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+              Scan next
+            </Button>
+            <Button
+              variant="ghost"
+              class="w-full"
+              @click="openHistory(scannedUserId, scannedName)"
+            >
+              <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+              History
+            </Button>
+          </div>
+        </template>
+      </div>
+    </DialogContent>
+  </Dialog>
 
   <!-- one participant's history -->
-  <GModal
-    v-model:open="isHistoryOpen"
-    :title="historyName || 'Participant'"
-    description="Check-in history, newest first."
-    size="sm"
-  >
-    <GLoading
-      v-if="historyQuery.isLoading.value"
-      label="Loading history…"
-    />
-    <GAlert
-      v-else-if="historyQuery.error.value"
-      tone="err"
-      title="Couldn't load the history"
-      :description="getApiErrorMessage(historyQuery.error.value, 'Try again in a moment.')"
-    />
-    <ol
-      v-else-if="historyEvents.length"
-      class="cd-feed"
-    >
-      <li
-        v-for="(event, index) in historyEvents"
-        :key="`${event.timestamp}-${index}`"
+  <Dialog v-model:open="isHistoryOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ historyName || 'Participant' }}</DialogTitle>
+        <DialogDescription>Check-in history, newest first.</DialogDescription>
+      </DialogHeader>
+      <Empty
+        v-if="historyQuery.isLoading.value"
+        role="status"
+        aria-live="polite"
       >
-        <span class="cd-feed__time">{{ formatTime(event.timestamp) }}</span>
-        <span>{{ event.action }}</span>
-      </li>
-    </ol>
-    <p
-      v-else
-      class="cd-muted"
-    >
-      No check-ins yet.
-    </p>
-  </GModal>
+        <EmptyHeader>
+          <Spinner class="size-6" aria-hidden="true" />
+          <EmptyDescription class="font-semibold">Loading history…</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+      <Alert
+        v-else-if="historyQuery.error.value"
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Couldn't load the history</AlertTitle>
+        <AlertDescription>{{ getApiErrorMessage(historyQuery.error.value, 'Try again in a moment.') }}</AlertDescription>
+      </Alert>
+      <ol
+        v-else-if="historyEvents.length"
+        class="cd-feed"
+      >
+        <li
+          v-for="(event, index) in historyEvents"
+          :key="`${event.timestamp}-${index}`"
+        >
+          <span class="cd-feed__time">{{ formatTime(event.timestamp) }}</span>
+          <span>{{ event.action }}</span>
+        </li>
+      </ol>
+      <p
+        v-else
+        class="cd-muted"
+      >
+        No check-ins yet.
+      </p>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

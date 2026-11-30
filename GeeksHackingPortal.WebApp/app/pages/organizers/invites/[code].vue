@@ -55,7 +55,15 @@ onMounted(() => {
       <h1 class="sr-only">
         Organizer invite
       </h1>
-      <GLoading label="Adding you as an organizer…" />
+      <Empty
+        role="status"
+        aria-live="polite"
+      >
+        <EmptyHeader>
+          <Spinner class="size-6" aria-hidden="true" />
+          <EmptyDescription class="font-semibold">Adding you as an organizer…</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </template>
 
     <template v-else-if="status === 'success'">
@@ -67,19 +75,23 @@ onMounted(() => {
           Your organizer tools are in the Organizer section of the portal sidebar.
         </p>
       </div>
-      <GAlert
-        tone="ok"
-        title="Invite accepted"
-        :description="acceptedRole ? `Your role: ${acceptedRole}` : undefined"
-      />
-      <GButton
-        to="/dash/manage"
-        variant="primary"
+      <Alert
+        variant="success"
+      >
+        <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+        <AlertTitle>Invite accepted</AlertTitle>
+        <AlertDescription>{{ acceptedRole ? `Your role: ${acceptedRole}` : undefined }}</AlertDescription>
+      </Alert>
+      <Button
+        as-child
         size="lg"
-        block
-        icon="material-symbols:dashboard-rounded"
-        label="Open the organizer workspace"
-      />
+        class="w-full"
+      >
+        <NuxtLink to="/dash/manage">
+          <Icon name="material-symbols:dashboard-rounded" aria-hidden="true" />
+          Open the organizer workspace
+        </NuxtLink>
+      </Button>
     </template>
 
     <template v-else>
@@ -91,25 +103,30 @@ onMounted(() => {
           The link may have expired or already been used. Try again, or ask the organizer who invited you for a new link.
         </p>
       </div>
-      <GAlert
-        tone="err"
-        title="Invite not accepted"
-        :description="errorMessage"
-      />
+      <Alert
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Invite not accepted</AlertTitle>
+        <AlertDescription>{{ errorMessage }}</AlertDescription>
+      </Alert>
       <div class="flex flex-col gap-3 sm:flex-row-reverse">
-        <GButton
-          variant="primary"
-          icon="material-symbols:refresh-rounded"
-          label="Try again"
-          :loading="isAccepting"
-          loading-label="Trying again"
+        <Button
+          :disabled="isAccepting"
           @click="acceptInvite"
-        />
-        <GButton
-          to="/dash"
+        >
+          <Spinner v-if="isAccepting" aria-label="Trying again" />
+          <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+          Try again
+        </Button>
+        <Button
+          as-child
           variant="ghost"
-          label="Back to the portal"
-        />
+        >
+          <NuxtLink to="/dash">
+            Back to the portal
+          </NuxtLink>
+        </Button>
       </div>
     </template>
   </AuthFrame>

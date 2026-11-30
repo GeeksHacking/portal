@@ -51,11 +51,13 @@ withDefaults(defineProps<{
         </dl>
       </div>
     </template>
-    <GAlert
+    <Alert
       v-else
-      title="No answers to show"
-      description="This workshop didn't ask any registration questions."
-    />
+    >
+      <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+      <AlertTitle>No answers to show</AlertTitle>
+      <AlertDescription>This workshop didn't ask any registration questions.</AlertDescription>
+    </Alert>
   </div>
 </template>
 

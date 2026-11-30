@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryGetEndpoint,
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryHistoryEndpoint,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useClipboard } from '@vueuse/core'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * One OAuth app from the admin directory (any owner), read-only: usage, settings in plain words,
@@ -27,17 +31,16 @@ const requirements = computed(() => detailQuery.data.value?.requirements ?? [])
 
 useHead(() => ({ title: app.value?.displayName ?? 'OAuth app' }))
 
-const toast = useGToast()
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 async function copyText(text: string | null | undefined, what: string) {
   if (!text)
     return
   try {
     await copy(text)
-    toast.add({ tone: 'ok', title: `Copied ${what}` })
+    toast.success(`Copied ${what}`)
   }
   catch {
-    toast.add({ tone: 'err', title: 'Couldn\'t copy', description: 'Select it and copy it by hand.' })
+    toast.error('Couldn\'t copy', { description: 'Select it and copy it by hand.', duration: 8000 })
   }
 }
 
@@ -77,35 +80,54 @@ const shown = computed(() => {
 
     <template #body>
       <div class="ap">
-        <GButton
-          to="/dash/admin/oauth-applications"
+        <Button
+          as-child
           variant="ghost"
           size="sm"
-          icon="material-symbols:arrow-back-rounded"
-          label="All OAuth apps"
           class="ap-fit"
-        />
+        >
+          <NuxtLink to="/dash/admin/oauth-applications">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            All OAuth apps
+          </NuxtLink>
+        </Button>
 
-        <GLoading
+        <Empty
           v-if="isLoadingUser || (isAdmin && detailQuery.isLoading.value)"
-          label="Loading the app…"
-        />
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading the app…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GEmptyState
+        <Empty
           v-else-if="!isAdmin"
-          icon="material-symbols:lock-rounded"
-          title="Only admins can do this"
-          description="The list of OAuth apps is for portal admins."
-          bordered
-        />
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Only admins can do this</EmptyTitle>
+            <EmptyDescription>The list of OAuth apps is for portal admins.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GEmptyState
+        <Empty
           v-else-if="!app"
-          icon="material-symbols:error-rounded"
-          title="Couldn't find this app"
-          description="It may have been deleted, or the link is wrong."
-          bordered
-        />
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Couldn't find this app</EmptyTitle>
+            <EmptyDescription>It may have been deleted, or the link is wrong.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
         <template v-else>
           <!-- who and what -->
@@ -117,21 +139,23 @@ const shown = computed(() => {
               <div class="ap-id">
                 <span class="ap-muted">Client ID</span>
                 <code>{{ app.clientId }}</code>
-                <GButton
+                <Button
                   v-if="canCopy"
                   variant="ghost"
-                  size="sm"
-                  icon="material-symbols:content-copy-rounded"
+                  size="icon-sm"
                   aria-label="Copy the client ID"
                   @click="copyText(app.clientId, 'the client ID')"
-                />
+                >
+                  <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+                </Button>
               </div>
               <p class="ap-owner">
-                <GBadge
+                <Badge
                   variant="outline"
-                  :icon="app.platform === 'Native' ? 'material-symbols:devices-rounded' : 'material-symbols:dns-rounded'"
-                  :label="app.platform ?? 'Web'"
-                />
+                >
+                  <Icon :name="app.platform === 'Native' ? 'material-symbols:devices-rounded' : 'material-symbols:dns-rounded'" aria-hidden="true" />
+                  {{ app.platform ?? 'Web' }}
+                </Badge>
                 <span>
                   Owned by
                   <template v-if="app.ownerName || app.ownerEmail">
@@ -144,20 +168,24 @@ const shown = computed(() => {
                     class="ap-muted"
                   >{{ app.ownerUserId ? 'an unknown user' : 'no one' }}</span>
                 </span>
-                <GBadge
+                <Badge
                   v-if="isMine"
                   size="sm"
-                  label="You"
-                />
+                >
+                  You
+                </Badge>
               </p>
             </div>
-            <GButton
+            <Button
               v-if="isMine"
+              as-child
               variant="secondary"
-              icon="material-symbols:edit-rounded"
-              label="Edit in My OAuth apps"
-              to="/dash/oauth-applications"
-            />
+            >
+              <NuxtLink to="/dash/oauth-applications">
+                <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+                Edit in My OAuth apps
+              </NuxtLink>
+            </Button>
           </div>
 
           <div class="ap-tiles">
@@ -317,45 +345,65 @@ const shown = computed(() => {
               </div>
             </div>
 
-            <GLoading
+            <Empty
               v-if="historyQuery.isLoading.value"
-              label="Loading sign-ins…"
-            />
-            <GAlert
+              role="status"
+              aria-live="polite"
+            >
+              <EmptyHeader>
+                <Spinner class="size-6" aria-hidden="true" />
+                <EmptyDescription class="font-semibold">Loading sign-ins…</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+            <Alert
               v-else-if="historyQuery.error.value"
-              tone="err"
-              title="Couldn't load sign-ins"
-              :description="getApiErrorMessage(historyQuery.error.value, 'Refresh to try again.')"
-            />
-            <GEmptyState
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>Couldn't load sign-ins</AlertTitle>
+              <AlertDescription>{{ getApiErrorMessage(historyQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+            </Alert>
+            <Empty
               v-else-if="!items.length"
-              size="sm"
-              icon="material-symbols:history-rounded"
-              title="No sign-ins yet"
-              description="Each time someone allows this app to use their GeeksHacking account, it shows here."
-              bordered
-            />
+              class="border-dashed gap-2 px-4 py-6"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+                  <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle class="text-[15px]">No sign-ins yet</EmptyTitle>
+                <EmptyDescription>Each time someone allows this app to use their GeeksHacking account, it shows here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
             <template v-else>
               <div class="ap-controls">
-                <GTabs
-                  v-model="status"
-                  :items="statusTabs"
-                  :content="false"
-                  size="sm"
-                  aria-label="Sign-in status"
-                />
-                <GFormField
-                  label="Find a person"
-                  hide-label
-                  class="ap-search"
-                >
-                  <GInput
-                    v-model="search"
-                    type="search"
-                    icon="material-symbols:search-rounded"
-                    placeholder="Find by name or email"
-                  />
-                </GFormField>
+                <Tabs v-model="status" :unmount-on-hide="false">
+                  <TabsList size="sm" aria-label="Sign-in status">
+                    <TabsTrigger
+                      v-for="item in statusTabs"
+                      :key="item.value"
+                      :value="item.value"
+                      :disabled="item.disabled"
+                    >
+                      <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                      {{ item.label }}
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+                <Field class="ap-search">
+                  <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      v-model="search"
+                      type="search"
+                      placeholder="Find by name or email"
+                      :id="`${uid}-find-a-person`"
+                    />
+                    <InputGroupAddon>
+                      <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+                    </InputGroupAddon>
+                  </InputGroup>
+                </Field>
               </div>
 
               <p
@@ -401,12 +449,12 @@ const shown = computed(() => {
                         {{ when(item.creationDate) }}
                       </td>
                       <td>
-                        <GBadge
-                          :tone="oauthStatusBadge(item.status).tone"
-                          variant="outline"
+                        <Badge
+                          :variant="badgeVariant(oauthStatusBadge(item.status).tone, 'outline')"
                           size="sm"
-                          :label="oauthStatusBadge(item.status).label"
-                        />
+                        >
+                          {{ oauthStatusBadge(item.status).label }}
+                        </Badge>
                       </td>
                       <td>
                         <ul

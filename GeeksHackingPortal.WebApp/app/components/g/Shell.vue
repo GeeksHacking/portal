@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { G_SHELL_KEY } from '~/composables/useGShell'
 
 /**
@@ -36,7 +35,6 @@ function toggleCollapsed() {
   localStorage.setItem(props.storageKey, collapsed.value ? '1' : '0')
 }
 function openMobile() {
-  sync()
   mobileOpen.value = true
 }
 
@@ -52,14 +50,10 @@ const route = useRoute()
 watch(() => route.fullPath, () => {
   mobileOpen.value = false
 })
-
-const root = ref<HTMLElement | null>(null)
-const { theme, sync } = useGPortalTheme(root)
 </script>
 
 <template>
   <div
-    ref="root"
     class="g-shell"
     :class="{ 'g-shell--collapsed': collapsed, 'g-shell--contained': contained }"
   >
@@ -91,52 +85,48 @@ const { theme, sync } = useGPortalTheme(root)
       <slot name="main" />
     </div>
 
-    <DialogRoot v-model:open="mobileOpen">
-      <DialogPortal>
-        <DialogOverlay
-          class="g-shell__scrim"
-          :data-gh-theme="theme"
-        />
-        <DialogContent
-          class="g-shell__drawer"
-          :data-gh-theme="theme"
-          @click="closeOnLink"
-        >
-          <DialogTitle class="sr-only">
-            {{ label }}
-          </DialogTitle>
-          <DialogDescription class="sr-only">
-            Choose a page. Press Escape to close.
-          </DialogDescription>
-          <div class="g-shell__header">
-            <slot
-              name="header"
-              :collapsed="false"
-            />
-            <GButton
-              variant="ghost"
-              size="sm"
-              icon="material-symbols:close-rounded"
-              aria-label="Close menu"
-              class="ml-auto"
-              @click="mobileOpen = false"
-            />
-          </div>
-          <div class="g-shell__nav">
-            <slot :collapsed="false" />
-          </div>
-          <div
-            v-if="$slots.footer"
-            class="g-shell__footer"
+    <Sheet v-model:open="mobileOpen">
+      <SheetContent
+        side="left"
+        :show-close-button="false"
+        class="w-[min(320px,calc(100vw-40px))] gap-0 rounded-none bg-gh-surface sm:max-w-none"
+        @click="closeOnLink"
+      >
+        <SheetTitle class="sr-only">
+          {{ label }}
+        </SheetTitle>
+        <SheetDescription class="sr-only">
+          Choose a page. Press Escape to close.
+        </SheetDescription>
+        <div class="g-shell__header">
+          <slot
+            name="header"
+            :collapsed="false"
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close menu"
+            class="ml-auto"
+            @click="mobileOpen = false"
           >
-            <slot
-              name="footer"
-              :collapsed="false"
-            />
-          </div>
-        </DialogContent>
-      </DialogPortal>
-    </DialogRoot>
+            <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+          </Button>
+        </div>
+        <div class="g-shell__nav">
+          <slot :collapsed="false" />
+        </div>
+        <div
+          v-if="$slots.footer"
+          class="g-shell__footer"
+        >
+          <slot
+            name="footer"
+            :collapsed="false"
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
@@ -218,44 +208,5 @@ const { theme, sync } = useGPortalTheme(root)
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-/* mobile drawer */
-.g-shell__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--gh-scrim);
-}
-.g-shell__drawer {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 51;
-  display: flex;
-  flex-direction: column;
-  width: min(320px, calc(100vw - 40px));
-  border-right: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-surface);
-  color: var(--gh-text);
-  box-shadow: var(--gh-shadow-overlay);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-  outline: none;
-}
-.g-shell__scrim[data-state='open'] { animation: g-shell-fade var(--gh-dur-base) var(--ease-gh); }
-.g-shell__drawer[data-state='open'] { animation: g-shell-in var(--gh-dur-base) var(--ease-gh); }
-.g-shell__scrim[data-state='closed'] { animation: g-shell-fade var(--gh-dur-fast) var(--ease-gh) reverse; }
-.g-shell__drawer[data-state='closed'] { animation: g-shell-in var(--gh-dur-fast) var(--ease-gh) reverse; }
-@keyframes g-shell-fade {
-  from { opacity: 0; }
-}
-@keyframes g-shell-in {
-  from { transform: translateX(-100%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-shell__scrim[data-state],
-  .g-shell__drawer[data-state] { animation: none; }
 }
 </style>

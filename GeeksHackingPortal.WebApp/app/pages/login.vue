@@ -38,11 +38,20 @@ const isAuthenticated = computed(() => !!user.value && !isError.value)
 </script>
 
 <template>
-  <GLoading
+  <Empty
     v-if="isLoading || isAuthenticated"
-    page
-    :label="isAuthenticated ? 'Taking you to the portal…' : 'Checking your session…'"
-  />
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">{{ isAuthenticated ? 'Taking you to the portal…' : 'Checking your session…' }}</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <AuthFrame v-else>
     <div class="flex flex-col items-start gap-3">
@@ -58,27 +67,33 @@ const isAuthenticated = computed(() => !!user.value && !isError.value)
       </p>
     </div>
 
-    <GAlert
+    <Alert
       v-if="sessionMissing"
-      tone="err"
-      title="We couldn't keep you signed in"
-      description="GitHub sign-in finished, but this preview couldn't keep the session. Please try again."
-    />
-    <GAlert
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>We couldn't keep you signed in</AlertTitle>
+      <AlertDescription>GitHub sign-in finished, but this preview couldn't keep the session. Please try again.</AlertDescription>
+    </Alert>
+    <Alert
       v-else-if="loginFailed"
-      tone="err"
-      title="GitHub sign-in didn't finish"
-      description="Please try again."
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>GitHub sign-in didn't finish</AlertTitle>
+      <AlertDescription>Please try again.</AlertDescription>
+    </Alert>
 
-    <GButton
-      :href="loginUrl"
-      variant="primary"
+    <Button
+      as-child
       size="lg"
-      block
-      icon="fa6-brands:github"
-      :label="loginFailed ? 'Try GitHub sign-in again' : 'Sign in with GitHub'"
-    />
+      class="w-full"
+    >
+      <NuxtLink :to="loginUrl" external>
+        <Icon name="fa6-brands:github" aria-hidden="true" />
+        {{ loginFailed ? 'Try GitHub sign-in again' : 'Sign in with GitHub' }}
+      </NuxtLink>
+    </Button>
     <p class="gh-small text-gh-muted">
       Sign in to GitHub in this browser first, then come back here.
     </p>

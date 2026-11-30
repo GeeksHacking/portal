@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListQuestionDto } from '@geekshacking/portal-sdk'
 import type { QuestionPayload } from './QuestionEditor.vue'
 import {
@@ -31,7 +32,6 @@ const props = defineProps<{
 }>()
 
 const queryClient = useQueryClient()
-const toast = useGToast()
 const isHackathon = props.kind === 'hackathon'
 const path = computed(() => ({ activityId: props.eventId }))
 const enabled = { query: { enabled: computed(() => !!props.eventId) } }
@@ -164,7 +164,7 @@ async function save(payload: QuestionPayload) {
       },
     })
     await refresh()
-    toast.add({ tone: 'ok', title: 'Question added' })
+    toast.success('Question added')
     return
   }
   const hadOptions = !!target.options?.length
@@ -183,7 +183,7 @@ async function save(payload: QuestionPayload) {
     },
   })
   await refresh()
-  toast.add({ tone: 'ok', title: 'Question saved' })
+  toast.success('Question saved')
 }
 
 // ---- reorder within a section ----
@@ -239,7 +239,7 @@ async function remove(q: Question) {
     await deleteMutation.mutateAsync({ path: { activityId: props.eventId, questionId: q.id } })
     confirmingDelete.value = null
     await refresh()
-    toast.add({ tone: 'ok', title: 'Question deleted' })
+    toast.success('Question deleted')
   }
   catch (error) {
     deleteError.value = { id: q.id, message: getApiErrorMessage(error, 'It wasn\'t deleted. Try again.') }
@@ -262,7 +262,7 @@ async function removeAll() {
       clearProgress.value.done++
     }
     isClearOpen.value = false
-    toast.add({ tone: 'ok', title: `Deleted ${list.length} questions` })
+    toast.success(`Deleted ${list.length} questions`)
   }
   catch (error) {
     clearError.value = `${clearProgress.value.done} of ${list.length} were deleted before it stopped. ${getApiErrorMessage(error, 'Try again.')}`
@@ -282,7 +282,7 @@ async function addStandard() {
   try {
     const result = await initMutation.mutateAsync({ path: { activityId: props.eventId } })
     await refresh()
-    toast.add({ tone: 'ok', title: `Added ${result?.questionsCreated ?? 'the'} standard questions`, description: 'Edit or delete any you don\'t need.' })
+    toast.success(`Added ${result?.questionsCreated ?? 'the'} standard questions`, { description: 'Edit or delete any you don\'t need.' })
   }
   catch (error) {
     initError.value = getApiErrorMessage(error, 'No questions were added. Try again, or add your own.')
@@ -297,87 +297,109 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
     <template #header>
       <GPanelHeader title="Registration questions">
         <template #right>
-          <GButton
+          <Button
             v-if="questions.length"
-            variant="primary"
-            icon="material-symbols:add-rounded"
-            label="Add question"
             @click="openAdd"
-          />
+          >
+            <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+            Add question
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="qb">
-        <GAlert
+        <Alert
           v-if="listQuery.error.value && !questions.length"
-          tone="err"
-          title="Couldn't load the questions"
-          :description="getApiErrorMessage(listQuery.error.value, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load the questions</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(listQuery.error.value, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div
           v-if="listQuery.isLoading.value"
           class="qb-loading"
           aria-busy="true"
         >
-          <GSkeleton
+          <Skeleton
             v-for="i in 4"
             :key="i"
             class="qb-skeleton"
           />
         </div>
 
-        <GEmptyState
+        <Empty
           v-else-if="!questions.length && !listQuery.error.value"
-          icon="material-symbols:list-alt-rounded"
-          title="No registration questions yet"
-          :description="`Start from the standard ${eventNoun} questions and adjust them, or write your own.`"
+          class="border-dashed"
         >
-          <template #actions>
-            <GButton
-              variant="primary"
-              icon="material-symbols:playlist-add-rounded"
-              label="Use the standard questions"
-              :loading="initMutation.isPending.value"
-              loading-label="Adding"
-              @click="addStandard"
-            />
-            <GButton
-              variant="secondary"
-              icon="material-symbols:add-rounded"
-              label="Write my own"
-              @click="openAdd"
-            />
-          </template>
-        </GEmptyState>
-        <GAlert
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:list-alt-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No registration questions yet</EmptyTitle>
+            <EmptyDescription>{{ `Start from the standard ${eventNoun} questions and adjust them, or write your own.` }}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                :disabled="initMutation.isPending.value"
+                @click="addStandard"
+              >
+                <Spinner v-if="initMutation.isPending.value" aria-label="Adding" />
+                <Icon v-else name="material-symbols:playlist-add-rounded" aria-hidden="true" />
+                Use the standard questions
+              </Button>
+              <Button
+                variant="secondary"
+                @click="openAdd"
+              >
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                Write my own
+              </Button>
+          </EmptyContent>
+        </Empty>
+        <Alert
           v-if="initError"
-          tone="err"
-          title="Standard questions not added"
-          :description="initError"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Standard questions not added</AlertTitle>
+          <AlertDescription>{{ initError }}</AlertDescription>
+        </Alert>
 
         <template v-if="questions.length">
           <p class="qb-muted">
             {{ questions.length }} {{ questions.length === 1 ? 'question' : 'questions' }}, {{ requiredCount }} required.
             They're listed in the order people see them. Names and emails come from each person's account, so you don't need to ask for them.
           </p>
-          <GAlert
+          <Alert
             v-if="offFormCount"
-            tone="attention"
-            :title="`${offFormCount} ${offFormCount === 1 ? 'question isn\'t' : 'questions aren\'t'} on the form`"
-            description="Their section isn't one of the form's pages. They're listed at the bottom."
-          />
-          <GAlert
+            variant="attention"
+          >
+            <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+            <AlertTitle>{{ `${offFormCount} ${offFormCount === 1 ? 'question isn\'t' : 'questions aren\'t'} on the form` }}</AlertTitle>
+            <AlertDescription>Their section isn't one of the form's pages. They're listed at the bottom.</AlertDescription>
+          </Alert>
+          <Alert
             v-if="moveError"
-            tone="err"
-            title="Order not saved"
-            :description="moveError"
-            dismissible
-            @close="moveError = ''"
-          />
+            variant="destructive"
+            class="pr-12"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Order not saved</AlertTitle>
+            <AlertDescription>{{ moveError }}</AlertDescription>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="absolute top-2 right-2"
+              aria-label="Dismiss"
+              @click="moveError = ''"
+            >
+              <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+            </Button>
+          </Alert>
 
           <section
             v-for="group in groups"
@@ -472,43 +494,47 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                       </p>
                     </div>
                     <div class="qb-row__tools">
-                      <GButton
+                      <Button
                         variant="ghost"
-                        size="sm"
-                        icon="material-symbols:arrow-upward-rounded"
+                        size="icon-sm"
+                        :disabled="index === 0 || !!movingId"
                         data-move="-1"
                         :aria-label="`Move “${q.questionText}” up`"
                         title="Move up"
-                        :disabled="index === 0 || !!movingId"
                         @click="move(section, q, -1)"
-                      />
-                      <GButton
+                      >
+                        <Icon name="material-symbols:arrow-upward-rounded" aria-hidden="true" />
+                      </Button>
+                      <Button
                         variant="ghost"
-                        size="sm"
-                        icon="material-symbols:arrow-downward-rounded"
+                        size="icon-sm"
+                        :disabled="index === section.questions.length - 1 || !!movingId"
                         data-move="1"
                         :aria-label="`Move “${q.questionText}” down`"
                         title="Move down"
-                        :disabled="index === section.questions.length - 1 || !!movingId"
                         @click="move(section, q, 1)"
-                      />
-                      <GButton
+                      >
+                        <Icon name="material-symbols:arrow-downward-rounded" aria-hidden="true" />
+                      </Button>
+                      <Button
                         variant="secondary"
                         size="sm"
-                        icon="material-symbols:edit-rounded"
-                        label="Edit"
                         :aria-label="`Edit “${q.questionText}”`"
                         @click="openEdit(q)"
-                      />
-                      <GButton
+                      >
+                        <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button
                         v-if="confirmingDelete !== q.id"
                         variant="ghost"
-                        size="sm"
-                        icon="material-symbols:delete-rounded"
+                        size="icon-sm"
                         :aria-label="`Delete “${q.questionText}”`"
                         title="Delete"
                         @click="deleteError = null; confirmingDelete = q.id ?? null"
-                      />
+                      >
+                        <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+                      </Button>
                     </div>
                   </div>
                   <div
@@ -521,21 +547,23 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                       Delete this question? <strong>Everyone's answers to it are deleted too.</strong>
                     </p>
                     <div class="qb-confirm__actions">
-                      <GButton
+                      <Button
                         variant="ghost"
                         size="sm"
-                        label="Keep"
                         :disabled="deleteMutation.isPending.value"
                         @click="confirmingDelete = null"
-                      />
-                      <GButton
-                        variant="danger"
+                      >
+                        Keep
+                      </Button>
+                      <Button
+                        variant="destructive"
                         size="sm"
-                        label="Delete"
-                        :loading="deleteMutation.isPending.value"
-                        loading-label="Deleting"
+                        :disabled="deleteMutation.isPending.value"
                         @click="remove(q)"
-                      />
+                      >
+                        <Spinner v-if="deleteMutation.isPending.value" aria-label="Deleting" />
+                        Delete
+                      </Button>
                     </div>
                   </div>
                   <p
@@ -563,12 +591,13 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                 Delete every question and every answer to them.
               </p>
             </div>
-            <GButton
-              variant="danger"
-              icon="material-symbols:delete-sweep-rounded"
-              label="Delete all questions"
+            <Button
+              variant="destructive"
               @click="clearError = ''; isClearOpen = true"
-            />
+            >
+              <Icon name="material-symbols:delete-sweep-rounded" aria-hidden="true" />
+              Delete all questions
+            </Button>
           </div>
         </template>
       </div>
@@ -581,42 +610,52 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
         :save="save"
       />
 
-      <GModal
-        v-model:open="isClearOpen"
-        size="sm"
-        :title="`Delete all ${questions.length} questions?`"
-        description="Everyone's answers to them are deleted too. This can't be undone."
-        :dismissible="!clearProgress"
-      >
-        <p
-          v-if="clearProgress"
-          class="qb-muted"
-          role="status"
+      <Dialog v-model:open="isClearOpen">
+        <DialogContent
+          class="max-w-[420px]"
+          :show-close-button="!clearProgress"
+          @interact-outside="(e) => { if (!(!clearProgress)) e.preventDefault() }"
+          @escape-key-down="(e) => { if (!(!clearProgress)) e.preventDefault() }"
         >
-          Deleted {{ clearProgress.done }} of {{ clearProgress.total }}…
-        </p>
-        <GAlert
-          v-if="clearError"
-          tone="err"
-          title="Stopped"
-          :description="clearError"
-        />
-        <template #footer>
-          <GButton
-            variant="ghost"
-            label="Keep them"
-            :disabled="!!clearProgress"
-            @click="isClearOpen = false"
-          />
-          <GButton
-            variant="danger"
-            label="Delete all"
-            :loading="!!clearProgress"
-            loading-label="Deleting"
-            @click="removeAll"
-          />
-        </template>
-      </GModal>
+          <DialogHeader>
+            <DialogTitle>{{ `Delete all ${questions.length} questions?` }}</DialogTitle>
+            <DialogDescription>Everyone's answers to them are deleted too. This can't be undone.</DialogDescription>
+          </DialogHeader>
+          <p
+            v-if="clearProgress"
+            class="qb-muted"
+            role="status"
+          >
+            Deleted {{ clearProgress.done }} of {{ clearProgress.total }}…
+          </p>
+          <Alert
+            v-if="clearError"
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Stopped</AlertTitle>
+            <AlertDescription>{{ clearError }}</AlertDescription>
+          </Alert>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              :disabled="!!clearProgress"
+              @click="isClearOpen = false"
+            >
+              Keep them
+            </Button>
+            <Button
+              variant="destructive"
+              :disabled="!!clearProgress"
+              @click="removeAll"
+            >
+              <Spinner v-if="!!clearProgress" aria-label="Deleting" />
+              Delete all
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

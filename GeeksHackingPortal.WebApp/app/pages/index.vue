@@ -37,8 +37,17 @@ watch([user, isError, isLoading], ([userData, _hasError, loading]) => {
 </script>
 
 <template>
-  <GLoading
-    page
-    label="Checking your session…"
-  />
+  <Empty
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 </template>

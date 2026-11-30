@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonListEndpointQueryKey,
@@ -11,6 +12,9 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { formatHackathonDateTimeInput, HACKATHON_TIME_ZONE_LABEL, serializeHackathonDateTimeInput } from '~/utils/hackathon-date-time'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Create or edit a hackathon on its own page (it used to be a pop-up on the workspace).
  * Admins only, as before. Same API calls and body as before; adds checks the browser can do
@@ -21,7 +25,6 @@ const props = defineProps<{
   hackathonId?: string
 }>()
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const isEditing = computed(() => !!props.hackathonId)
 
@@ -200,11 +203,11 @@ async function save() {
     if (isEditing.value && props.hackathonId) {
       await updateMutation.mutateAsync({ path: { hackathonId: props.hackathonId }, body })
       await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey({ path: { hackathonId: props.hackathonId } }) })
-      toast.add({ title: 'Hackathon saved', description: f.name.trim(), tone: 'ok' })
+      toast.success('Hackathon saved', { description: f.name.trim() })
     }
     else {
       await createMutation.mutateAsync({ body })
-      toast.add({ title: 'Hackathon created', description: f.name.trim(), tone: 'ok' })
+      toast.success('Hackathon created', { description: f.name.trim() })
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey() }),
@@ -232,44 +235,64 @@ const sections = [
 </script>
 
 <template>
-  <GLoading
+  <Empty
     v-if="isLoadingUser || (isEditing && isAdmin && isLoadingHackathon)"
-    :label="isEditing ? 'Loading the hackathon…' : 'Loading…'"
-  />
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">{{ isEditing ? 'Loading the hackathon…' : 'Loading…' }}</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
-  <GEmptyState
+  <Empty
     v-else-if="!isAdmin"
-    icon="material-symbols:lock-rounded"
-    title="Only admins can do this"
-    description="Ask a portal admin to create or edit hackathons."
-    bordered
+    class="border-dashed"
   >
-    <template #actions>
-      <GButton
-        to="/dash/manage"
-        variant="secondary"
-        icon="material-symbols:arrow-back-rounded"
-        label="Back to workspace"
-      />
-    </template>
-  </GEmptyState>
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+      </EmptyMedia>
+      <EmptyTitle>Only admins can do this</EmptyTitle>
+      <EmptyDescription>Ask a portal admin to create or edit hackathons.</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+        <Button
+          as-child
+          variant="secondary"
+        >
+          <NuxtLink to="/dash/manage">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            Back to workspace
+          </NuxtLink>
+        </Button>
+    </EmptyContent>
+  </Empty>
 
-  <GEmptyState
+  <Empty
     v-else-if="isEditing && (loadError || !hackathon)"
-    icon="material-symbols:error-rounded"
-    title="Couldn't load this hackathon"
-    :description="getApiErrorMessage(loadError, 'It may have been removed, or the link is wrong.')"
-    bordered
+    class="border-dashed"
   >
-    <template #actions>
-      <GButton
-        to="/dash/manage"
-        variant="secondary"
-        icon="material-symbols:arrow-back-rounded"
-        label="Back to workspace"
-      />
-    </template>
-  </GEmptyState>
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      </EmptyMedia>
+      <EmptyTitle>Couldn't load this hackathon</EmptyTitle>
+      <EmptyDescription>{{ getApiErrorMessage(loadError, 'It may have been removed, or the link is wrong.') }}</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+        <Button
+          as-child
+          variant="secondary"
+        >
+          <NuxtLink to="/dash/manage">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            Back to workspace
+          </NuxtLink>
+        </Button>
+    </EmptyContent>
+  </Empty>
 
   <OrganizersEventFormShell
     v-else
@@ -286,42 +309,48 @@ const sections = [
       id="hf-basics"
       title="Basics"
     >
-      <GFormField
-        label="Name"
-        required
-        :error="errors.name"
-      >
-        <GInput
+      <Field :data-invalid="!!errors.name || undefined">
+        <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <Input
           v-model="form.name"
           placeholder="GeeksHacking 2026"
-        />
-      </GFormField>
-      <div class="fs-pair">
-        <GFormField
-          label="Short code"
+          :id="`${uid}-name`"
+          :aria-describedby="describedBy(errors.name && `${uid}-name-error`)"
           required
-          hint="Used in the event's links, e.g. /hack-2026/team."
-          :error="errors.shortCode"
-        >
-          <GInput
+          :aria-invalid="!!errors.name || undefined"
+        />
+        <FieldError v-if="errors.name" :id="`${uid}-name-error`">{{ errors.name }}</FieldError>
+      </Field>
+      <div class="fs-pair">
+        <Field :data-invalid="!!errors.shortCode || undefined">
+          <FieldLabel :for="`${uid}-short-code`">Short code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.shortCode"
             placeholder="hack-2026"
             spellcheck="false"
             autocapitalize="off"
+            :id="`${uid}-short-code`"
+            :aria-describedby="describedBy(`${uid}-short-code-hint`, errors.shortCode && `${uid}-short-code-error`)"
+            required
+            :aria-invalid="!!errors.shortCode || undefined"
           />
-        </GFormField>
-        <GFormField
-          label="Website"
-          required
-          hint="The event's own site."
-          :error="errors.homepageUri"
-        >
-          <GInput
+          <FieldDescription :id="`${uid}-short-code-hint`">Used in the event's links, e.g. /hack-2026/team.</FieldDescription>
+          <FieldError v-if="errors.shortCode" :id="`${uid}-short-code-error`">{{ errors.shortCode }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.homepageUri || undefined">
+          <FieldLabel :for="`${uid}-website`">Website<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.homepageUri"
             type="url"
             placeholder="https://"
+            :id="`${uid}-website`"
+            :aria-describedby="describedBy(`${uid}-website-hint`, errors.homepageUri && `${uid}-website-error`)"
+            required
+            :aria-invalid="!!errors.homepageUri || undefined"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-website-hint`">The event's own site.</FieldDescription>
+          <FieldError v-if="errors.homepageUri" :id="`${uid}-website-error`">{{ errors.homepageUri }}</FieldError>
+        </Field>
       </div>
     </OrganizersFormSection>
 
@@ -331,17 +360,18 @@ const sections = [
       required
       description="What the hackathon is about. Participants see it on Explore and the event pages."
     >
-      <GFormField
-        label="Description"
-        hide-label
-        required
-        :error="errors.description"
-      >
+      <Field :data-invalid="!!errors.description || undefined">
+        <FieldLabel :for="`${uid}-description`" class="sr-only">Description<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
         <GMarkdownEditor
           v-model="form.description"
           placeholder="What it's about, who it's for, what to bring…"
+          :id="`${uid}-description`"
+          :aria-describedby="describedBy(errors.description && `${uid}-description-error`)"
+          :invalid="!!errors.description"
+          required
         />
-      </GFormField>
+        <FieldError v-if="errors.description" :id="`${uid}-description-error`">{{ errors.description }}</FieldError>
+      </Field>
     </OrganizersFormSection>
 
     <OrganizersFormSection
@@ -349,17 +379,18 @@ const sections = [
       title="Venue"
       required
     >
-      <GFormField
-        label="Venue"
-        hide-label
-        required
-        :error="errors.venue"
-      >
-        <GInput
+      <Field :data-invalid="!!errors.venue || undefined">
+        <FieldLabel :for="`${uid}-venue`" class="sr-only">Venue<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <Input
           v-model="form.venue"
           placeholder="Building, room, address"
+          :id="`${uid}-venue`"
+          :aria-describedby="describedBy(errors.venue && `${uid}-venue-error`)"
+          required
+          :aria-invalid="!!errors.venue || undefined"
         />
-      </GFormField>
+        <FieldError v-if="errors.venue" :id="`${uid}-venue-error`">{{ errors.venue }}</FieldError>
+      </Field>
     </OrganizersFormSection>
 
     <OrganizersFormSection
@@ -368,78 +399,92 @@ const sections = [
       :description="`All times are ${HACKATHON_TIME_ZONE_LABEL} (UTC+8).`"
     >
       <div class="fs-pair">
-        <GFormField
-          label="Event starts"
-          required
-          :error="errors.eventStartDate"
-        >
+        <Field :data-invalid="!!errors.eventStartDate || undefined">
+          <FieldLabel :for="`${uid}-event-starts`">Event starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.eventStartDate"
+            :id="`${uid}-event-starts`"
+            :aria-describedby="describedBy(errors.eventStartDate && `${uid}-event-starts-error`)"
+            :invalid="!!errors.eventStartDate"
+            required
           />
-        </GFormField>
-        <GFormField
-          label="Event ends"
-          required
-          :error="errors.eventEndDate"
-        >
+          <FieldError v-if="errors.eventStartDate" :id="`${uid}-event-starts-error`">{{ errors.eventStartDate }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.eventEndDate || undefined">
+          <FieldLabel :for="`${uid}-event-ends`">Event ends<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.eventEndDate"
             :min="form.eventStartDate || undefined"
+            :id="`${uid}-event-ends`"
+            :aria-describedby="describedBy(errors.eventEndDate && `${uid}-event-ends-error`)"
+            :invalid="!!errors.eventEndDate"
+            required
           />
-        </GFormField>
+          <FieldError v-if="errors.eventEndDate" :id="`${uid}-event-ends-error`">{{ errors.eventEndDate }}</FieldError>
+        </Field>
       </div>
       <div class="fs-pair">
-        <GFormField
-          label="Submissions open"
-          required
-          :error="errors.submissionsStartDate"
-        >
+        <Field :data-invalid="!!errors.submissionsStartDate || undefined">
+          <FieldLabel :for="`${uid}-submissions-open`">Submissions open<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.submissionsStartDate"
+            :id="`${uid}-submissions-open`"
+            :aria-describedby="describedBy(errors.submissionsStartDate && `${uid}-submissions-open-error`)"
+            :invalid="!!errors.submissionsStartDate"
+            required
           />
-        </GFormField>
-        <GFormField
-          label="Submissions close"
-          required
-          :error="errors.submissionsEndDate"
-        >
+          <FieldError v-if="errors.submissionsStartDate" :id="`${uid}-submissions-open-error`">{{ errors.submissionsStartDate }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.submissionsEndDate || undefined">
+          <FieldLabel :for="`${uid}-submissions-close`">Submissions close<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.submissionsEndDate"
             :min="form.submissionsStartDate || undefined"
+            :id="`${uid}-submissions-close`"
+            :aria-describedby="describedBy(errors.submissionsEndDate && `${uid}-submissions-close-error`)"
+            :invalid="!!errors.submissionsEndDate"
+            required
           />
-        </GFormField>
+          <FieldError v-if="errors.submissionsEndDate" :id="`${uid}-submissions-close-error`">{{ errors.submissionsEndDate }}</FieldError>
+        </Field>
       </div>
       <div class="fs-pair">
-        <GFormField
-          label="Challenge choice closes"
-          hint="Optional. Teams can't change their challenge after this. Empty means when submissions close."
-          :error="errors.challengeSelectionEndDate"
-        >
+        <Field :data-invalid="!!errors.challengeSelectionEndDate || undefined">
+          <FieldLabel :for="`${uid}-challenge-choice-closes`">Challenge choice closes</FieldLabel>
           <GDateTimePicker
             v-model="form.challengeSelectionEndDate"
+            :id="`${uid}-challenge-choice-closes`"
+            :aria-describedby="describedBy(`${uid}-challenge-choice-closes-hint`, errors.challengeSelectionEndDate && `${uid}-challenge-choice-closes-error`)"
+            :invalid="!!errors.challengeSelectionEndDate"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-challenge-choice-closes-hint`">Optional. Teams can't change their challenge after this. Empty means when submissions close.</FieldDescription>
+          <FieldError v-if="errors.challengeSelectionEndDate" :id="`${uid}-challenge-choice-closes-error`">{{ errors.challengeSelectionEndDate }}</FieldError>
+        </Field>
       </div>
       <div class="fs-pair">
-        <GFormField
-          label="Judging starts"
-          required
-          :error="errors.judgingStartDate"
-        >
+        <Field :data-invalid="!!errors.judgingStartDate || undefined">
+          <FieldLabel :for="`${uid}-judging-starts`">Judging starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.judgingStartDate"
+            :id="`${uid}-judging-starts`"
+            :aria-describedby="describedBy(errors.judgingStartDate && `${uid}-judging-starts-error`)"
+            :invalid="!!errors.judgingStartDate"
+            required
           />
-        </GFormField>
-        <GFormField
-          label="Judging ends"
-          required
-          :error="errors.judgingEndDate"
-        >
+          <FieldError v-if="errors.judgingStartDate" :id="`${uid}-judging-starts-error`">{{ errors.judgingStartDate }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.judgingEndDate || undefined">
+          <FieldLabel :for="`${uid}-judging-ends`">Judging ends<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.judgingEndDate"
             :min="form.judgingStartDate || undefined"
+            :id="`${uid}-judging-ends`"
+            :aria-describedby="describedBy(errors.judgingEndDate && `${uid}-judging-ends-error`)"
+            :invalid="!!errors.judgingEndDate"
+            required
           />
-        </GFormField>
+          <FieldError v-if="errors.judgingEndDate" :id="`${uid}-judging-ends-error`">{{ errors.judgingEndDate }}</FieldError>
+        </Field>
       </div>
     </OrganizersFormSection>
 
@@ -448,11 +493,13 @@ const sections = [
       title="Emails"
       description="Which Postmark template the portal sends for each email."
     >
-      <GAlert
+      <Alert
         v-if="errors.emailTemplates"
-        tone="err"
-        :description="errors.emailTemplates"
-      />
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertDescription>{{ errors.emailTemplates }}</AlertDescription>
+      </Alert>
       <OrganizersEmailTemplateEditor
         v-model="form.emailTemplates"
         event-kind="hackathon"
@@ -463,11 +510,13 @@ const sections = [
       id="hf-publishing"
       title="Publishing"
     >
-      <GSwitch
-        v-model="form.isPublished"
-        label="Published"
-        description="Published hackathons show on Explore, and people can join them."
-      />
+      <Label class="items-start gap-2.5 text-[15px] font-normal">
+        <Switch v-model="form.isPublished" />
+        <span class="grid gap-0.5">
+          <span>Published</span>
+          <span class="text-[13px] text-gh-muted">Published hackathons show on Explore, and people can join them.</span>
+        </span>
+      </Label>
     </OrganizersFormSection>
   </OrganizersEventFormShell>
 </template>

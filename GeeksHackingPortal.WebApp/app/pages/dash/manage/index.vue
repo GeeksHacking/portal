@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListResponse,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
@@ -29,7 +30,6 @@ import { formatHackathonDate, parseHackathonDateTimeValue } from '~/utils/hackat
  * Hackathons the person only takes part in still show their next step (join, continue
  * registration, status, event portal), as before.
  */
-const toast = useGToast()
 const queryClient = useQueryClient()
 const joinMutation = useGeeksHackingPortalApiEndpointsParticipantsHackathonJoinEndpoint()
 
@@ -120,7 +120,7 @@ async function joinHackathon(hackathon: { id: string, shortCode: string }) {
   }
   catch (error) {
     console.error('[WORKSPACE] Failed to join hackathon', error)
-    toast.add({ title: 'Couldn\'t join', description: getApiErrorMessage(error, 'Try again in a moment.'), tone: 'err' })
+    toast.error('Couldn\'t join', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
   }
   finally {
     joiningId.value = null
@@ -286,7 +286,7 @@ const sortOptions = [
   { label: 'Needs attention first', value: 'attention' as const },
 ]
 
-// GTabs speaks plain strings
+// Tabs speak plain strings
 const eventTypeModel = computed({
   get: () => activeEventType.value as string,
   set: value => (activeEventType.value = value as typeof activeEventType.value),
@@ -421,64 +421,75 @@ useHead({ title: 'Workspace' })
       <DefineActions v-slot="{ row, details }">
       <!-- events this person runs -->
       <template v-if="row.kind === 'workshop' || row.isOrganizing">
-        <GButton
+        <Button
           v-if="row.id"
-          :to="row.kind === 'workshop' ? `/dash/standalone/${row.id}` : `/dash/${row.id}`"
-          variant="primary"
+          as-child
           size="sm"
-          icon="material-symbols:settings-rounded"
-          label="Manage"
           :aria-label="`Manage ${row.name}`"
-        />
-        <GButton
+        >
+          <NuxtLink :to="row.kind === 'workshop' ? `/dash/standalone/${row.id}` : `/dash/${row.id}`">
+            <Icon name="material-symbols:settings-rounded" aria-hidden="true" />
+            Manage
+          </NuxtLink>
+        </Button>
+        <Button
           v-if="isAdmin && row.id"
-          :to="`/dash/manage/${row.kind}/${row.id}/edit`"
+          as-child
           variant="secondary"
           size="sm"
-          icon="material-symbols:edit-rounded"
-          label="Edit"
           :aria-label="`Edit ${row.name}`"
-        />
+        >
+          <NuxtLink :to="`/dash/manage/${row.kind}/${row.id}/edit`">
+            <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+            Edit
+          </NuxtLink>
+        </Button>
       </template>
 
       <!-- hackathons this person takes part in: their next step -->
       <template v-else>
-        <GButton
+        <Button
           v-if="!row.status?.isParticipant"
-          variant="primary"
           size="sm"
-          icon="material-symbols:person-add-rounded"
-          label="Join event"
+          :disabled="(!!joiningId && joiningId !== row.id) || joiningId === row.id"
           :aria-label="`Join ${row.name}`"
-          :loading="joiningId === row.id"
-          loading-label="Joining"
-          :disabled="!!joiningId && joiningId !== row.id"
           @click="joinHackathon({ id: row.id, shortCode: row.shortCode })"
-        />
-        <GButton
+        >
+          <Spinner v-if="joiningId === row.id" aria-label="Joining" />
+          <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+          Join event
+        </Button>
+        <Button
           v-else-if="!row.registrationComplete"
-          :to="`/${row.shortCode}/registration`"
-          variant="primary"
+          as-child
           size="sm"
-          icon="material-symbols:edit-note-rounded"
-          label="Continue registration"
-        />
-        <GButton
+        >
+          <NuxtLink :to="`/${row.shortCode}/registration`">
+            <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+            Continue registration
+          </NuxtLink>
+        </Button>
+        <Button
           v-else-if="row.status?.status !== 'Accepted'"
-          :to="`/dash/${row.id}/participant`"
+          as-child
           variant="secondary"
           size="sm"
-          icon="material-symbols:fact-check-rounded"
-          label="View status"
-        />
-        <GButton
+        >
+          <NuxtLink :to="`/dash/${row.id}/participant`">
+            <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+            View status
+          </NuxtLink>
+        </Button>
+        <Button
           v-else
-          :to="`/${row.shortCode}/team`"
-          variant="primary"
+          as-child
           size="sm"
-          trailing-icon="material-symbols:arrow-forward-rounded"
-          label="Open event portal"
-        />
+        >
+          <NuxtLink :to="`/${row.shortCode}/team`">
+            Open event portal
+            <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+          </NuxtLink>
+        </Button>
       </template>
 
       <!-- quieter links, stacked: View page (or Website) above Details -->
@@ -487,35 +498,41 @@ useHead({ title: 'Workspace' })
         class="ws-links"
       >
         <template v-if="row.kind === 'workshop' || row.isOrganizing">
-          <GButton
+          <Button
             v-if="row.shortCode"
-            :to="row.kind === 'workshop' ? `/workshops/${row.shortCode}` : `/${row.shortCode}/team`"
+            as-child
             variant="ghost"
             size="sm"
-            trailing-icon="material-symbols:arrow-forward-rounded"
-            label="View page"
             :aria-label="`View the ${row.name} page`"
-          />
-          <GButton
+          >
+            <NuxtLink :to="row.kind === 'workshop' ? `/workshops/${row.shortCode}` : `/${row.shortCode}/team`">
+              View page
+              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
+          <Button
             v-else-if="row.homepageUri"
-            :href="row.homepageUri"
-            target="_blank"
+            as-child
             variant="ghost"
             size="sm"
-            trailing-icon="material-symbols:open-in-new-rounded"
-            label="Website"
             :aria-label="`${row.name} website (opens in a new tab)`"
-          />
+          >
+            <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
+              Website
+              <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
         </template>
-        <GButton
+        <Button
           v-if="details && row.hasMoreDetails"
           variant="ghost"
           size="sm"
-          icon="material-symbols:article-outline-rounded"
-          label="Details"
           :aria-label="`Details for ${row.name || 'this event'}`"
           @click="detailsKey = row.key"
-        />
+        >
+          <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
+          Details
+        </Button>
       </span>
       </DefineActions>
 
@@ -533,18 +550,23 @@ useHead({ title: 'Workspace' })
             v-if="isAdmin"
             class="ws-head__actions"
           >
-            <GButton
-              to="/dash/manage/hackathon/new"
-              variant="primary"
-              icon="material-symbols:add-rounded"
-              label="New hackathon"
-            />
-            <GButton
-              to="/dash/manage/workshop/new"
+            <Button
+              as-child
+            >
+              <NuxtLink to="/dash/manage/hackathon/new">
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                New hackathon
+              </NuxtLink>
+            </Button>
+            <Button
+              as-child
               variant="secondary"
-              icon="material-symbols:add-rounded"
-              label="New workshop"
-            />
+            >
+              <NuxtLink to="/dash/manage/workshop/new">
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                New workshop
+              </NuxtLink>
+            </Button>
           </div>
         </header>
 
@@ -583,44 +605,77 @@ useHead({ title: 'Workspace' })
           aria-label="Search and filter events"
         >
           <div class="ws-tools__row">
-            <GInput
-              v-model="searchQuery"
-              type="search"
-              icon="material-symbols:search-rounded"
-              placeholder="Search events, venues or short codes"
-              aria-label="Search events"
-              class="ws-tools__search"
-            />
-            <GSelect
-              v-model="activeLifecycle"
-              :items="lifecycleFilters"
-              icon="material-symbols:calendar-today-rounded"
-              aria-label="Filter by time"
-              class="ws-tools__select"
-            />
-            <GSelect
-              v-model="activePublishState"
-              :items="publishFilters"
-              icon="material-symbols:public"
-              aria-label="Filter by published or draft"
-              class="ws-tools__select"
-            />
-            <GSelect
-              v-model="activeInvolvement"
-              :items="involvementFilters"
-              icon="material-symbols:person-rounded"
-              aria-label="Filter by your involvement"
-              class="ws-tools__select"
-            />
+            <InputGroup class="ws-tools__search">
+              <InputGroupInput
+                v-model="searchQuery"
+                type="search"
+                placeholder="Search events, venues or short codes"
+                aria-label="Search events"
+              />
+              <InputGroupAddon>
+                <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+            <Select v-model="activeLifecycle">
+              <SelectTrigger aria-label="Filter by time" class="ws-tools__select">
+                <Icon name="material-symbols:calendar-today-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in lifecycleFilters"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Select v-model="activePublishState">
+              <SelectTrigger aria-label="Filter by published or draft" class="ws-tools__select">
+                <Icon name="material-symbols:public" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in publishFilters"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Select v-model="activeInvolvement">
+              <SelectTrigger aria-label="Filter by your involvement" class="ws-tools__select">
+                <Icon name="material-symbols:person-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in involvementFilters"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div class="ws-tools__row ws-tools__row--split">
-            <GTabs
-              v-model="eventTypeModel"
-              :items="eventTypeFilters"
-              :content="false"
-              size="sm"
-              aria-label="Event type"
-            />
+            <Tabs v-model="eventTypeModel" :unmount-on-hide="false">
+              <TabsList size="sm" aria-label="Event type">
+                <TabsTrigger
+                  v-for="item in eventTypeFilters"
+                  :key="item.value"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                >
+                  <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                  {{ item.label }}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             <div class="ws-tools__meta">
               <p
                 class="ws-tools__count"
@@ -628,29 +683,47 @@ useHead({ title: 'Workspace' })
               >
                 {{ visibleEvents.length }} of {{ eventRows.length }} events
               </p>
-              <GButton
+              <Button
                 v-if="hasActiveFilters"
                 variant="ghost"
                 size="sm"
-                icon="material-symbols:close-rounded"
-                label="Clear filters"
                 @click="resetFilters"
-              />
-              <GSelect
-                v-model="activeSort"
-                :items="sortOptions"
-                icon="material-symbols:swap-vert-rounded"
-                size="sm"
-                aria-label="Sort events"
-                class="ws-tools__sort"
-              />
-              <GTabs
-                v-model="viewModeModel"
-                :items="viewModes"
-                :content="false"
-                size="sm"
-                aria-label="View"
-              />
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                Clear filters
+              </Button>
+              <Select v-model="activeSort">
+                <SelectTrigger
+                  aria-label="Sort events"
+                  class="ws-tools__sort"
+                  size="sm"
+                >
+                  <Icon name="material-symbols:swap-vert-rounded" aria-hidden="true" />
+                  <SelectValue placeholder="Select" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="item in sortOptions"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Tabs v-model="viewModeModel" :unmount-on-hide="false">
+                <TabsList size="sm" aria-label="View">
+                  <TabsTrigger
+                    v-for="item in viewModes"
+                    :key="item.value"
+                    :value="item.value"
+                    :disabled="item.disabled"
+                  >
+                    <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </div>
         </section>
@@ -663,47 +736,54 @@ useHead({ title: 'Workspace' })
           aria-busy="true"
         >
           <span class="sr-only">Loading events…</span>
-          <GSkeleton
+          <Skeleton
             v-for="index in 4"
             :key="index"
             class="ws-skeleton"
           />
         </div>
 
-        <GEmptyState
+        <Empty
           v-else-if="!visibleEvents.length"
-          icon="material-symbols:search-off-rounded"
-          :title="eventRows.length ? 'No events match' : 'No events yet'"
-          :description="eventRows.length ? 'Try a different search, or clear your filters.' : (isAdmin ? 'Create a hackathon or workshop to get started.' : 'Events you organise show up here.')"
-          bordered
+          class="border-dashed"
         >
-          <template
-            v-if="hasActiveFilters || (!eventRows.length && isAdmin)"
-            #actions
-          >
-            <GButton
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{{ eventRows.length ? 'No events match' : 'No events yet' }}</EmptyTitle>
+            <EmptyDescription>{{ eventRows.length ? 'Try a different search, or clear your filters.' : (isAdmin ? 'Create a hackathon or workshop to get started.' : 'Events you organise show up here.') }}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent v-if="hasActiveFilters || (!eventRows.length && isAdmin)">
+            <Button
               v-if="hasActiveFilters"
               variant="secondary"
-              icon="material-symbols:close-rounded"
-              label="Clear filters"
               @click="resetFilters"
-            />
+            >
+              <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+              Clear filters
+            </Button>
             <template v-else>
-              <GButton
-                to="/dash/manage/hackathon/new"
-                variant="primary"
-                icon="material-symbols:add-rounded"
-                label="New hackathon"
-              />
-              <GButton
-                to="/dash/manage/workshop/new"
+              <Button
+                as-child
+              >
+                <NuxtLink to="/dash/manage/hackathon/new">
+                  <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                  New hackathon
+                </NuxtLink>
+              </Button>
+              <Button
+                as-child
                 variant="secondary"
-                icon="material-symbols:add-rounded"
-                label="New workshop"
-              />
+              >
+                <NuxtLink to="/dash/manage/workshop/new">
+                  <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                  New workshop
+                </NuxtLink>
+              </Button>
             </template>
-          </template>
-        </GEmptyState>
+          </EmptyContent>
+        </Empty>
 
         <ul
           v-else
@@ -744,29 +824,31 @@ useHead({ title: 'Workspace' })
                   class="ws-event__desc"
                 />
                 <div class="ws-event__badges">
-                  <GBadge
-                    :tone="row.isPublished ? 'ok' : 'pending'"
-                    :variant="row.isPublished ? 'soft' : 'solid'"
-                    :icon="row.isPublished ? 'material-symbols:public' : 'material-symbols:visibility-off-rounded'"
-                    :label="row.isPublished ? 'Published' : 'Draft · not public'"
-                  />
-                  <GBadge
+                  <Badge
+                    :variant="badgeVariant(row.isPublished ? 'ok' : 'pending', row.isPublished ? 'soft' : 'solid')"
+                  >
+                    <Icon :name="row.isPublished ? 'material-symbols:public' : 'material-symbols:visibility-off-rounded'" aria-hidden="true" />
+                    {{ row.isPublished ? 'Published' : 'Draft · not public' }}
+                  </Badge>
+                  <Badge
                     variant="outline"
-                    :label="lifecycleLabel[row.lifecycle]"
-                  />
+                  >
+                    {{ lifecycleLabel[row.lifecycle] }}
+                  </Badge>
                   <template v-if="row.kind === 'hackathon' && !row.isOrganizing">
-                    <GBadge
-                      :tone="participantStatus(row.status?.status ?? null, row.status?.isParticipant).tone"
-                      :icon="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon"
-                      :label="participantStatus(row.status?.status ?? null, row.status?.isParticipant).label"
-                    />
-                    <GBadge
+                    <Badge
+                      :variant="badgeVariant(participantStatus(row.status?.status ?? null, row.status?.isParticipant).tone)"
+                    >
+                      <Icon v-if="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon" :name="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon" aria-hidden="true" />
+                      {{ participantStatus(row.status?.status ?? null, row.status?.isParticipant).label }}
+                    </Badge>
+                    <Badge
                       v-if="row.needsAttention && row.isPublished"
-                      tone="pending"
-                      variant="solid"
-                      icon="material-symbols:error-rounded"
-                      label="Registration incomplete"
-                    />
+                      variant="pending"
+                    >
+                      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                      Registration incomplete
+                    </Badge>
                   </template>
                 </div>
               </div>
@@ -837,76 +919,76 @@ useHead({ title: 'Workspace' })
           v-if="!isLoadingEvents && stats.attention && activeSort !== 'attention'"
           class="ws-foot"
         >
-          <GButton
+          <Button
             variant="ghost"
             size="sm"
-            icon="material-symbols:error-rounded"
-            :label="`Show the ${stats.attention} that need attention first`"
             @click="showAttention"
-          />
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            {{ `Show the ${stats.attention} that need attention first` }}
+          </Button>
         </p>
       </div>
-      <GModal
-        v-model:open="detailsOpen"
-        :title="detailsRow?.name || 'Event details'"
-        size="lg"
-      >
-        <div
-          v-if="detailsRow"
-          class="ws-details"
-        >
-          <p class="ws-event__kind">
-            <Icon
-              :name="detailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
-              aria-hidden="true"
+      <Dialog v-model:open="detailsOpen">
+        <DialogContent class="max-w-[760px]">
+          <DialogHeader>
+            <DialogTitle>{{ detailsRow?.name || 'Event details' }}</DialogTitle>
+          </DialogHeader>
+          <div
+            v-if="detailsRow"
+            class="ws-details"
+          >
+            <p class="ws-event__kind">
+              <Icon
+                :name="detailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
+                aria-hidden="true"
+              />
+              {{ detailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
+              <span
+                v-if="detailsRow.shortCode"
+                class="ws-event__code"
+              >· {{ detailsRow.shortCode }}</span>
+            </p>
+            <dl class="ws-event__meta">
+              <div>
+                <dt class="sr-only">
+                  When
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:calendar-today-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ eventDateRange(detailsRow.start, detailsRow.end) }}</span>
+                </dd>
+              </div>
+              <div v-if="detailsRow.location">
+                <dt class="sr-only">
+                  Where
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:location-on-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ detailsRow.location }}</span>
+                </dd>
+              </div>
+            </dl>
+            <GMarkdown
+              :value="detailsRow.descriptionMarkdown"
+              :heading-level="3"
+              class="ws-details__desc"
             />
-            {{ detailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
-            <span
-              v-if="detailsRow.shortCode"
-              class="ws-event__code"
-            >· {{ detailsRow.shortCode }}</span>
-          </p>
-          <dl class="ws-event__meta">
-            <div>
-              <dt class="sr-only">
-                When
-              </dt>
-              <dd>
-                <Icon
-                  name="material-symbols:calendar-today-rounded"
-                  aria-hidden="true"
-                />
-                <span>{{ eventDateRange(detailsRow.start, detailsRow.end) }}</span>
-              </dd>
-            </div>
-            <div v-if="detailsRow.location">
-              <dt class="sr-only">
-                Where
-              </dt>
-              <dd>
-                <Icon
-                  name="material-symbols:location-on-rounded"
-                  aria-hidden="true"
-                />
-                <span>{{ detailsRow.location }}</span>
-              </dd>
-            </div>
-          </dl>
-          <GMarkdown
-            :value="detailsRow.descriptionMarkdown"
-            :heading-level="3"
-            class="ws-details__desc"
-          />
-        </div>
-        <template
-          v-if="detailsRow"
-          #footer
-        >
-          <div class="ws-details__actions">
-            <ReuseActions :row="detailsRow" />
           </div>
-        </template>
-      </GModal>
+
+          <DialogFooter>
+            <div class="ws-details__actions">
+              <ReuseActions :row="detailsRow" />
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

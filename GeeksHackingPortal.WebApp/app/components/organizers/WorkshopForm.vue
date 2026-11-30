@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsListEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
@@ -8,6 +9,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { formatHackathonDateTimeInput, HACKATHON_TIME_ZONE_LABEL, serializeHackathonDateTimeInput } from '~/utils/hackathon-date-time'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * Create or edit a workshop on its own page (it used to be a pop-up on the workspace).
@@ -25,7 +29,6 @@ const props = defineProps<{
   settings?: boolean
 }>()
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const isEditing = computed(() => !!props.workshopId)
 
@@ -186,11 +189,11 @@ async function save() {
   try {
     if (isEditing.value && props.workshopId) {
       await updateMutation.mutateAsync({ path: { standaloneWorkshopId: props.workshopId }, body })
-      toast.add({ title: 'Workshop saved', description: body.title, tone: 'ok' })
+      toast.success('Workshop saved', { description: body.title })
     }
     else {
       await createMutation.mutateAsync({ body })
-      toast.add({ title: 'Workshop created', description: body.title, tone: 'ok' })
+      toast.success('Workshop created', { description: body.title })
     }
     snapshot.value = JSON.stringify(form.value)
     await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsListEndpointQueryKey() })
@@ -216,45 +219,65 @@ const sections = [
 </script>
 
 <template>
-  <GLoading
+  <Empty
     v-if="isLoadingUser || (isEditing && canEdit && isLoadingWorkshops)"
-    :label="isEditing ? 'Loading the workshop…' : 'Loading…'"
-  />
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">{{ isEditing ? 'Loading the workshop…' : 'Loading…' }}</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
-  <GEmptyState
+  <Empty
     v-else-if="!canEdit"
-    icon="material-symbols:lock-rounded"
-    title="Only admins can do this"
-    description="Ask a portal admin to create or edit workshops."
-    bordered
+    class="border-dashed"
   >
-    <template #actions>
-      <GButton
-        to="/dash/manage"
-        variant="secondary"
-        icon="material-symbols:arrow-back-rounded"
-        label="Back to workspace"
-      />
-    </template>
-  </GEmptyState>
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+      </EmptyMedia>
+      <EmptyTitle>Only admins can do this</EmptyTitle>
+      <EmptyDescription>Ask a portal admin to create or edit workshops.</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+        <Button
+          as-child
+          variant="secondary"
+        >
+          <NuxtLink to="/dash/manage">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            Back to workspace
+          </NuxtLink>
+        </Button>
+    </EmptyContent>
+  </Empty>
 
-  <GEmptyState
+  <Empty
     v-else-if="isEditing && !workshop"
-    icon="material-symbols:error-rounded"
-    title="Couldn't find this workshop"
-    :description="loadError ? getApiErrorMessage(loadError, 'Try again in a moment.') : settings ? 'You may not be one of its organisers, or it was removed.' : 'It may have been removed, or the link is wrong.'"
-    bordered
+    class="border-dashed"
   >
-    <template #actions>
-      <GButton
-        v-if="!settings"
-        to="/dash/manage"
-        variant="secondary"
-        icon="material-symbols:arrow-back-rounded"
-        label="Back to workspace"
-      />
-    </template>
-  </GEmptyState>
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      </EmptyMedia>
+      <EmptyTitle>Couldn't find this workshop</EmptyTitle>
+      <EmptyDescription>{{ loadError ? getApiErrorMessage(loadError, 'Try again in a moment.') : settings ? 'You may not be one of its organisers, or it was removed.' : 'It may have been removed, or the link is wrong.' }}</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+        <Button
+          v-if="!settings"
+          as-child
+          variant="secondary"
+        >
+          <NuxtLink to="/dash/manage">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            Back to workspace
+          </NuxtLink>
+        </Button>
+    </EmptyContent>
+  </Empty>
 
   <OrganizersEventFormShell
     v-else
@@ -274,41 +297,47 @@ const sections = [
       id="wf-basics"
       title="Basics"
     >
-      <GFormField
-        label="Title"
-        required
-        :error="errors.title"
-      >
-        <GInput
+      <Field :data-invalid="!!errors.title || undefined">
+        <FieldLabel :for="`${uid}-title`">Title<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <Input
           v-model="form.title"
           placeholder="Intro to Rust"
-        />
-      </GFormField>
-      <div class="fs-pair">
-        <GFormField
-          label="Short code"
+          :id="`${uid}-title`"
+          :aria-describedby="describedBy(errors.title && `${uid}-title-error`)"
           required
-          hint="3 to 16 letters, numbers or hyphens. Used in the sign-up link."
-          :error="errors.shortCode"
-        >
-          <GInput
+          :aria-invalid="!!errors.title || undefined"
+        />
+        <FieldError v-if="errors.title" :id="`${uid}-title-error`">{{ errors.title }}</FieldError>
+      </Field>
+      <div class="fs-pair">
+        <Field :data-invalid="!!errors.shortCode || undefined">
+          <FieldLabel :for="`${uid}-short-code`">Short code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.shortCode"
             placeholder="rust-101"
             spellcheck="false"
             autocapitalize="off"
+            :id="`${uid}-short-code`"
+            :aria-describedby="describedBy(`${uid}-short-code-hint`, errors.shortCode && `${uid}-short-code-error`)"
+            required
+            :aria-invalid="!!errors.shortCode || undefined"
           />
-        </GFormField>
-        <GFormField
-          label="Website"
-          hint="Optional."
-          :error="errors.homepageUri"
-        >
-          <GInput
+          <FieldDescription :id="`${uid}-short-code-hint`">3 to 16 letters, numbers or hyphens. Used in the sign-up link.</FieldDescription>
+          <FieldError v-if="errors.shortCode" :id="`${uid}-short-code-error`">{{ errors.shortCode }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.homepageUri || undefined">
+          <FieldLabel :for="`${uid}-website`">Website</FieldLabel>
+          <Input
             v-model="form.homepageUri"
             type="url"
             placeholder="https://"
+            :id="`${uid}-website`"
+            :aria-describedby="describedBy(`${uid}-website-hint`, errors.homepageUri && `${uid}-website-error`)"
+            :aria-invalid="!!errors.homepageUri || undefined"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-website-hint`">Optional.</FieldDescription>
+          <FieldError v-if="errors.homepageUri" :id="`${uid}-website-error`">{{ errors.homepageUri }}</FieldError>
+        </Field>
       </div>
     </OrganizersFormSection>
 
@@ -318,17 +347,18 @@ const sections = [
       required
       description="Shown on the workshop's sign-up page."
     >
-      <GFormField
-        label="Description"
-        hide-label
-        required
-        :error="errors.description"
-      >
+      <Field :data-invalid="!!errors.description || undefined">
+        <FieldLabel :for="`${uid}-description`" class="sr-only">Description<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
         <GMarkdownEditor
           v-model="form.description"
           placeholder="What people will learn, who it's for, what to bring…"
+          :id="`${uid}-description`"
+          :aria-describedby="describedBy(errors.description && `${uid}-description-error`)"
+          :invalid="!!errors.description"
+          required
         />
-      </GFormField>
+        <FieldError v-if="errors.description" :id="`${uid}-description-error`">{{ errors.description }}</FieldError>
+      </Field>
     </OrganizersFormSection>
 
     <OrganizersFormSection
@@ -336,29 +366,33 @@ const sections = [
       title="Venue and places"
     >
       <div class="fs-pair">
-        <GFormField
-          label="Location"
-          required
-          :error="errors.location"
-        >
-          <GInput
+        <Field :data-invalid="!!errors.location || undefined">
+          <FieldLabel :for="`${uid}-location`">Location<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.location"
             placeholder="Building, room, address"
+            :id="`${uid}-location`"
+            :aria-describedby="describedBy(errors.location && `${uid}-location-error`)"
+            required
+            :aria-invalid="!!errors.location || undefined"
           />
-        </GFormField>
-        <GFormField
-          label="Places"
-          required
-          hint="How many people can register."
-          :error="errors.maxParticipants"
-        >
-          <GInput
+          <FieldError v-if="errors.location" :id="`${uid}-location-error`">{{ errors.location }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.maxParticipants || undefined">
+          <FieldLabel :for="`${uid}-places`">Places<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.maxParticipants"
             type="number"
             min="1"
             inputmode="numeric"
+            :id="`${uid}-places`"
+            :aria-describedby="describedBy(`${uid}-places-hint`, errors.maxParticipants && `${uid}-places-error`)"
+            required
+            :aria-invalid="!!errors.maxParticipants || undefined"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-places-hint`">How many people can register.</FieldDescription>
+          <FieldError v-if="errors.maxParticipants" :id="`${uid}-places-error`">{{ errors.maxParticipants }}</FieldError>
+        </Field>
       </div>
     </OrganizersFormSection>
 
@@ -368,25 +402,29 @@ const sections = [
       :description="`All times are ${HACKATHON_TIME_ZONE_LABEL} (UTC+8).`"
     >
       <div class="fs-pair">
-        <GFormField
-          label="Starts"
-          required
-          :error="errors.startTime"
-        >
+        <Field :data-invalid="!!errors.startTime || undefined">
+          <FieldLabel :for="`${uid}-starts`">Starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.startTime"
+            :id="`${uid}-starts`"
+            :aria-describedby="describedBy(errors.startTime && `${uid}-starts-error`)"
+            :invalid="!!errors.startTime"
+            required
           />
-        </GFormField>
-        <GFormField
-          label="Ends"
-          required
-          :error="errors.endTime"
-        >
+          <FieldError v-if="errors.startTime" :id="`${uid}-starts-error`">{{ errors.startTime }}</FieldError>
+        </Field>
+        <Field :data-invalid="!!errors.endTime || undefined">
+          <FieldLabel :for="`${uid}-ends`">Ends<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
             v-model="form.endTime"
             :min="form.startTime || undefined"
+            :id="`${uid}-ends`"
+            :aria-describedby="describedBy(errors.endTime && `${uid}-ends-error`)"
+            :invalid="!!errors.endTime"
+            required
           />
-        </GFormField>
+          <FieldError v-if="errors.endTime" :id="`${uid}-ends-error`">{{ errors.endTime }}</FieldError>
+        </Field>
       </div>
     </OrganizersFormSection>
 
@@ -395,11 +433,13 @@ const sections = [
       title="Emails"
       description="Which Postmark template the portal sends for each email."
     >
-      <GAlert
+      <Alert
         v-if="errors.emailTemplates"
-        tone="err"
-        :description="errors.emailTemplates"
-      />
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertDescription>{{ errors.emailTemplates }}</AlertDescription>
+      </Alert>
       <OrganizersEmailTemplateEditor
         v-model="form.emailTemplates"
         event-kind="standalone"
@@ -410,11 +450,13 @@ const sections = [
       id="wf-publishing"
       title="Publishing"
     >
-      <GSwitch
-        v-model="form.isPublished"
-        label="Published"
-        description="Published workshops show on Explore, and people can sign up."
-      />
+      <Label class="items-start gap-2.5 text-[15px] font-normal">
+        <Switch v-model="form.isPublished" />
+        <span class="grid gap-0.5">
+          <span>Published</span>
+          <span class="text-[13px] text-gh-muted">Published workshops show on Explore, and people can sign up.</span>
+        </span>
+      </Label>
     </OrganizersFormSection>
   </OrganizersEventFormShell>
 </template>

@@ -206,21 +206,23 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
         class="portal-footer"
         :class="{ 'portal-footer--collapsed': collapsed }"
       >
-        <GSkeleton
+        <Skeleton
           v-if="userIsLoading"
           class="h-10 w-full"
         />
-        <GButton
+        <Button
           v-else-if="!user"
-          :href="loginUrl"
-          variant="primary"
+          as-child
           size="sm"
-          icon="fa6-brands:github"
-          :label="collapsed ? undefined : 'Sign in'"
           :aria-label="collapsed ? 'Sign in with GitHub' : undefined"
-          :block="!collapsed"
           class="mb-1"
-        />
+          :class="{ 'w-full': !collapsed }"
+        >
+          <NuxtLink :to="loginUrl" external>
+            <Icon name="fa6-brands:github" aria-hidden="true" />
+            {{ collapsed ? undefined : 'Sign in' }}
+          </NuxtLink>
+        </Button>
         <NuxtLink
           v-else
           to="/dash/profile"
@@ -249,16 +251,17 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
             <span class="portal-account__hint">Profile</span>
           </span>
         </NuxtLink>
-        <GButton
+        <Button
           variant="ghost"
           size="sm"
-          icon="material-symbols:support-agent-rounded"
-          :label="collapsed ? undefined : 'Contact us'"
           :aria-label="collapsed ? 'Contact us' : undefined"
-          :block="!collapsed"
           class="portal-footer__contact"
           @click="contactOpen = true"
-        />
+          :class="{ 'w-full': !collapsed }"
+        >
+          <Icon name="material-symbols:support-agent-rounded" aria-hidden="true" />
+          {{ collapsed ? undefined : 'Contact us' }}
+        </Button>
         <GThemeSwitch
           :compact="collapsed"
           :class="{ 'w-full': !collapsed }"
@@ -271,59 +274,62 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
     </template>
   </GShell>
 
-  <GModal
-    v-model:open="contactOpen"
-    title="Contact us"
-    description="We usually reply within a couple of days."
-    size="sm"
-  >
-    <div class="flex flex-col gap-5">
-      <div class="flex flex-col gap-1">
-        <GLabelStrip
-          as="h3"
-          size="sm"
-          label="General enquiries"
-        />
-        <p class="gh-small text-gh-muted">
-          Email
-          <a
-            class="portal-link"
-            :href="`mailto:${CONTACT_EMAIL}`"
-          >{{ CONTACT_EMAIL }}</a>
-          or message us on Facebook.
-        </p>
-      </div>
-      <div class="flex flex-col gap-1">
-        <GLabelStrip
-          as="h3"
-          size="sm"
-          label="Sponsorships"
-        />
-        <p class="gh-small text-gh-muted">
-          Email
-          <a
-            class="portal-link"
-            :href="`mailto:${SPONSOR_EMAIL}`"
-          >{{ SPONSOR_EMAIL }}</a>.
-        </p>
-      </div>
-      <ul class="flex gap-2">
-        <li
-          v-for="social in SOCIAL_LINKS"
-          :key="social.name"
-        >
-          <GButton
-            :href="social.url"
-            target="_blank"
-            variant="secondary"
+  <Dialog v-model:open="contactOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>Contact us</DialogTitle>
+        <DialogDescription>We usually reply within a couple of days.</DialogDescription>
+      </DialogHeader>
+      <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <GLabelStrip
+            as="h3"
             size="sm"
-            :icon="social.icon"
-            :aria-label="`${social.name} (opens in a new tab)`"
+            label="General enquiries"
           />
-        </li>
-      </ul>
-    </div>
-  </GModal>
+          <p class="gh-small text-gh-muted">
+            Email
+            <a
+              class="portal-link"
+              :href="`mailto:${CONTACT_EMAIL}`"
+            >{{ CONTACT_EMAIL }}</a>
+            or message us on Facebook.
+          </p>
+        </div>
+        <div class="flex flex-col gap-1">
+          <GLabelStrip
+            as="h3"
+            size="sm"
+            label="Sponsorships"
+          />
+          <p class="gh-small text-gh-muted">
+            Email
+            <a
+              class="portal-link"
+              :href="`mailto:${SPONSOR_EMAIL}`"
+            >{{ SPONSOR_EMAIL }}</a>.
+          </p>
+        </div>
+        <ul class="flex gap-2">
+          <li
+            v-for="social in SOCIAL_LINKS"
+            :key="social.name"
+          >
+            <Button
+              as-child
+              variant="secondary"
+              size="icon-sm"
+              :aria-label="`${social.name} (opens in a new tab)`"
+            >
+              <NuxtLink :to="social.url" external target="_blank" rel="noopener noreferrer">
+                <Icon v-if="social.icon" :name="social.icon" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+          </li>
+        </ul>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

@@ -37,5 +37,13 @@ watch([isOrganizer, isLoadingUser, isLoadingOrganizers], ([organizer, loadingUse
 </script>
 
 <template>
-  <GLoading label="Opening the event…" />
+  <Empty
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Opening the event…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 </template>

@@ -67,11 +67,20 @@ watchEffect(() => {
 
 <template>
   <!-- Show loading while checking auth -->
-  <GLoading
+  <Empty
     v-if="isLoading || !showForm"
-    page
-    label="Checking your session…"
-  />
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <!-- Show form if authenticated -->
   <RegistrationFormPage

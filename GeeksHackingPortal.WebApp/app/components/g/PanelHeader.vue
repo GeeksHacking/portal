@@ -28,24 +28,26 @@ const crumb = computed(() => injectedCrumb?.value ?? null)
   <header class="g-panel-header">
     <div class="g-panel-header__left">
       <template v-if="shell">
-        <GButton
-          class="g-panel-header__menu"
+        <Button
           variant="ghost"
-          size="sm"
-          icon="material-symbols:menu-rounded"
+          size="icon-sm"
+          class="g-panel-header__menu"
           aria-label="Open menu"
           :aria-expanded="shell.mobileOpen.value"
           @click="shell.openMobile()"
-        />
-        <GButton
-          class="g-panel-header__collapse"
+        >
+          <Icon name="material-symbols:menu-rounded" aria-hidden="true" />
+        </Button>
+        <Button
           variant="ghost"
-          size="sm"
-          :icon="shell.collapsed.value ? 'material-symbols:left-panel-open-rounded' : 'material-symbols:left-panel-close-rounded'"
+          size="icon-sm"
+          class="g-panel-header__collapse"
           :aria-label="shell.collapsed.value ? 'Expand sidebar' : 'Collapse sidebar'"
           :aria-pressed="shell.collapsed.value"
           @click="shell.toggleCollapsed()"
-        />
+        >
+          <Icon :name="shell.collapsed.value ? 'material-symbols:left-panel-open-rounded' : 'material-symbols:left-panel-close-rounded'" aria-hidden="true" />
+        </Button>
       </template>
       <slot name="leading" />
       <div

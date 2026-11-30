@@ -124,15 +124,18 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     class="ef"
   >
     <div class="ef-head">
-      <GButton
+      <Button
         v-if="!inPlace"
-        :to="backTo"
+        as-child
         variant="ghost"
         size="sm"
-        icon="material-symbols:arrow-back-rounded"
-        label="Back to workspace"
         class="self-start"
-      />
+      >
+        <NuxtLink :to="backTo">
+          <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+          Back to workspace
+        </NuxtLink>
+      </Button>
       <p
         v-if="eyebrow"
         class="ef-head__eyebrow"
@@ -206,53 +209,60 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
           Unsaved changes
         </p>
         <div class="ef-bar__actions">
-          <GButton
+          <Button
             v-if="inPlace"
             v-show="dirty"
             variant="ghost"
-            label="Discard changes"
             :disabled="saving"
             @click="emit('discard')"
-          />
-          <GButton
+          >
+            Discard changes
+          </Button>
+          <Button
             v-else
-            :to="backTo"
+            as-child
             variant="ghost"
-            label="Cancel"
-          />
-          <GButton
+          >
+            <NuxtLink :to="backTo">
+              Cancel
+            </NuxtLink>
+          </Button>
+          <Button
+            :disabled="saving"
             type="submit"
             :form="formId"
-            variant="primary"
-            icon="material-symbols:check-rounded"
-            :label="saveLabel"
-            :loading="saving"
-            loading-label="Saving"
-          />
+          >
+            <Spinner v-if="saving" aria-label="Saving" />
+            <Icon v-else name="material-symbols:check-rounded" aria-hidden="true" />
+            {{ saveLabel }}
+          </Button>
         </div>
       </div>
     </div>
   </div>
 
-  <GModal
-    v-model:open="isLeaveOpen"
-    title="Leave without saving?"
-    description="Your changes to this event will be lost."
-    size="sm"
-  >
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Keep editing"
-        @click="isLeaveOpen = false"
-      />
-      <GButton
-        variant="danger"
-        label="Discard changes"
-        @click="discardAndLeave"
-      />
-    </template>
-  </GModal>
+  <Dialog v-model:open="isLeaveOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>Leave without saving?</DialogTitle>
+        <DialogDescription>Your changes to this event will be lost.</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isLeaveOpen = false"
+        >
+          Keep editing
+        </Button>
+        <Button
+          variant="destructive"
+          @click="discardAndLeave"
+        >
+          Discard changes
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

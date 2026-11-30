@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationSubmissionsListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsStatusEndpointQueryKey,
@@ -23,7 +24,6 @@ definePageMeta({
 })
 
 const route = useRoute()
-const toast = useGToast()
 const queryClient = useQueryClient()
 const config = useRuntimeConfig()
 
@@ -111,7 +111,7 @@ async function withdrawFromWorkshop() {
       queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationSubmissionsListEndpointQueryKey({ path: { standaloneWorkshopId: workshopId.value } }) }),
     ])
     isWithdrawModalOpen.value = false
-    toast.add({ title: 'You\'ve withdrawn', description: workshop.value?.title ? `You're no longer registered for ${workshop.value.title}.` : undefined, tone: 'ok' })
+    toast.success('You\'ve withdrawn', { description: workshop.value?.title ? `You're no longer registered for ${workshop.value.title}.` : undefined })
     await navigateTo(registrationPath.value, { replace: true })
   }
   catch (error) {
@@ -221,37 +221,52 @@ function downloadCalendarFile() {
 
     <template #body>
       <div class="wr">
-        <GLoading
+        <Empty
           v-if="isLoading"
-          label="Loading your registration…"
-        />
-
-        <GEmptyState
-          v-else-if="workshopError || !workshop"
-          icon="material-symbols:search-off-rounded"
-          title="Workshop not found"
-          description="It may no longer be public, or the link may be wrong."
+          role="status"
+          aria-live="polite"
         >
-          <template #actions>
-            <GButton
-              to="/dash"
-              variant="secondary"
-              icon="material-symbols:explore-rounded"
-              label="Explore events"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading your registration…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Empty
+          v-else-if="workshopError || !workshop"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Workshop not found</EmptyTitle>
+            <EmptyDescription>It may no longer be public, or the link may be wrong.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                as-child
+                variant="secondary"
+              >
+                <NuxtLink to="/dash">
+                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                  Explore events
+                </NuxtLink>
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <template v-else-if="isRegistered">
           <!-- confirmation -->
           <header class="wr-head">
             <div class="flex flex-wrap items-center gap-2">
               <GLabelStrip label="Workshop" />
-              <GBadge
-                tone="ok"
-                icon="material-symbols:check-circle-rounded"
-                label="You're registered"
-              />
+              <Badge
+                variant="success"
+              >
+                <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+                You're registered
+              </Badge>
             </div>
             <h1 class="wr-head__title">
               {{ workshop.title }}
@@ -302,40 +317,50 @@ function downloadCalendarFile() {
                 Add it to your calendar so you have the time and place handy.
               </p>
               <div class="flex flex-wrap gap-2">
-                <GButton
-                  :href="googleCalendarUrl"
-                  target="_blank"
+                <Button
+                  as-child
+                  variant="secondary"
                   size="sm"
-                  icon="material-symbols:calendar-add-on-rounded"
-                  label="Google Calendar"
                   aria-label="Add to Google Calendar (opens in a new tab)"
-                />
-                <GButton
+                >
+                  <NuxtLink :to="googleCalendarUrl" external target="_blank" rel="noopener noreferrer">
+                    <Icon name="material-symbols:calendar-add-on-rounded" aria-hidden="true" />
+                    Google Calendar
+                  </NuxtLink>
+                </Button>
+                <Button
+                  variant="secondary"
                   size="sm"
-                  icon="material-symbols:download-rounded"
-                  label="Download .ics"
                   aria-label="Download a calendar file (.ics)"
                   @click="downloadCalendarFile"
-                />
+                >
+                  <Icon name="material-symbols:download-rounded" aria-hidden="true" />
+                  Download .ics
+                </Button>
               </div>
             </div>
 
             <div class="wr-actions">
-              <GButton
-                :to="registrationPath"
+              <Button
+                as-child
                 variant="ghost"
-                icon="material-symbols:arrow-back-rounded"
-                label="Workshop details"
-              />
-              <GButton
+              >
+                <NuxtLink :to="registrationPath">
+                  <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+                  Workshop details
+                </NuxtLink>
+              </Button>
+              <Button
                 v-if="workshop.homepageUri"
-                :href="workshop.homepageUri"
-                target="_blank"
+                as-child
                 variant="ghost"
-                trailing-icon="material-symbols:open-in-new-rounded"
-                label="Event site"
                 aria-label="Event site (opens in a new tab)"
-              />
+              >
+                <NuxtLink :to="workshop.homepageUri" external target="_blank" rel="noopener noreferrer">
+                  Event site
+                  <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+                </NuxtLink>
+              </Button>
             </div>
           </section>
 
@@ -370,45 +395,52 @@ function downloadCalendarFile() {
                 Withdraw to free up your spot for someone else. You can register again later if there's still room.
               </p>
             </div>
-            <GButton
-              variant="danger"
-              icon="material-symbols:person-remove-rounded"
-              label="Withdraw"
+            <Button
+              variant="destructive"
               @click="isWithdrawModalOpen = true"
-            />
+            >
+              <Icon name="material-symbols:person-remove-rounded" aria-hidden="true" />
+              Withdraw
+            </Button>
           </section>
         </template>
       </div>
     </template>
   </GPanel>
 
-  <GModal
-    v-model:open="isWithdrawModalOpen"
-    :title="`Withdraw from ${workshop?.title ?? 'this workshop'}?`"
-    description="Your registration and answers are cancelled. You can register again later if there's still room."
-    size="sm"
-  >
-    <GAlert
-      v-if="withdrawError"
-      tone="err"
-      title="Not withdrawn"
-      :description="withdrawError"
-    />
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Stay registered"
-        @click="isWithdrawModalOpen = false"
-      />
-      <GButton
-        variant="danger"
-        label="Withdraw"
-        :loading="withdrawMutation.isPending.value"
-        loading-label="Withdrawing"
-        @click="withdrawFromWorkshop"
-      />
-    </template>
-  </GModal>
+  <Dialog v-model:open="isWithdrawModalOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ `Withdraw from ${workshop?.title ?? 'this workshop'}?` }}</DialogTitle>
+        <DialogDescription>Your registration and answers are cancelled. You can register again later if there's still room.</DialogDescription>
+      </DialogHeader>
+      <Alert
+        v-if="withdrawError"
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Not withdrawn</AlertTitle>
+        <AlertDescription>{{ withdrawError }}</AlertDescription>
+      </Alert>
+
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isWithdrawModalOpen = false"
+        >
+          Stay registered
+        </Button>
+        <Button
+          variant="destructive"
+          :disabled="withdrawMutation.isPending.value"
+          @click="withdrawFromWorkshop"
+        >
+          <Spinner v-if="withdrawMutation.isPending.value" aria-label="Withdrawing" />
+          Withdraw
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

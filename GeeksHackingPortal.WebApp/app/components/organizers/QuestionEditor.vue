@@ -2,6 +2,9 @@
 import type { GeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListQuestionDto } from '@geekshacking/portal-sdk'
 import type { QuestionCondition, QuestionLimits, QuestionType } from '~/utils/registration-question'
 
+// ids for label/control wiring
+const fieldUid = useId()
+
 /**
  * Add or edit one registration question. Shared by hackathons and workshops: the only
  * difference is where the question can go (fixed form pages for hackathons, free sections for
@@ -314,390 +317,479 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
 </script>
 
 <template>
-  <GModal
-    v-model:open="open"
-    size="lg"
-    :title="isNew ? 'Add a question' : 'Edit question'"
-    :dismissible="!isSaving"
-  >
-    <form
-      id="qe-form"
-      class="qe"
-      novalidate
-      @submit.prevent="submit"
+  <Dialog v-model:open="open">
+    <DialogContent
+      class="max-w-[760px]"
+      :show-close-button="!isSaving"
+      @interact-outside="(e) => { if (!(!isSaving)) e.preventDefault() }"
+      @escape-key-down="(e) => { if (!(!isSaving)) e.preventDefault() }"
     >
-      <!-- the question -->
-      <GFormField
-        label="Question"
-        required
-        :error="errors.text"
+      <DialogHeader>
+        <DialogTitle>{{ isNew ? 'Add a question' : 'Edit question' }}</DialogTitle>
+      </DialogHeader>
+      <form
+        id="qe-form"
+        class="qe"
+        novalidate
+        @submit.prevent="submit"
       >
-        <GTextarea
-          v-model="form.text"
-          :rows="2"
-          autoresize
-          autofocus
-        />
-      </GFormField>
-
-      <GFormField
-        label="Help text"
-        hint="Shown under the question. Optional."
-      >
-        <GInput v-model="form.helpText" />
-      </GFormField>
-
-      <div class="qe-pair">
-        <GFormField
-          label="Answer type"
-          :hint="typeHint"
-        >
-          <GSelect
-            v-model="form.type"
-            :items="QUESTION_TYPES"
+        <!-- the question -->
+        <Field :data-invalid="!!errors.text || undefined">
+          <FieldLabel :for="`${fieldUid}-question`">Question<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Textarea
+            class="min-h-[calc(2*1.5em+22px)]"
+            v-model="form.text"
+            autofocus
+            :id="`${fieldUid}-question`"
+            :aria-describedby="describedBy(errors.text && `${fieldUid}-question-error`)"
+            required
+            :aria-invalid="!!errors.text || undefined"
           />
-        </GFormField>
+          <FieldError v-if="errors.text" :id="`${fieldUid}-question-error`">{{ errors.text }}</FieldError>
+        </Field>
 
-        <GFormField
-          v-if="kind === 'hackathon'"
-          label="Where it goes"
-          hint="The form page and section it shows in."
-          required
-          :error="errors.category"
-        >
-          <GSelect
-            v-model="form.category"
-            :items="hackathonCategoryItems"
-            placeholder="Pick a section"
+        <Field>
+          <FieldLabel :for="`${fieldUid}-help-text`">Help text</FieldLabel>
+          <Input
+            v-model="form.helpText"
+            :id="`${fieldUid}-help-text`"
+            :aria-describedby="describedBy(`${fieldUid}-help-text-hint`)"
           />
-        </GFormField>
-        <GFormField
-          v-else
-          label="Section"
-          hint="Questions with the same section are shown together. Optional."
-        >
-          <GInput
-            v-model="form.category"
-            list="qe-sections"
-            placeholder="e.g. About you"
-          />
-          <datalist id="qe-sections">
-            <option
-              v-for="c in workshopCategories"
-              :key="c"
-              :value="c"
-            />
-          </datalist>
-        </GFormField>
-      </div>
+          <FieldDescription :id="`${fieldUid}-help-text-hint`">Shown under the question. Optional.</FieldDescription>
+        </Field>
 
-      <GCheckbox
-        v-model="form.isRequired"
-        label="Required"
-        description="People can't submit the form without answering."
-      />
+        <div class="qe-pair">
+          <Field>
+            <FieldLabel :for="`${fieldUid}-answer-type`">Answer type</FieldLabel>
+            <Select v-model="form.type">
+              <SelectTrigger :id="`${fieldUid}-answer-type`" :aria-describedby="describedBy(typeHint && `${fieldUid}-answer-type-hint`)">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in QUESTION_TYPES"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <FieldDescription v-if="typeHint" :id="`${fieldUid}-answer-type-hint`">{{ typeHint }}</FieldDescription>
+          </Field>
 
-      <GFormField
-        v-if="isNew"
-        label="Answer key"
-        hint="Names this answer in exports and conditions. It can't be changed later."
-        required
-        :error="errors.key"
-      >
-        <GInput
-          v-model="form.key"
-          class="qe-mono"
-          autocomplete="off"
-          spellcheck="false"
-          @input="form.keyTouched = true"
-        />
-      </GFormField>
-      <p
-        v-else
-        class="qe-muted"
-      >
-        Answer key <code class="qe-code">{{ form.key }}</code> (can't be changed)
-      </p>
-
-      <!-- options -->
-      <fieldset
-        v-if="showsOptions"
-        class="qe-group"
-      >
-        <legend class="qe-group__title">
-          Options
-        </legend>
-        <p class="qe-muted">
-          Changing an option's wording keeps the answers people already gave.
-        </p>
-        <ol class="qe-options">
-          <li
-            v-for="(row, index) in form.options"
-            :key="row.uid"
-            class="qe-option"
+          <Field
+            v-if="kind === 'hackathon'"
+            :data-invalid="!!errors.category || undefined"
           >
-            <div class="qe-option__line">
-              <GFormField
-                :label="`Option ${index + 1}`"
-                hide-label
-                :error="errors[`option-${row.uid}`]"
-                class="qe-option__field"
+            <FieldLabel :for="`${fieldUid}-where-it-goes`">Where it goes<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <Select v-model="form.category" required>
+              <SelectTrigger
+                :id="`${fieldUid}-where-it-goes`"
+                :aria-describedby="describedBy(`${fieldUid}-where-it-goes-hint`, errors.category && `${fieldUid}-where-it-goes-error`)"
+                :aria-invalid="!!errors.category || undefined"
               >
-                <GInput
-                  :id="`qe-option-${row.uid}`"
-                  v-model="row.label"
-                  :placeholder="`Option ${index + 1}`"
-                />
-              </GFormField>
-              <div class="qe-option__tools">
-                <GButton
-                  variant="ghost"
-                  size="sm"
-                  icon="material-symbols:arrow-upward-rounded"
-                  :aria-label="`Move option ${index + 1} up`"
-                  :disabled="index === 0"
-                  @click="moveOption(index, -1)"
-                />
-                <GButton
-                  variant="ghost"
-                  size="sm"
-                  icon="material-symbols:arrow-downward-rounded"
-                  :aria-label="`Move option ${index + 1} down`"
-                  :disabled="index === form.options.length - 1"
-                  @click="moveOption(index, 1)"
-                />
-                <GButton
-                  variant="ghost"
-                  size="sm"
-                  icon="material-symbols:close-rounded"
-                  :aria-label="`Remove option ${index + 1}`"
-                  @click="removeOption(index)"
-                />
-              </div>
-            </div>
-            <GCheckbox
-              v-model="row.hasFollowUp"
-              label="Ask for more detail when picked"
+                <SelectValue placeholder="Pick a section" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in hackathonCategoryItems"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <FieldDescription :id="`${fieldUid}-where-it-goes-hint`">The form page and section it shows in.</FieldDescription>
+            <FieldError v-if="errors.category" :id="`${fieldUid}-where-it-goes-error`">{{ errors.category }}</FieldError>
+          </Field>
+          <Field v-else>
+            <FieldLabel :for="`${fieldUid}-section`">Section</FieldLabel>
+            <Input
+              v-model="form.category"
+              list="qe-sections"
+              placeholder="e.g. About you"
+              :id="`${fieldUid}-section`"
+              :aria-describedby="describedBy(`${fieldUid}-section-hint`)"
             />
-            <GFormField
-              v-if="row.hasFollowUp"
-              label="Detail box label"
-              class="qe-option__detail"
-            >
-              <GInput
-                v-model="row.followUpPlaceholder"
-                :placeholder="`Tell us more about “${row.label || 'this'}”`"
+            <datalist id="qe-sections">
+              <option
+                v-for="c in workshopCategories"
+                :key="c"
+                :value="c"
               />
-            </GFormField>
-          </li>
-        </ol>
-        <p
-          v-if="errors.options"
-          class="qe-error"
-          role="alert"
-        >
-          {{ errors.options }}
-        </p>
-        <GButton
-          variant="secondary"
-          size="sm"
-          icon="material-symbols:add-rounded"
-          label="Add option"
-          class="qe-fit"
-          @click="addOption"
-        />
-      </fieldset>
+            </datalist>
+            <FieldDescription :id="`${fieldUid}-section-hint`">Questions with the same section are shown together. Optional.</FieldDescription>
+          </Field>
+        </div>
 
-      <!-- show only when -->
-      <fieldset class="qe-group">
-        <legend class="qe-group__title">
-          Show only when
-        </legend>
-        <GCheckbox
-          v-model="form.conditionsOn"
-          label="Only ask this after a certain answer"
-          description="Hidden until every condition matches. Once shown, it has to be answered."
-          :disabled="!conditionSourceItems.length && form.conditionsRaw === null"
-        />
-        <template v-if="form.conditionsOn">
-          <GFormField
-            v-if="form.conditionsRaw !== null"
-            label="Condition (JSON)"
-            hint="This condition isn't in a shape the builder can show, so it's shown as stored."
-            :error="errors.conditionsRaw"
-          >
-            <GTextarea
-              v-model="form.conditionsRaw"
-              :rows="3"
-              class="qe-mono"
-            />
-          </GFormField>
-          <template v-else>
-            <div
-              v-for="(condition, index) in form.conditions"
-              :key="index"
-              class="qe-cond"
-            >
-              <span
-                class="qe-cond__word"
-                aria-hidden="true"
-              >{{ index === 0 ? 'When' : 'and' }}</span>
-              <GFormField
-                :label="`Condition ${index + 1}: question`"
-                hide-label
-                class="qe-cond__field"
-                :error="errors[`cond-${index}`]"
-              >
-                <GSelect
-                  v-model="condition.key"
-                  :items="conditionSourceItems"
-                  placeholder="Pick a question"
-                  @update:model-value="condition.values = []"
-                />
-              </GFormField>
-              <span
-                class="qe-cond__word"
-                aria-hidden="true"
-              >is</span>
-              <GFormField
-                :label="`Condition ${index + 1}: answer`"
-                hide-label
-                class="qe-cond__field"
-              >
-                <GSelect
-                  v-if="valueItemsFor(condition.key)"
-                  v-model="condition.values"
-                  :items="valueItemsFor(condition.key)!"
-                  multiple
-                  placeholder="Any of…"
-                />
-                <GInput
-                  v-else
-                  :model-value="condition.values[0] ?? ''"
-                  placeholder="The answer"
-                  :disabled="!condition.key"
-                  @update:model-value="condition.values = [String($event ?? '')]"
-                />
-              </GFormField>
-              <GButton
-                variant="ghost"
-                size="sm"
-                icon="material-symbols:close-rounded"
-                :aria-label="`Remove condition ${index + 1}`"
-                @click="form.conditions.splice(index, 1)"
-              />
-            </div>
-            <p
-              v-if="errors.conditions"
-              class="qe-error"
-              role="alert"
-            >
-              {{ errors.conditions }}
-            </p>
-            <GButton
-              variant="secondary"
-              size="sm"
-              icon="material-symbols:add-rounded"
-              label="Add condition"
-              class="qe-fit"
-              @click="addCondition"
-            />
-          </template>
-        </template>
-      </fieldset>
+        <Label class="items-start gap-2.5 text-[15px] font-normal">
+          <Checkbox v-model="form.isRequired" />
+          <span class="grid gap-0.5">
+            <span>Required</span>
+            <span class="text-[13px] text-gh-muted">People can't submit the form without answering.</span>
+          </span>
+        </Label>
 
-      <!-- limits -->
-      <fieldset
-        v-if="limitKeys.length || form.limitsRaw !== null"
-        class="qe-group"
-      >
-        <legend class="qe-group__title">
-          Answer limits
-        </legend>
-        <GFormField
-          v-if="form.limitsRaw !== null"
-          label="Rules (JSON)"
-          hint="These rules aren't in a shape the builder can show, so they're shown as stored."
-          :error="errors.limitsRaw"
+        <Field
+          v-if="isNew"
+          :data-invalid="!!errors.key || undefined"
         >
-          <GTextarea
-            v-model="form.limitsRaw"
-            :rows="3"
+          <FieldLabel :for="`${fieldUid}-answer-key`">Answer key<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
+            v-model="form.key"
             class="qe-mono"
+            autocomplete="off"
+            spellcheck="false"
+            @input="form.keyTouched = true"
+            :id="`${fieldUid}-answer-key`"
+            :aria-describedby="describedBy(`${fieldUid}-answer-key-hint`, errors.key && `${fieldUid}-answer-key-error`)"
+            required
+            :aria-invalid="!!errors.key || undefined"
           />
-        </GFormField>
-        <template v-else>
+          <FieldDescription :id="`${fieldUid}-answer-key-hint`">Names this answer in exports and conditions. It can't be changed later.</FieldDescription>
+          <FieldError v-if="errors.key" :id="`${fieldUid}-answer-key-error`">{{ errors.key }}</FieldError>
+        </Field>
+        <p
+          v-else
+          class="qe-muted"
+        >
+          Answer key <code class="qe-code">{{ form.key }}</code> (can't be changed)
+        </p>
+
+        <!-- options -->
+        <fieldset
+          v-if="showsOptions"
+          class="qe-group"
+        >
+          <legend class="qe-group__title">
+            Options
+          </legend>
           <p class="qe-muted">
-            Optional. Leave blank for no limit.
+            Changing an option's wording keeps the answers people already gave.
           </p>
-          <div class="qe-pair">
-            <GFormField
-              v-for="key in rangeLimitKeys"
-              :key="key"
-              :label="limitLabels[key]"
-              :error="limitErrors[key]"
+          <ol class="qe-options">
+            <li
+              v-for="(row, index) in form.options"
+              :key="row.uid"
+              class="qe-option"
             >
-              <GInput
-                v-model="limitModels[key].value"
-                :type="form.type === 'Date' ? 'date' : 'number'"
-                :inputmode="form.type === 'Date' ? undefined : 'numeric'"
-              />
-            </GFormField>
-          </div>
-          <details
-            v-if="limitKeys.includes('pattern')"
-            class="qe-advanced"
-            :open="!!form.limits.pattern"
-          >
-            <summary>Pattern</summary>
-            <div class="qe-advanced__body">
-              <GFormField
-                :label="limitLabels.pattern"
-                hint="e.g. ^@\w+$ for a Telegram handle."
-                :error="limitErrors.pattern"
+              <div class="qe-option__line">
+                <Field
+                  class="qe-option__field"
+                  :data-invalid="!!(errors[`option-${row.uid}`]) || undefined"
+                >
+                  <FieldLabel :for="`${fieldUid}-field-${row.uid}`" class="sr-only">{{ `Option ${index + 1}` }}</FieldLabel>
+                  <Input
+                    :id="`qe-option-${row.uid}`"
+                    v-model="row.label"
+                    :placeholder="`Option ${index + 1}`"
+                    :aria-describedby="describedBy(errors[`option-${row.uid}`] && `${fieldUid}-field-${row.uid}-error`)"
+                    :aria-invalid="!!(errors[`option-${row.uid}`]) || undefined"
+                  />
+                  <FieldError v-if="errors[`option-${row.uid}`]" :id="`${fieldUid}-field-${row.uid}-error`">{{ errors[`option-${row.uid}`] }}</FieldError>
+                </Field>
+                <div class="qe-option__tools">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :disabled="index === 0"
+                    :aria-label="`Move option ${index + 1} up`"
+                    @click="moveOption(index, -1)"
+                  >
+                    <Icon name="material-symbols:arrow-upward-rounded" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :disabled="index === form.options.length - 1"
+                    :aria-label="`Move option ${index + 1} down`"
+                    @click="moveOption(index, 1)"
+                  >
+                    <Icon name="material-symbols:arrow-downward-rounded" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :aria-label="`Remove option ${index + 1}`"
+                    @click="removeOption(index)"
+                  >
+                    <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="row.hasFollowUp" />
+                <span class="grid gap-0.5">
+                  <span>Ask for more detail when picked</span>
+                </span>
+              </Label>
+              <Field
+                v-if="row.hasFollowUp"
+                class="qe-option__detail"
               >
-                <GInput
-                  v-model="limitModels.pattern.value"
-                  class="qe-mono"
-                  spellcheck="false"
+                <FieldLabel :for="`${fieldUid}-detail-box-label-${row.uid}`">Detail box label</FieldLabel>
+                <Input
+                  v-model="row.followUpPlaceholder"
+                  :placeholder="`Tell us more about “${row.label || 'this'}”`"
+                  :id="`${fieldUid}-detail-box-label-${row.uid}`"
                 />
-              </GFormField>
-              <GFormField :label="limitLabels.patternMessage">
-                <GInput
-                  v-model="limitModels.patternMessage.value"
-                  placeholder="e.g. Start with @"
+              </Field>
+            </li>
+          </ol>
+          <p
+            v-if="errors.options"
+            class="qe-error"
+            role="alert"
+          >
+            {{ errors.options }}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            class="qe-fit"
+            @click="addOption"
+          >
+            <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+            Add option
+          </Button>
+        </fieldset>
+
+        <!-- show only when -->
+        <fieldset class="qe-group">
+          <legend class="qe-group__title">
+            Show only when
+          </legend>
+          <Label class="items-start gap-2.5 text-[15px] font-normal">
+            <Checkbox v-model="form.conditionsOn" :disabled="!conditionSourceItems.length && form.conditionsRaw === null" />
+            <span class="grid gap-0.5">
+              <span>Only ask this after a certain answer</span>
+              <span class="text-[13px] text-gh-muted">Hidden until every condition matches. Once shown, it has to be answered.</span>
+            </span>
+          </Label>
+          <template v-if="form.conditionsOn">
+            <Field
+              v-if="form.conditionsRaw !== null"
+              :data-invalid="!!errors.conditionsRaw || undefined"
+            >
+              <FieldLabel :for="`${fieldUid}-condition-json`">Condition (JSON)</FieldLabel>
+              <Textarea
+                v-model="form.conditionsRaw"
+                class="qe-mono field-sizing-fixed min-h-0"
+                :id="`${fieldUid}-condition-json`"
+                :aria-describedby="describedBy(`${fieldUid}-condition-json-hint`, errors.conditionsRaw && `${fieldUid}-condition-json-error`)"
+                :aria-invalid="!!errors.conditionsRaw || undefined"
+                :rows="3"
+              />
+              <FieldDescription :id="`${fieldUid}-condition-json-hint`">This condition isn't in a shape the builder can show, so it's shown as stored.</FieldDescription>
+              <FieldError v-if="errors.conditionsRaw" :id="`${fieldUid}-condition-json-error`">{{ errors.conditionsRaw }}</FieldError>
+            </Field>
+            <template v-else>
+              <div
+                v-for="(condition, index) in form.conditions"
+                :key="index"
+                class="qe-cond"
+              >
+                <span
+                  class="qe-cond__word"
+                  aria-hidden="true"
+                >{{ index === 0 ? 'When' : 'and' }}</span>
+                <Field
+                  class="qe-cond__field"
+                  :data-invalid="!!(errors[`cond-${index}`]) || undefined"
+                >
+                  <FieldLabel :for="`${fieldUid}-field-2-${index}`" class="sr-only">{{ `Condition ${index + 1}: question` }}</FieldLabel>
+                  <Select v-model="condition.key" @update:model-value="condition.values = []">
+                    <SelectTrigger
+                      :id="`${fieldUid}-field-2-${index}`"
+                      :aria-describedby="describedBy(errors[`cond-${index}`] && `${fieldUid}-field-2-${index}-error`)"
+                      :aria-invalid="!!(errors[`cond-${index}`]) || undefined"
+                    >
+                      <SelectValue placeholder="Pick a question" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="item in conditionSourceItems"
+                        :key="String(item.value)"
+                        :value="item.value"
+                      >
+                        {{ item.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FieldError v-if="errors[`cond-${index}`]" :id="`${fieldUid}-field-2-${index}-error`">{{ errors[`cond-${index}`] }}</FieldError>
+                </Field>
+                <span
+                  class="qe-cond__word"
+                  aria-hidden="true"
+                >is</span>
+                <Field class="qe-cond__field">
+                  <FieldLabel :for="`${fieldUid}-field-3-${index}`" class="sr-only">{{ `Condition ${index + 1}: answer` }}</FieldLabel>
+                  <Select
+                    v-if="valueItemsFor(condition.key)"
+                    v-model="condition.values"
+                    multiple
+                  >
+                    <SelectTrigger :id="`${fieldUid}-field-3-${index}`">
+                      <SelectValue placeholder="Any of…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="item in valueItemsFor(condition.key)!"
+                        :key="String(item.value)"
+                        :value="item.value"
+                      >
+                        {{ item.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    v-else
+                    :model-value="condition.values[0] ?? ''"
+                    placeholder="The answer"
+                    :disabled="!condition.key"
+                    @update:model-value="condition.values = [String($event ?? '')]"
+                  />
+                </Field>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  :aria-label="`Remove condition ${index + 1}`"
+                  @click="form.conditions.splice(index, 1)"
+                >
+                  <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                </Button>
+              </div>
+              <p
+                v-if="errors.conditions"
+                class="qe-error"
+                role="alert"
+              >
+                {{ errors.conditions }}
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                class="qe-fit"
+                @click="addCondition"
+              >
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                Add condition
+              </Button>
+            </template>
+          </template>
+        </fieldset>
+
+        <!-- limits -->
+        <fieldset
+          v-if="limitKeys.length || form.limitsRaw !== null"
+          class="qe-group"
+        >
+          <legend class="qe-group__title">
+            Answer limits
+          </legend>
+          <Field
+            v-if="form.limitsRaw !== null"
+            :data-invalid="!!errors.limitsRaw || undefined"
+          >
+            <FieldLabel :for="`${fieldUid}-rules-json`">Rules (JSON)</FieldLabel>
+            <Textarea
+              v-model="form.limitsRaw"
+              class="qe-mono field-sizing-fixed min-h-0"
+              :id="`${fieldUid}-rules-json`"
+              :aria-describedby="describedBy(`${fieldUid}-rules-json-hint`, errors.limitsRaw && `${fieldUid}-rules-json-error`)"
+              :aria-invalid="!!errors.limitsRaw || undefined"
+              :rows="3"
+            />
+            <FieldDescription :id="`${fieldUid}-rules-json-hint`">These rules aren't in a shape the builder can show, so they're shown as stored.</FieldDescription>
+            <FieldError v-if="errors.limitsRaw" :id="`${fieldUid}-rules-json-error`">{{ errors.limitsRaw }}</FieldError>
+          </Field>
+          <template v-else>
+            <p class="qe-muted">
+              Optional. Leave blank for no limit.
+            </p>
+            <div class="qe-pair">
+              <Field
+                v-for="key in rangeLimitKeys"
+                :key="key"
+                :data-invalid="!!(limitErrors[key]) || undefined"
+              >
+                <FieldLabel :for="`${fieldUid}-field-4-${key}`">{{ limitLabels[key] }}</FieldLabel>
+                <Input
+                  v-model="limitModels[key].value"
+                  :type="form.type === 'Date' ? 'date' : 'number'"
+                  :inputmode="form.type === 'Date' ? undefined : 'numeric'"
+                  :id="`${fieldUid}-field-4-${key}`"
+                  :aria-describedby="describedBy(limitErrors[key] && `${fieldUid}-field-4-${key}-error`)"
+                  :aria-invalid="!!(limitErrors[key]) || undefined"
                 />
-              </GFormField>
+                <FieldError v-if="limitErrors[key]" :id="`${fieldUid}-field-4-${key}-error`">{{ limitErrors[key] }}</FieldError>
+              </Field>
             </div>
-          </details>
-        </template>
-      </fieldset>
+            <details
+              v-if="limitKeys.includes('pattern')"
+              class="qe-advanced"
+              :open="!!form.limits.pattern"
+            >
+              <summary>Pattern</summary>
+              <div class="qe-advanced__body">
+                <Field :data-invalid="!!limitErrors.pattern || undefined">
+                  <FieldLabel :for="`${fieldUid}-field-5`">{{ limitLabels.pattern }}</FieldLabel>
+                  <Input
+                    v-model="limitModels.pattern.value"
+                    class="qe-mono"
+                    spellcheck="false"
+                    :id="`${fieldUid}-field-5`"
+                    :aria-describedby="describedBy(`${fieldUid}-field-5-hint`, limitErrors.pattern && `${fieldUid}-field-5-error`)"
+                    :aria-invalid="!!limitErrors.pattern || undefined"
+                  />
+                  <FieldDescription :id="`${fieldUid}-field-5-hint`">e.g. ^@\w+$ for a Telegram handle.</FieldDescription>
+                  <FieldError v-if="limitErrors.pattern" :id="`${fieldUid}-field-5-error`">{{ limitErrors.pattern }}</FieldError>
+                </Field>
+                <Field>
+                  <FieldLabel :for="`${fieldUid}-field-6`">{{ limitLabels.patternMessage }}</FieldLabel>
+                  <Input
+                    v-model="limitModels.patternMessage.value"
+                    placeholder="e.g. Start with @"
+                    :id="`${fieldUid}-field-6`"
+                  />
+                </Field>
+              </div>
+            </details>
+          </template>
+        </fieldset>
 
-      <GAlert
-        v-if="formError"
-        tone="err"
-        title="Not saved"
-        :description="formError"
-      />
-    </form>
+        <Alert
+          v-if="formError"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>{{ formError }}</AlertDescription>
+        </Alert>
+      </form>
 
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Cancel"
-        :disabled="isSaving"
-        @click="open = false"
-      />
-      <GButton
-        variant="primary"
-        type="submit"
-        form="qe-form"
-        :label="isNew ? 'Add question' : 'Save changes'"
-        :loading="isSaving"
-        loading-label="Saving"
-      />
-    </template>
-  </GModal>
+
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          :disabled="isSaving"
+          @click="open = false"
+        >
+          Cancel
+        </Button>
+        <Button
+          :disabled="isSaving"
+          type="submit"
+          form="qe-form"
+        >
+          <Spinner v-if="isSaving" aria-label="Saving" />
+          {{ isNew ? 'Add question' : 'Save changes' }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

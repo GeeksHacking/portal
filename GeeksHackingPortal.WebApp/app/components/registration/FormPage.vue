@@ -128,53 +128,68 @@ async function joinHackathonFromRegistration() {
       v-if="!hackathonId"
       class="reg-page__notice"
     >
-      <GAlert
-        tone="attention"
-        title="We couldn't load this registration"
-        description="Go back to the portal and open the registration link again."
-      />
-      <GButton
-        to="/"
+      <Alert
+        variant="attention"
+      >
+        <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't load this registration</AlertTitle>
+        <AlertDescription>Go back to the portal and open the registration link again.</AlertDescription>
+      </Alert>
+      <Button
+        as-child
         variant="secondary"
-        label="Back to the portal"
         class="self-start"
-      />
+      >
+        <NuxtLink to="/">
+          Back to the portal
+        </NuxtLink>
+      </Button>
     </div>
 
-    <GLoading
+    <Empty
       v-else-if="isLoadingStatus || isLoading"
-      label="Loading registration questions…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading registration questions…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <div
       v-else-if="statusError"
       class="reg-page__notice"
     >
-      <GAlert
-        tone="err"
-        title="We couldn't check your registration"
-        description="Go back to the portal and try again."
-      />
+      <Alert
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't check your registration</AlertTitle>
+        <AlertDescription>Go back to the portal and try again.</AlertDescription>
+      </Alert>
     </div>
 
     <div
       v-else-if="setupError"
       class="reg-page__notice"
     >
-      <GAlert
-        :tone="canJoinFromHere ? 'attention' : 'err'"
-        :title="canJoinFromHere ? 'You\'re not taking part in this hackathon' : 'Registration unavailable'"
-        :description="setupError"
-      />
-      <GButton
+      <Alert
+        :variant="alertVariant(canJoinFromHere ? 'attention' : 'err')"
+      >
+        <Icon :name="alertIcon[canJoinFromHere ? 'attention' : 'err']" aria-hidden="true" />
+        <AlertTitle>{{ canJoinFromHere ? 'You\'re not taking part in this hackathon' : 'Registration unavailable' }}</AlertTitle>
+        <AlertDescription>{{ setupError }}</AlertDescription>
+      </Alert>
+      <Button
         v-if="canJoinFromHere"
-        variant="primary"
-        label="Join hackathon"
-        :loading="joinMutation.isPending.value"
-        loading-label="Joining"
+        :disabled="joinMutation.isPending.value"
         class="self-start"
         @click="joinHackathonFromRegistration"
-      />
+      >
+        <Spinner v-if="joinMutation.isPending.value" aria-label="Joining" />
+        Join hackathon
+      </Button>
       <RegistrationAboutEvent
         v-if="canJoinFromHere && !embedded"
         :name="hackathon?.name"
@@ -183,20 +198,28 @@ async function joinHackathonFromRegistration() {
       />
     </div>
 
-    <GLoading
+    <Empty
       v-else-if="!setupComplete"
-      label="Preparing your registration form…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Preparing your registration form…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <div
       v-else-if="error"
       class="reg-page__notice"
     >
-      <GAlert
-        tone="err"
-        title="We couldn't load the questions"
-        :description="error.message"
-      />
+      <Alert
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't load the questions</AlertTitle>
+        <AlertDescription>{{ error.message }}</AlertDescription>
+      </Alert>
     </div>
 
     <RegistrationDynamicForm

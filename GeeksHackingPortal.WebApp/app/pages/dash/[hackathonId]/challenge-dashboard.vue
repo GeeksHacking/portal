@@ -200,31 +200,34 @@ function sparkSummary(challengeId: string | undefined) {
         <template #right>
           <div class="flex items-center gap-1">
             <span class="hidden sm:contents">
-              <GButton
+              <Button
                 variant="ghost"
                 size="sm"
-                :icon="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'"
-                :label="boardTheme === 'dark' ? 'Light board' : 'Dark board'"
                 @click="toggleBoardTheme"
-              />
+              >
+                <Icon :name="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'" aria-hidden="true" />
+                {{ boardTheme === 'dark' ? 'Light board' : 'Dark board' }}
+              </Button>
               <!-- full screen is for the venue screen, not phones -->
-              <GButton
+              <Button
                 v-if="canFullscreen"
                 variant="secondary"
                 size="sm"
-                icon="material-symbols:fullscreen-rounded"
-                label="Full screen"
                 @click="toggleFullscreen"
-              />
+              >
+                <Icon name="material-symbols:fullscreen-rounded" aria-hidden="true" />
+                Full screen
+              </Button>
             </span>
             <span class="contents sm:hidden">
-              <GButton
+              <Button
                 variant="ghost"
-                size="sm"
-                :icon="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'"
+                size="icon-sm"
                 :aria-label="boardTheme === 'dark' ? 'Light board' : 'Dark board'"
                 @click="toggleBoardTheme"
-              />
+              >
+                <Icon :name="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'" aria-hidden="true" />
+              </Button>
             </span>
           </div>
         </template>
@@ -262,33 +265,48 @@ function sparkSummary(challengeId: string | undefined) {
               />
               Live{{ updatedLabel ? ` · ${updatedLabel}` : '' }}
             </p>
-            <GButton
+            <Button
               v-if="isFullscreen"
               variant="ghost"
               size="sm"
-              icon="material-symbols:fullscreen-exit-rounded"
-              label="Exit full screen"
               @click="toggleFullscreen"
-            />
+            >
+              <Icon name="material-symbols:fullscreen-exit-rounded" aria-hidden="true" />
+              Exit full screen
+            </Button>
           </div>
         </header>
 
-        <GLoading
+        <Empty
           v-if="isCheckingAccess || isLoadingChallenges"
-          label="Loading the dashboard…"
-        />
-        <GAlert
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading the dashboard…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <Alert
           v-else-if="challengesError && !challenges.length"
-          tone="err"
-          title="Couldn't load challenges"
-          :description="getApiErrorMessage(challengesError, 'It will try again in a few seconds.')"
-        />
-        <GEmptyState
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load challenges</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(challengesError, 'It will try again in a few seconds.') }}</AlertDescription>
+        </Alert>
+        <Empty
           v-else-if="!challenges.length"
-          icon="material-symbols:flag-rounded"
-          title="No challenges yet"
-          description="Challenges show up here once they're published."
-        />
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No challenges yet</EmptyTitle>
+            <EmptyDescription>Challenges show up here once they're published.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
         <!-- one tile per challenge -->
         <ol

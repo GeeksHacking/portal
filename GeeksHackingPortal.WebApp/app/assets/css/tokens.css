@@ -218,6 +218,61 @@
   --shadow-gh-lg: 8px 8px 0 var(--gh-shadow-color);
 }
 
+/* ---------- 4. shadcn/vue theme names, pointed at the semantic tokens ----------
+ * The components in app/components/ui use shadcn's names (bg-primary, text-muted-foreground…).
+ * They're declared on every element that switches theme, so a `data-gh-theme` island resolves
+ * them against its own --gh-* values instead of inheriting the page's.
+ */
+:root,
+.dark,
+[data-gh-theme] {
+  --radius: 10px;
+  --background: var(--gh-bg);
+  --foreground: var(--gh-text);
+  --card: var(--gh-surface);
+  --card-foreground: var(--gh-text);
+  --popover: var(--gh-surface-raised);
+  --popover-foreground: var(--gh-text);
+  --primary: var(--gh-accent);
+  --primary-foreground: var(--gh-on-accent);
+  --secondary: var(--gh-surface);
+  --secondary-foreground: var(--gh-text);
+  --muted: var(--gh-surface-sunken);
+  --muted-foreground: var(--gh-text-muted);
+  --accent: var(--gh-option-hover);
+  --accent-foreground: var(--gh-text);
+  --destructive: var(--gh-err);
+  --border: var(--gh-line);
+  --input: var(--gh-line);
+  --ring: var(--gh-focus);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: var(--radius-gh-sm);
+  --radius-md: 8px;
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius-gh-lg);
+}
+
 /* ---------- Base for redesigned screens (opt-in, so existing pages are untouched) ---------- */
 @utility gh-base {
   font-family: var(--font-body);
@@ -317,4 +372,107 @@
   font-family: var(--font-mono);
   font-size: 0.9em;
   letter-spacing: 0;
+}
+
+/* ---------- Shared looks for the shadcn primitives in app/components/ui ----------
+ * Each component composes these with ordinary Tailwind classes. They exist because the same
+ * rules (offset focus ring, error ring, flat-grey disabled) repeat across every field.
+ */
+
+/* A text field box: Input, Textarea, SelectTrigger, InputGroup. Works on the control itself or
+   on a wrapper around it (focus-within / :has). Errors keep their red ring while focused. */
+@utility gh-field {
+  border: var(--gh-border-width) solid var(--gh-line);
+  border-radius: var(--radius-gh);
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  font-family: var(--font-body);
+  letter-spacing: var(--gh-tracking);
+  outline: none;
+  transition:
+    box-shadow var(--gh-dur-fast) var(--ease-gh),
+    border-color var(--gh-dur-fast) var(--ease-gh);
+
+  &::placeholder,
+  & ::placeholder,
+  &[data-placeholder] > [data-slot='select-value'] {
+    color: var(--gh-text-subtle);
+    opacity: 1;
+  }
+  &:focus-visible,
+  &:focus-within,
+  &[data-state='open'] {
+    border-color: var(--gh-field-focus-border);
+    box-shadow: var(--gh-field-focus);
+  }
+  &[aria-invalid='true'],
+  &:has([aria-invalid='true']) {
+    border-color: var(--gh-err);
+    box-shadow: var(--gh-field-error);
+  }
+  &:is(input, textarea):read-only,
+  &:has(> :is(input, textarea):read-only) {
+    background: var(--gh-surface-sunken);
+  }
+  &:disabled,
+  &[data-disabled],
+  &:has(> :disabled) {
+    cursor: not-allowed;
+    background: var(--gh-surface-sunken);
+    border-color: var(--gh-line-disabled);
+    color: var(--gh-text-disabled);
+    box-shadow: none;
+    transition: none;
+  }
+  /* a control inside an InputGroup: the group draws the box, the control stays bare */
+  &[data-slot='input-group-control'][data-slot] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+  }
+}
+
+/* Keyboard focus for anything that isn't a field: 3px ring in the theme's focus colour */
+@utility gh-focus-visible {
+  &:focus-visible {
+    outline: 3px solid var(--gh-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Floating surfaces: select menus, popovers, dialogs, sheets */
+@utility gh-overlay {
+  border: var(--gh-border-width) solid var(--gh-line);
+  background: var(--gh-surface-raised);
+  color: var(--gh-text);
+  box-shadow: var(--gh-shadow-overlay);
+  font-family: var(--font-body);
+  letter-spacing: var(--gh-tracking);
+}
+
+/* Offset press motion for clickable, raised things (buttons, action cards).
+   Disabled and aria-disabled (loading) stay flat and still. */
+@utility gh-press {
+  box-shadow: 4px 4px 0 var(--gh-shadow-color);
+  transition:
+    transform var(--gh-dur-press) var(--ease-gh),
+    box-shadow var(--gh-dur-press) var(--ease-gh),
+    background-color var(--gh-dur-fast) var(--ease-gh);
+
+  &:not(:disabled, [aria-disabled='true'], [data-disabled]):hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--gh-shadow-color);
+  }
+  &:not(:disabled, [aria-disabled='true'], [data-disabled]):active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 var(--gh-shadow-color);
+  }
+  &:disabled,
+  &[data-disabled] {
+    transform: none;
+    box-shadow: none;
+    transition: none;
+  }
 }

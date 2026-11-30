@@ -13,5 +13,13 @@ watch(
 </script>
 
 <template>
-  <GLoading label="Opening the workshop…" />
+  <Empty
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Opening the workshop…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 </template>

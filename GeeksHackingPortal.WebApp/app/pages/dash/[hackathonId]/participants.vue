@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListParticipantItem,
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListQuestionDto,
 } from '@geekshacking/portal-sdk'
-import type { GTabItem } from '~/components/g/Tabs.vue'
+import type { TabItem } from '~/utils/tabs'
 import type { GTableColumn } from '~/utils/g-table'
 import type { ReviewState } from '~/utils/participant-review'
 import {
@@ -43,7 +44,6 @@ const props = withDefaults(defineProps<{
 const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
 
-const toast = useGToast()
 
 const {
   data: participantsData,
@@ -70,7 +70,7 @@ const counts = computed(() => {
   return result
 })
 
-const filterTabs = computed<GTabItem[]>(() => [
+const filterTabs = computed<TabItem[]>(() => [
   { value: 'all', label: `All submitted · ${counts.value.all}` },
   { value: 'pending', label: `To review · ${counts.value.pending}` },
   { value: 'approved', label: `Approved · ${counts.value.approved}` },
@@ -93,7 +93,7 @@ const sortModel = computed({
   set: (value) => { sortKey.value = value as SortKey },
 })
 
-const viewTabs: GTabItem[] = [
+const viewTabs: TabItem[] = [
   { value: 'list', label: 'Queue', icon: 'material-symbols:view-list-rounded' },
   { value: 'table', label: 'Table', icon: 'material-symbols:table-rows-rounded' },
 ]
@@ -232,12 +232,7 @@ function reviewNext() {
 function onReviewed(decision: 'accept' | 'reject') {
   const name = selected.value?.name || 'Participant'
   const next = nextInQueue.value
-  toast.add({
-    tone: 'ok',
-    title: decision === 'accept' ? `Approved ${name}` : `Rejected ${name}`,
-    description: next ? `${pendingQueue.value.length} left to review.` : 'Nobody else is waiting for review.',
-    action: next ? { label: 'Review next', onClick: reviewNext } : undefined,
-  })
+  toast.success(decision === 'accept' ? `Approved ${name}` : `Rejected ${name}`, { description: next ? `${pendingQueue.value.length} left to review.` : 'Nobody else is waiting for review.', action: next ? { label: 'Review next', onClick: reviewNext } : undefined })
 }
 
 // ---- answers in the form's question order ----
@@ -314,74 +309,106 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
     <template #header>
       <GPanelHeader title="Participants">
         <template #right>
-          <GButton
-            variant="primary"
-            icon="material-symbols:fact-check-rounded"
-            :label="pendingQueue.length ? `Review next · ${pendingQueue.length}` : 'Nobody to review'"
+          <Button
             :disabled="!nextInQueue"
             @click="reviewNext"
-          />
+          >
+            <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+            {{ pendingQueue.length ? `Review next · ${pendingQueue.length}` : 'Nobody to review' }}
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="pq">
-        <GAlert
+        <Alert
           v-if="participantsError && !participants.length"
-          tone="err"
-          title="Couldn't load participants"
-          :description="getApiErrorMessage(participantsError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load participants</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(participantsError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
-        <GAlert
+        <Alert
           v-if="overdueCount"
-          tone="attention"
-          :title="overdueCount === 1 ? `1 application has waited ${REVIEW_OVERDUE_DAYS}+ days` : `${overdueCount} applications have waited ${REVIEW_OVERDUE_DAYS}+ days`"
-          description="They're at the top of the list. Review next starts with the oldest."
-        />
+          variant="attention"
+        >
+          <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+          <AlertTitle>{{ overdueCount === 1 ? `1 application has waited ${REVIEW_OVERDUE_DAYS}+ days` : `${overdueCount} applications have waited ${REVIEW_OVERDUE_DAYS}+ days` }}</AlertTitle>
+          <AlertDescription>They're at the top of the list. Review next starts with the oldest.</AlertDescription>
+        </Alert>
 
         <!-- toolbar -->
         <div class="pq-toolbar">
-          <GTabs
-            v-model="filterModel"
-            :items="filterTabs"
-            :content="false"
-            size="sm"
-            aria-label="Show participants"
-            class="pq-toolbar__filters"
-          />
+          <Tabs v-model="filterModel" :unmount-on-hide="false">
+            <TabsList
+              size="sm"
+              aria-label="Show participants"
+              class="pq-toolbar__filters"
+            >
+              <TabsTrigger
+                v-for="item in filterTabs"
+                :key="item.value"
+                :value="item.value"
+                :disabled="item.disabled"
+              >
+                <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                {{ item.label }}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           <div class="pq-toolbar__row">
-            <GInput
-              v-model="searchQuery"
-              type="search"
-              icon="material-symbols:search-rounded"
-              placeholder="Search names, teams, emails, answers"
-              aria-label="Search participants"
-              class="pq-toolbar__search"
-            />
-            <div class="pq-toolbar__sort">
-              <GSelect
-                v-model="sortModel"
-                :items="sortOptions"
-                aria-label="Sort by"
-                class="pq-toolbar__select"
+            <InputGroup class="pq-toolbar__search">
+              <InputGroupInput
+                v-model="searchQuery"
+                type="search"
+                placeholder="Search names, teams, emails, answers"
+                aria-label="Search participants"
               />
-              <GButton
+              <InputGroupAddon>
+                <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+            <div class="pq-toolbar__sort">
+              <Select v-model="sortModel">
+                <SelectTrigger aria-label="Sort by" class="pq-toolbar__select">
+                  <SelectValue placeholder="Select" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="item in sortOptions"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
                 variant="ghost"
-                :icon="sortDirection === 'asc' ? 'material-symbols:arrow-upward-rounded' : 'material-symbols:arrow-downward-rounded'"
+                size="icon"
                 :aria-label="sortDirection === 'asc' ? 'Sorted oldest or A first. Switch to newest or Z first' : 'Sorted newest or Z first. Switch to oldest or A first'"
                 :title="sortDirection === 'asc' ? 'Ascending' : 'Descending'"
                 @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'"
-              />
+              >
+                <Icon :name="sortDirection === 'asc' ? 'material-symbols:arrow-upward-rounded' : 'material-symbols:arrow-downward-rounded'" aria-hidden="true" />
+              </Button>
             </div>
-            <GTabs
-              v-model="viewModel"
-              :items="viewTabs"
-              :content="false"
-              size="sm"
-              aria-label="View"
-            />
+            <Tabs v-model="viewModel" :unmount-on-hide="false">
+              <TabsList size="sm" aria-label="View">
+                <TabsTrigger
+                  v-for="item in viewTabs"
+                  :key="item.value"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                >
+                  <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                  {{ item.label }}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
 
@@ -396,37 +423,46 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
               class="pq-box pq-box--loading"
               aria-busy="true"
             >
-              <GSkeleton
+              <Skeleton
                 v-for="i in 6"
                 :key="i"
                 class="pq-skeleton"
               />
             </div>
 
-            <GEmptyState
+            <Empty
               v-else-if="!participants.length"
-              icon="material-symbols:group-off-rounded"
-              title="No participants yet"
-              description="People who sign up for this hackathon show up here."
-            />
-
-            <GEmptyState
-              v-else-if="!visibleParticipants.length"
-              icon="material-symbols:search-off-rounded"
-              :title="searchQuery.trim() ? `No one matches “${searchQuery.trim()}”` : 'No one here'"
-              :description="activeFilter === 'pending' ? 'Nobody is waiting for review.' : 'Try another search or filter.'"
+              class="border-dashed"
             >
-              <template
-                v-if="hasFilters"
-                #actions
-              >
-                <GButton
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:group-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No participants yet</EmptyTitle>
+                <EmptyDescription>People who sign up for this hackathon show up here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+
+            <Empty
+              v-else-if="!visibleParticipants.length"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{{ searchQuery.trim() ? `No one matches “${searchQuery.trim()}”` : 'No one here' }}</EmptyTitle>
+                <EmptyDescription>{{ activeFilter === 'pending' ? 'Nobody is waiting for review.' : 'Try another search or filter.' }}</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent v-if="hasFilters">
+                <Button
                   variant="secondary"
-                  label="Show all submitted"
                   @click="clearFilters"
-                />
-              </template>
-            </GEmptyState>
+                >
+                  Show all submitted
+                </Button>
+              </EmptyContent>
+            </Empty>
 
             <!-- queue: virtualised; rows are a fixed 76px -->
             <div
@@ -460,20 +496,21 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
                       </span>
                     </span>
                     <span class="pq-row__badges">
-                      <GBadge
+                      <Badge
                         v-if="isReviewOverdue(p)"
-                        tone="err"
+                        variant="destructive"
                         size="sm"
-                        icon="material-symbols:schedule-rounded"
-                        :label="`${REVIEW_OVERDUE_DAYS}d+`"
                         :title="`Waiting ${REVIEW_OVERDUE_DAYS}+ days`"
-                      />
-                      <GBadge
-                        :tone="reviewStateBadge[reviewStateOf(p)].tone"
-                        :variant="reviewStateOf(p) === 'pending' ? 'solid' : 'soft'"
+                      >
+                        <Icon name="material-symbols:schedule-rounded" aria-hidden="true" />
+                        {{ `${REVIEW_OVERDUE_DAYS}d+` }}
+                      </Badge>
+                      <Badge
+                        :variant="badgeVariant(reviewStateBadge[reviewStateOf(p)].tone, reviewStateOf(p) === 'pending' ? 'solid' : 'soft')"
                         size="sm"
-                        :label="reviewStateBadge[reviewStateOf(p)].label"
-                      />
+                      >
+                        {{ reviewStateBadge[reviewStateOf(p)].label }}
+                      </Badge>
                     </span>
                   </button>
                 </li>
@@ -502,19 +539,20 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
               </template>
               <template #status-cell="{ row }">
                 <span class="pq-table__badges">
-                  <GBadge
-                    :tone="reviewStateBadge[row.original.state as ReviewState].tone"
-                    :variant="row.original.state === 'pending' ? 'solid' : 'soft'"
+                  <Badge
+                    :variant="badgeVariant(reviewStateBadge[row.original.state as ReviewState].tone, row.original.state === 'pending' ? 'solid' : 'soft')"
                     size="sm"
-                    :label="reviewStateBadge[row.original.state as ReviewState].label"
-                  />
-                  <GBadge
+                  >
+                    {{ reviewStateBadge[row.original.state as ReviewState].label }}
+                  </Badge>
+                  <Badge
                     v-if="row.original.overdue"
-                    tone="err"
+                    variant="destructive"
                     size="sm"
-                    :label="`${REVIEW_OVERDUE_DAYS}d+`"
                     :title="`Waiting ${REVIEW_OVERDUE_DAYS}+ days`"
-                  />
+                  >
+                    {{ `${REVIEW_OVERDUE_DAYS}d+` }}
+                  </Badge>
                 </span>
               </template>
             </GTable>
@@ -536,12 +574,15 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
           </template>
 
           <template #placeholder>
-            <GEmptyState
-              icon="material-symbols:fact-check-rounded"
-              :title="pendingQueue.length ? 'Pick an application' : 'All caught up'"
-              :description="pendingQueue.length ? `${pendingQueue.length} waiting for review. Choose one from the list, or press Review next.` : 'Nobody is waiting for review. Pick anyone to see their answers.'"
-              :bordered="false"
-            />
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>{{ pendingQueue.length ? 'Pick an application' : 'All caught up' }}</EmptyTitle>
+                <EmptyDescription>{{ pendingQueue.length ? `${pendingQueue.length} waiting for review. Choose one from the list, or press Review next.` : 'Nobody is waiting for review. Pick anyone to see their answers.' }}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </template>
         </OrganizersListDetail>
       </div>

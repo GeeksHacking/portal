@@ -93,12 +93,11 @@ function onPaste(index: number, event: ClipboardEvent) {
         class="ul__row"
       >
         <div class="ul__line">
-          <GInput
+          <Input
             :id="inputId(index)"
             :model-value="uri"
             :placeholder="placeholder"
             :aria-label="`${itemLabel} ${index + 1}`"
-            :invalid="!!rowErrors?.[index]"
             :aria-describedby="rowErrors?.[index] ? `${inputId(index)}-error` : undefined"
             inputmode="url"
             autocomplete="off"
@@ -107,15 +106,17 @@ function onPaste(index: number, event: ClipboardEvent) {
             class="ul__input"
             @update:model-value="(value: string | number) => updateUri(index, String(value))"
             @paste="onPaste(index, $event)"
+            :aria-invalid="!!rowErrors?.[index] || undefined"
           />
-          <GButton
+          <Button
             variant="ghost"
-            size="sm"
-            icon="material-symbols:close-rounded"
-            :aria-label="`Remove ${itemLabel} ${index + 1}`"
+            size="icon-sm"
             :disabled="!canRemove"
+            :aria-label="`Remove ${itemLabel} ${index + 1}`"
             @click="removeUri(index)"
-          />
+          >
+            <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+          </Button>
         </div>
         <p
           v-if="rowErrors?.[index]"
@@ -143,15 +144,16 @@ function onPaste(index: number, event: ClipboardEvent) {
       {{ error }}
     </p>
 
-    <GButton
-      :id="`${baseId}-add`"
+    <Button
       variant="secondary"
       size="sm"
-      icon="material-symbols:add-rounded"
-      :label="`Add ${itemLabel}`"
+      :id="`${baseId}-add`"
       class="ul__add"
       @click="addUri"
-    />
+    >
+      <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+      {{ `Add ${itemLabel}` }}
+    </Button>
   </div>
 </template>
 

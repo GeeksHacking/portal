@@ -193,8 +193,8 @@ function formatValue(value: unknown) {
               :key="gColumnId(column)"
               class="g-table__td"
             >
-              <GSkeleton
-                shape="text"
+              <Skeleton
+                class="h-[0.9em] rounded-[4px]"
                 :style="{ width: `${50 + ((n * 17 + gColumnId(column).length * 7) % 40)}%` }"
               />
             </td>
@@ -206,12 +206,17 @@ function formatValue(value: unknown) {
             class="g-table__empty"
           >
             <slot name="empty">
-              <GEmptyState
-                size="sm"
-                :bordered="false"
-                :title="emptyTitle"
-                :description="emptyDescription"
-              />
+              <Empty
+                class="gap-2 px-4 py-6"
+              >
+                <EmptyHeader>
+                  <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+                    <Icon name="material-symbols:inbox-rounded" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle class="text-[15px]">{{ emptyTitle }}</EmptyTitle>
+                  <EmptyDescription>{{ emptyDescription }}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </slot>
           </td>
         </tr>

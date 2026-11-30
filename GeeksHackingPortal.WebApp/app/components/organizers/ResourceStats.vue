@@ -12,6 +12,9 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonResourcesStatisticsEndpoint2,
 } from '@geekshacking/portal-sdk/hooks'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Resource redemptions (swag, meals...) for one event, all resources or one at a time.
  * Shared by hackathons and workshops (the API's "1" endpoints are hackathons, "2" workshops).
@@ -270,76 +273,105 @@ async function download(format: 'xlsx' | 'csv') {
     :description="selected?.description || 'Who has redeemed swag, meals and other resources.'"
   >
     <template #actions>
-      <GFormField
+      <Field
         v-if="resources.length"
-        label="Show"
         class="rs-scope"
       >
-        <GSelect
-          v-model="scope"
-          :items="scopeItems"
-          size="sm"
-        />
-      </GFormField>
-      <GButton
+        <FieldLabel :for="`${uid}-show`">Show</FieldLabel>
+        <Select v-model="scope">
+          <SelectTrigger :id="`${uid}-show`" size="sm">
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="item in scopeItems"
+              :key="String(item.value)"
+              :value="item.value"
+            >
+              {{ item.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+      <Button
         v-if="stats && resources.length"
         variant="secondary"
         size="sm"
-        icon="material-symbols:table-view-rounded"
-        label="Excel"
+        :disabled="isExporting"
         aria-label="Download resource redemptions as Excel"
-        :loading="isExporting"
-        loading-label="Making file"
         @click="download('xlsx')"
-      />
-      <GButton
+      >
+        <Spinner v-if="isExporting" aria-label="Making file" />
+        <Icon v-else name="material-symbols:table-view-rounded" aria-hidden="true" />
+        Excel
+      </Button>
+      <Button
         v-if="stats && resources.length"
         variant="ghost"
         size="sm"
-        icon="material-symbols:description-rounded"
-        label="CSV"
-        aria-label="Download people who redeemed as CSV"
         :disabled="isExporting"
+        aria-label="Download people who redeemed as CSV"
         @click="download('csv')"
-      />
+      >
+        <Icon name="material-symbols:description-rounded" aria-hidden="true" />
+        CSV
+      </Button>
     </template>
 
-    <GAlert
+    <Alert
       v-if="exportError"
-      tone="err"
-      title="Download failed"
-      :description="exportError"
-      dismissible
-      @close="exportError = ''"
-    />
-    <GAlert
+      variant="destructive"
+      class="pr-12"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>Download failed</AlertTitle>
+      <AlertDescription>{{ exportError }}</AlertDescription>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class="absolute top-2 right-2"
+        aria-label="Dismiss"
+        @click="exportError = ''"
+      >
+        <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+      </Button>
+    </Alert>
+    <Alert
       v-if="statsQuery.error.value && !stats"
-      tone="err"
-      title="Couldn't load redemptions"
-      :description="getApiErrorMessage(statsQuery.error.value, 'Refresh to try again.')"
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>Couldn't load redemptions</AlertTitle>
+      <AlertDescription>{{ getApiErrorMessage(statsQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+    </Alert>
 
-    <GSkeleton
+    <Skeleton
       v-if="resourcesQuery.isLoading.value || (statsQuery.isLoading.value && !stats && resources.length)"
       class="rs-skeleton"
     />
 
-    <GEmptyState
+    <Empty
       v-else-if="!resources.length"
-      size="sm"
-      bordered
-      icon="material-symbols:redeem-rounded"
-      title="No resources yet"
-      description="Add resources such as swag or meals, then track who has redeemed them here."
+      class="border-dashed gap-2 px-4 py-6"
     >
-      <template #actions>
-        <GButton
-          variant="secondary"
-          label="Go to Resources"
-          :to="resourcesPage"
-        />
-      </template>
-    </GEmptyState>
+      <EmptyHeader>
+        <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+          <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle class="text-[15px]">No resources yet</EmptyTitle>
+        <EmptyDescription>Add resources such as swag or meals, then track who has redeemed them here.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+          <Button
+            as-child
+            variant="secondary"
+          >
+            <NuxtLink :to="resourcesPage">
+              Go to Resources
+            </NuxtLink>
+          </Button>
+      </EmptyContent>
+    </Empty>
 
     <template v-else-if="stats">
       <div
@@ -409,14 +441,15 @@ async function download(format: 'xlsx' | 'csv') {
               </p>
             </li>
           </ol>
-          <GButton
+          <Button
             v-if="recent.length > 6"
             variant="ghost"
             size="sm"
-            :label="showAllRecent ? 'Show fewer' : `Show all ${recent.length}`"
             class="rs-fit"
             @click="showAllRecent = !showAllRecent"
-          />
+          >
+            {{ showAllRecent ? 'Show fewer' : `Show all ${recent.length}` }}
+          </Button>
         </div>
       </div>
 
@@ -429,36 +462,39 @@ async function download(format: 'xlsx' | 'csv') {
           By team
         </h3>
         <div class="rs-controls">
-          <GFormField
-            label="Flag teams where fewer members than this have redeemed"
-            class="rs-threshold"
-          >
-            <GInput
+          <Field class="rs-threshold">
+            <FieldLabel :for="`${uid}-flag-teams-where`">Flag teams where fewer members than this have redeemed</FieldLabel>
+            <Input
               v-model.number="threshold"
               type="number"
               min="1"
               step="1"
               inputmode="numeric"
+              :id="`${uid}-flag-teams-where`"
             />
-          </GFormField>
-          <GFormField
-            label="Find a team or person"
-            hide-label
-            class="rs-search"
-          >
-            <GInput
-              v-model="search"
-              type="search"
-              icon="material-symbols:search-rounded"
-              placeholder="Find a team or person"
-            />
-          </GFormField>
+          </Field>
+          <Field class="rs-search">
+            <FieldLabel :for="`${uid}-find-a-team`" class="sr-only">Find a team or person</FieldLabel>
+            <InputGroup>
+              <InputGroupInput
+                v-model="search"
+                type="search"
+                placeholder="Find a team or person"
+                :id="`${uid}-find-a-team`"
+              />
+              <InputGroupAddon>
+                <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
         </div>
-        <GAlert
-          :tone="flaggedCount ? 'attention' : 'neutral'"
-          :title="flaggedCount ? `${plural(flaggedCount, 'team')} below ${minRedeemers}` : `Every team has at least ${minRedeemers} ${minRedeemers === 1 ? 'member' : 'members'} who redeemed`"
-          :description="flaggedCount ? 'Listed first. Smaller teams are flagged only if not every member has redeemed.' : undefined"
-        />
+        <Alert
+          :variant="alertVariant(flaggedCount ? 'attention' : 'neutral')"
+        >
+          <Icon :name="alertIcon[flaggedCount ? 'attention' : 'neutral']" aria-hidden="true" />
+          <AlertTitle>{{ flaggedCount ? `${plural(flaggedCount, 'team')} below ${minRedeemers}` : `Every team has at least ${minRedeemers} ${minRedeemers === 1 ? 'member' : 'members'} who redeemed` }}</AlertTitle>
+          <AlertDescription>{{ flaggedCount ? 'Listed first. Smaller teams are flagged only if not every member has redeemed.' : undefined }}</AlertDescription>
+        </Alert>
         <p
           v-if="!visibleTeams.length"
           class="rs-muted"
@@ -479,14 +515,14 @@ async function download(format: 'xlsx' | 'csv') {
               <div class="rs-team__who">
                 <p class="rs-team__name">
                   {{ team.teamName }}
-                  <GBadge
+                  <Badge
                     v-if="isFlagged(team)"
-                    tone="pending"
-                    variant="solid"
+                    variant="pending"
                     size="sm"
-                    icon="material-symbols:flag-rounded"
-                    :label="`${missing(team)} haven't redeemed`"
-                  />
+                  >
+                    <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+                    {{ `${missing(team)} haven't redeemed` }}
+                  </Badge>
                 </p>
                 <p class="rs-muted rs-small">
                   <template v-if="team.teamId">
@@ -502,15 +538,16 @@ async function download(format: 'xlsx' | 'csv') {
                   </template>
                 </p>
               </div>
-              <GButton
+              <Button
                 v-if="team.participants?.length"
                 variant="ghost"
                 size="sm"
-                :icon="openTeams.has(team.teamId ?? 'none') ? 'material-symbols:expand-less-rounded' : 'material-symbols:expand-more-rounded'"
-                :label="openTeams.has(team.teamId ?? 'none') ? 'Hide people' : `Show people (${team.participants.length})`"
                 :aria-expanded="openTeams.has(team.teamId ?? 'none')"
                 @click="toggleTeam(team.teamId ?? 'none')"
-              />
+              >
+                <Icon :name="openTeams.has(team.teamId ?? 'none') ? 'material-symbols:expand-less-rounded' : 'material-symbols:expand-more-rounded'" aria-hidden="true" />
+                {{ openTeams.has(team.teamId ?? 'none') ? 'Hide people' : `Show people (${team.participants.length})` }}
+              </Button>
             </div>
             <OrganizersResourcePeople
               v-if="openTeams.has(team.teamId ?? 'none')"
@@ -529,19 +566,23 @@ async function download(format: 'xlsx' | 'csv') {
         <h3 class="rs-block__title">
           People who redeemed
         </h3>
-        <GFormField
+        <Field
           v-if="people.length || search"
-          label="Find a person"
-          hide-label
           class="rs-search"
         >
-          <GInput
-            v-model="search"
-            type="search"
-            icon="material-symbols:search-rounded"
-            placeholder="Find a person"
-          />
-        </GFormField>
+          <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+          <InputGroup>
+            <InputGroupInput
+              v-model="search"
+              type="search"
+              placeholder="Find a person"
+              :id="`${uid}-find-a-person`"
+            />
+            <InputGroupAddon>
+              <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+            </InputGroupAddon>
+          </InputGroup>
+        </Field>
         <p
           v-if="!people.length"
           class="rs-muted"

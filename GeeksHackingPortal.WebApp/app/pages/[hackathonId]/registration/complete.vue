@@ -58,11 +58,20 @@ watchEffect(() => {
 
 <template>
   <!-- Show loading while checking auth -->
-  <GLoading
+  <Empty
     v-if="isLoading || !showPage"
-    page
-    label="Checking your session…"
-  />
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <AuthFrame v-else>
     <GLabelStrip
@@ -83,19 +92,24 @@ watchEffect(() => {
       Once you're approved you can form or join a team in the portal.
     </p>
     <div class="flex flex-col gap-3">
-      <GButton
-        :to="statusPagePath ?? undefined"
-        variant="primary"
+      <Button
+        as-child
         size="lg"
-        block
-        label="Check my registration status"
-      />
-      <GButton
-        to="/dash"
+        class="w-full"
+      >
+        <NuxtLink :to="statusPagePath ?? undefined">
+          Check my registration status
+        </NuxtLink>
+      </Button>
+      <Button
+        as-child
         variant="ghost"
-        block
-        label="Go to the portal"
-      />
+        class="w-full"
+      >
+        <NuxtLink to="/dash">
+          Go to the portal
+        </NuxtLink>
+      </Button>
     </div>
   </AuthFrame>
 </template>

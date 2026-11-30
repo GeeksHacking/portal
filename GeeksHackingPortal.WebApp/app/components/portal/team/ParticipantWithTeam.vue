@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsParticipantsHackathonTeamsGetMineEndpointStatus200 } from '@geekshacking/portal-sdk'
 import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsLeaveEndpoint,
@@ -6,6 +7,9 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsUpdateEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, ref } from 'vue'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * Your team: name and description (editable), the member list with open spots, the invite
@@ -20,7 +24,6 @@ const props = defineProps<{
 
 const MAX_TEAM_SIZE = 5
 
-const toast = useGToast()
 const { refresh, reset } = useMyTeamCache(() => props.hackathonId)
 
 const members = computed(() => props.team.members ?? [])
@@ -56,7 +59,7 @@ async function handleUpdateTeam() {
     await updateTeamMutation.mutateAsync({ path: { hackathonId: props.hackathonId, teamId: props.team.id }, body: { name: editTeamName.value.trim(), description: editTeamDescription.value.trim() } })
     await refresh()
     showEditTeam.value = false
-    toast.add({ title: 'Team details saved', tone: 'ok' })
+    toast.success('Team details saved')
   }
   catch (error) {
     editError.value = getApiErrorMessage(error, 'We couldn\'t save your changes. Try again.')
@@ -83,7 +86,7 @@ async function handleRemoveMember() {
     await removeTeamMemberMutation.mutateAsync({ path: { hackathonId: props.hackathonId, teamId: props.team.id, userId: removeTarget.value.userId } })
     await refresh()
     removeTarget.value = null
-    toast.add({ title: `${name} was removed from the team`, tone: 'ok' })
+    toast.success(`${name} was removed from the team`)
   }
   catch (error) {
     removeError.value = getApiErrorMessage(error, 'We couldn\'t remove this member. Try again.')
@@ -106,7 +109,7 @@ async function handleLeaveTeam() {
   try {
     await leaveTeamMutation.mutateAsync({ path: { hackathonId: props.hackathonId } })
     showLeaveConfirm.value = false
-    toast.add({ title: `You left ${props.team.name ?? 'the team'}`, tone: 'ok' })
+    toast.success(`You left ${props.team.name ?? 'the team'}`)
     await reset()
   }
   catch (error) {
@@ -134,7 +137,7 @@ async function copyInviteUrl() {
     }, 2000)
   }
   catch {
-    toast.add({ title: 'Couldn\'t copy the link', description: 'Select the link and copy it yourself.', tone: 'err' })
+    toast.error('Couldn\'t copy the link', { description: 'Select the link and copy it yourself.', duration: 8000 })
   }
 }
 
@@ -162,14 +165,15 @@ function initialOf(name?: string | null) {
           {{ team.description || 'No description yet.' }}
         </p>
       </div>
-      <GButton
+      <Button
         variant="ghost"
         size="sm"
-        icon="material-symbols:edit-rounded"
-        label="Edit details"
         class="flex-none"
         @click="openEditTeam"
-      />
+      >
+        <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+        Edit details
+      </Button>
     </div>
 
     <!-- members -->
@@ -184,10 +188,11 @@ function initialOf(name?: string | null) {
         >
           Members
         </h3>
-        <GBadge
-          :tone="isFull ? 'ok' : 'neutral'"
-          :label="`${members.length} of ${MAX_TEAM_SIZE}`"
-        />
+        <Badge
+          :variant="badgeVariant(isFull ? 'ok' : 'neutral')"
+        >
+          {{ `${members.length} of ${MAX_TEAM_SIZE}` }}
+        </Badge>
       </div>
       <ul class="my-team__members">
         <li
@@ -206,15 +211,16 @@ function initialOf(name?: string | null) {
               class="my-team__you"
             >You</span>
           </span>
-          <GButton
+          <Button
             v-if="!member.isCurrentUser"
             variant="ghost"
             size="sm"
-            label="Remove"
             :aria-label="`Remove ${member.name}`"
             class="my-team__remove"
             @click="askRemove(member)"
-          />
+          >
+            Remove
+          </Button>
         </li>
         <li
           v-for="n in openSpots"
@@ -250,25 +256,23 @@ function initialOf(name?: string | null) {
         </p>
       </div>
       <div class="my-team__invite">
-        <GFormField
-          label="Invite link"
-          hide-label
-          class="min-w-0 flex-1"
-        >
-          <GInput
+        <Field class="min-w-0 flex-1">
+          <FieldLabel :for="`${uid}-invite-link`" class="sr-only">Invite link</FieldLabel>
+          <Input
             :model-value="inviteUrl"
             readonly
             class="my-team__link"
             @focus="(e: FocusEvent) => (e.target as HTMLInputElement).select()"
+            :id="`${uid}-invite-link`"
           />
-        </GFormField>
-        <GButton
-          variant="primary"
-          :icon="isCopied ? 'material-symbols:check-rounded' : 'material-symbols:content-copy-rounded'"
-          :label="isCopied ? 'Copied' : 'Copy link'"
+        </Field>
+        <Button
           class="flex-none"
           @click="copyInviteUrl"
-        />
+        >
+          <Icon :name="isCopied ? 'material-symbols:check-rounded' : 'material-symbols:content-copy-rounded'" aria-hidden="true" />
+          {{ isCopied ? 'Copied' : 'Copy link' }}
+        </Button>
       </div>
       <p class="my-team__hint">
         Invite code: <code class="my-team__code">{{ team.joinCode }}</code>
@@ -280,115 +284,138 @@ function initialOf(name?: string | null) {
     </section>
 
     <div>
-      <GButton
+      <Button
         variant="ghost"
-        icon="material-symbols:logout-rounded"
-        label="Leave team"
         class="my-team__leave"
         @click="askLeave"
-      />
+      >
+        <Icon name="material-symbols:logout-rounded" aria-hidden="true" />
+        Leave team
+      </Button>
     </div>
 
     <!-- edit details -->
-    <GModal
-      v-model:open="showEditTeam"
-      title="Edit team details"
-    >
-      <form
-        id="edit-team-form"
-        class="flex flex-col gap-4"
-        novalidate
-        @submit.prevent="handleUpdateTeam"
-      >
-        <GFormField
-          label="Team name"
-          required
-          :error="editError"
+    <Dialog v-model:open="showEditTeam">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit team details</DialogTitle>
+        </DialogHeader>
+        <form
+          id="edit-team-form"
+          class="flex flex-col gap-4"
+          novalidate
+          @submit.prevent="handleUpdateTeam"
         >
-          <GInput v-model="editTeamName" />
-        </GFormField>
-        <GFormField label="Description">
-          <GTextarea
-            v-model="editTeamDescription"
-            :rows="3"
-          />
-        </GFormField>
-      </form>
-      <template #footer>
-        <GButton
-          variant="ghost"
-          label="Cancel"
-          @click="showEditTeam = false"
-        />
-        <GButton
-          type="submit"
-          form="edit-team-form"
-          variant="primary"
-          label="Save"
-          :loading="updateTeamMutation.isPending.value"
-          loading-label="Saving"
-        />
-      </template>
-    </GModal>
+          <Field :data-invalid="!!editError || undefined">
+            <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <Input
+              v-model="editTeamName"
+              :id="`${uid}-team-name`"
+              :aria-describedby="describedBy(editError && `${uid}-team-name-error`)"
+              required
+              :aria-invalid="!!editError || undefined"
+            />
+            <FieldError v-if="editError" :id="`${uid}-team-name-error`">{{ editError }}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+            <Textarea
+              class="field-sizing-fixed min-h-0"
+              v-model="editTeamDescription"
+              :id="`${uid}-description`"
+              :rows="3"
+            />
+          </Field>
+        </form>
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            @click="showEditTeam = false"
+          >
+            Cancel
+          </Button>
+          <Button
+            :disabled="updateTeamMutation.isPending.value"
+            type="submit"
+            form="edit-team-form"
+          >
+            <Spinner v-if="updateTeamMutation.isPending.value" aria-label="Saving" />
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <!-- remove member -->
-    <GModal
-      :open="!!removeTarget"
-      :title="`Remove ${removeTarget?.name ?? 'member'}?`"
-      description="They'll lose access to the team and its submission. They can rejoin with the invite link."
-      size="sm"
-      @update:open="(open: boolean) => { if (!open) removeTarget = null }"
-    >
-      <GAlert
-        v-if="removeError"
-        tone="err"
-        title="Not removed"
-        :description="removeError"
-      />
-      <template #footer>
-        <GButton
-          variant="ghost"
-          label="Cancel"
-          @click="removeTarget = null"
-        />
-        <GButton
-          variant="danger"
-          label="Remove"
-          :loading="removeTeamMemberMutation.isPending.value"
-          loading-label="Removing"
-          @click="handleRemoveMember"
-        />
-      </template>
-    </GModal>
+    <Dialog :open="!!removeTarget" @update:open="(open: boolean) => { if (!open) removeTarget = null }">
+      <DialogContent class="max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>{{ `Remove ${removeTarget?.name ?? 'member'}?` }}</DialogTitle>
+          <DialogDescription>They'll lose access to the team and its submission. They can rejoin with the invite link.</DialogDescription>
+        </DialogHeader>
+        <Alert
+          v-if="removeError"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not removed</AlertTitle>
+          <AlertDescription>{{ removeError }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            @click="removeTarget = null"
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            :disabled="removeTeamMemberMutation.isPending.value"
+            @click="handleRemoveMember"
+          >
+            <Spinner v-if="removeTeamMemberMutation.isPending.value" aria-label="Removing" />
+            Remove
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <!-- leave -->
-    <GModal
-      v-model:open="showLeaveConfirm"
-      :title="`Leave ${team.name}?`"
-      :description="members.length === 1 ? 'You\'re the only member, so the team will be left empty.' : 'Your teammates keep the team. You can rejoin with their invite link.'"
-      size="sm"
-    >
-      <GAlert
-        v-if="leaveError"
-        tone="err"
-        title="You're still in the team"
-        :description="leaveError"
-      />
-      <template #footer>
-        <GButton
-          variant="ghost"
-          label="Stay"
-          @click="showLeaveConfirm = false"
-        />
-        <GButton
-          variant="danger"
-          label="Leave team"
-          :loading="leaveTeamMutation.isPending.value"
-          loading-label="Leaving"
-          @click="handleLeaveTeam"
-        />
-      </template>
-    </GModal>
+    <Dialog v-model:open="showLeaveConfirm">
+      <DialogContent class="max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>{{ `Leave ${team.name}?` }}</DialogTitle>
+          <DialogDescription>{{ members.length === 1 ? 'You\'re the only member, so the team will be left empty.' : 'Your teammates keep the team. You can rejoin with their invite link.' }}</DialogDescription>
+        </DialogHeader>
+        <Alert
+          v-if="leaveError"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>You're still in the team</AlertTitle>
+          <AlertDescription>{{ leaveError }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            @click="showLeaveConfirm = false"
+          >
+            Stay
+          </Button>
+          <Button
+            variant="destructive"
+            :disabled="leaveTeamMutation.isPending.value"
+            @click="handleLeaveTeam"
+          >
+            <Spinner v-if="leaveTeamMutation.isPending.value" aria-label="Leaving" />
+            Leave team
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 

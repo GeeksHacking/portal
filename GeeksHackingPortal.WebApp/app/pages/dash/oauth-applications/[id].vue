@@ -5,6 +5,9 @@ import {
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Sign-in history for one of your OAuth apps: who allowed the app to use their account, and when.
  * The API returns the latest 100 (newest first) for apps the signed-in admin owns.
@@ -44,35 +47,54 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
 
     <template #body>
       <div class="oh">
-        <GButton
-          to="/dash/oauth-applications"
+        <Button
+          as-child
           variant="ghost"
           size="sm"
-          icon="material-symbols:arrow-back-rounded"
-          label="My OAuth apps"
           class="oh-fit"
-        />
+        >
+          <NuxtLink to="/dash/oauth-applications">
+            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+            My OAuth apps
+          </NuxtLink>
+        </Button>
 
-        <GLoading
+        <Empty
           v-if="isLoadingUser || (isAdmin && (appQuery.isLoading.value || historyQuery.isLoading.value))"
-          label="Loading sign-ins…"
-        />
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading sign-ins…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GEmptyState
+        <Empty
           v-else-if="!isAdmin"
-          icon="material-symbols:lock-rounded"
-          title="Only admins can do this"
-          description="OAuth apps are managed by portal admins."
-          bordered
-        />
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Only admins can do this</EmptyTitle>
+            <EmptyDescription>OAuth apps are managed by portal admins.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GEmptyState
+        <Empty
           v-else-if="!app"
-          icon="material-symbols:error-rounded"
-          title="Couldn't find this app"
-          :description="appQuery.error.value ? 'It may have been deleted, or it belongs to another admin.' : 'Try again in a moment.'"
-          bordered
-        />
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Couldn't find this app</EmptyTitle>
+            <EmptyDescription>{{ appQuery.error.value ? 'It may have been deleted, or it belongs to another admin.' : 'Try again in a moment.' }}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
         <template v-else>
           <div class="oh-head">
@@ -90,34 +112,43 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
             </p>
           </div>
 
-          <GAlert
+          <Alert
             v-if="historyQuery.error.value"
-            tone="err"
-            title="Couldn't load sign-ins"
-            :description="getApiErrorMessage(historyQuery.error.value, 'Refresh to try again.')"
-          />
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Couldn't load sign-ins</AlertTitle>
+            <AlertDescription>{{ getApiErrorMessage(historyQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+          </Alert>
 
-          <GEmptyState
+          <Empty
             v-else-if="!items.length"
-            icon="material-symbols:history-rounded"
-            title="No sign-ins yet"
-            description="Each time someone allows this app to use their GeeksHacking account, it shows here."
-            bordered
-          />
+            class="border-dashed"
+          >
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>No sign-ins yet</EmptyTitle>
+              <EmptyDescription>Each time someone allows this app to use their GeeksHacking account, it shows here.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
 
           <template v-else>
-            <GFormField
-              label="Find a person"
-              hide-label
-              class="oh-search"
-            >
-              <GInput
-                v-model="search"
-                type="search"
-                icon="material-symbols:search-rounded"
-                placeholder="Find by name or email"
-              />
-            </GFormField>
+            <Field class="oh-search">
+              <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  v-model="search"
+                  type="search"
+                  placeholder="Find by name or email"
+                  :id="`${uid}-find-a-person`"
+                />
+                <InputGroupAddon>
+                  <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
 
             <p
               v-if="!shown.length"

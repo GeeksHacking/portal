@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEntitiesQuestionTypeKey,
   GeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationQuestionsListQuestionDto,
@@ -10,6 +11,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { getApiValidationErrors } from '~/utils/api-errors'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * The workshop's registration questions, grouped by category. Mirrors the hackathon form
@@ -44,7 +48,6 @@ const questionTypeValues = {
   Dropdown: 'Dropdown',
 } as const satisfies Record<string, QuestionType>
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 
 const { data: userData } = useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint({
@@ -333,11 +336,7 @@ async function submitRegistration() {
       }),
     ])
 
-    toast.add({
-      title: 'Registration saved',
-      description: props.workshopTitle ? `Your answers for ${props.workshopTitle} have been saved.` : 'Your answers have been saved.',
-      tone: 'ok',
-    })
+    toast.success('Registration saved', { description: props.workshopTitle ? `Your answers for ${props.workshopTitle} have been saved.` : 'Your answers have been saved.' })
 
     emit('submitted')
   }
@@ -395,17 +394,21 @@ async function submitRegistration() {
               <legend class="ws-form__legend">
                 {{ question.questionText ?? '' }}
               </legend>
-              <GCheckbox
-                :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
-                :label="question.items[0]?.label"
-                :required="isRequiredQuestion(question)"
-                :invalid="!!fieldErrors[question.questionKey ?? '']"
-                @update:model-value="(checked: boolean) => {
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox
+                  :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
+                  :required="isRequiredQuestion(question)"
+                  @update:model-value="(checked: boolean) => {
                   const value = question.items[0]?.value
                   if (value !== undefined)
                     state[question.questionKey ?? ''] = checked ? value : ''
                 }"
-              />
+                  :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
+                />
+                <span class="grid gap-0.5">
+                  <span>{{ question.items[0]?.label }}</span>
+                </span>
+              </Label>
               <p
                 v-if="question.helpText"
                 :id="`ws-q-${question.key}-hint`"
@@ -422,68 +425,104 @@ async function submitRegistration() {
               </p>
             </fieldset>
 
-            <GFormField
+            <Field
               v-else
-              :label="question.questionText ?? ''"
-              :hint="question.helpText ?? undefined"
-              :error="fieldErrors[question.questionKey ?? '']"
-              :required="isRequiredQuestion(question)"
+              :data-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
             >
-              <GSelect
+              <FieldLabel :for="`${uid}-field-${question.key}`">{{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <Select
                 v-if="question.hasOptions && question.isMultiSelect"
                 v-model="state[question.questionKey ?? ''] as string[]"
-                :items="question.items"
                 multiple
-                placeholder="Select all that apply"
-              />
-              <GSelect
-                v-else-if="question.hasOptions"
-                v-model="state[question.questionKey ?? ''] as string"
-                :items="question.items"
-                placeholder="Select one"
-              />
-              <GSelect
-                v-else-if="question.type === questionTypeValues.Boolean"
-                v-model="state[question.questionKey ?? ''] as string"
-                :items="[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]"
-                placeholder="Yes or no"
-              />
-              <GTextarea
+                :required="isRequiredQuestion(question)"
+              >
+                <SelectTrigger
+                  :id="`${uid}-field-${question.key}`"
+                  :aria-describedby="describedBy((question.helpText ?? undefined) && `${uid}-field-${question.key}-hint`, (fieldErrors[question.questionKey ?? '']) && `${uid}-field-${question.key}-error`)"
+                  :aria-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
+                >
+                  <SelectValue placeholder="Select all that apply" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="item in question.items"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Select v-else-if="question.hasOptions" v-model="state[question.questionKey ?? ''] as string">
+                <SelectTrigger>
+                  <SelectValue placeholder="Select one" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="item in question.items"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Select v-else-if="question.type === questionTypeValues.Boolean" v-model="state[question.questionKey ?? ''] as string">
+                <SelectTrigger>
+                  <SelectValue placeholder="Yes or no" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="item in [{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]"
+                    :key="String(item.value)"
+                    :value="item.value"
+                  >
+                    {{ item.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Textarea
                 v-else-if="question.type === questionTypeValues.LongText"
+                class="min-h-[calc(4*1.5em+22px)]"
                 v-model="state[question.questionKey ?? ''] as string"
-                :rows="4"
-                autoresize
               />
-              <GInput
+              <Input
                 v-else
                 v-model="state[question.questionKey ?? ''] as string"
                 :type="getInputType(question.type)"
                 :inputmode="question.type === questionTypeValues.Number ? 'numeric' : undefined"
                 :autocomplete="question.type === questionTypeValues.Phone ? 'tel' : question.type === questionTypeValues.Email ? 'email' : undefined"
               />
-            </GFormField>
+              <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.key}-hint`">{{ question.helpText ?? undefined }}</FieldDescription>
+              <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.key}-error`">{{ fieldErrors[question.questionKey ?? ''] }}</FieldError>
+            </Field>
 
             <!-- options that ask for more detail -->
-            <GFormField
+            <Field
               v-for="followUpOption in getSelectedFollowUpOptions(question.questionKey ?? '', question.items)"
               :key="`${question.key}-${followUpOption.value}-follow-up`"
-              :label="followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”`"
-              required
               class="ws-form__followup"
             >
-              <GInput v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]" />
-            </GFormField>
+              <FieldLabel :for="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`">{{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <Input
+                v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
+                :id="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`"
+                required
+              />
+            </Field>
           </div>
         </template>
       </div>
     </section>
 
-    <GAlert
+    <Alert
       v-if="submissionError"
-      tone="err"
-      title="Some answers need fixing"
-      description="Check the highlighted questions, then submit again."
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>Some answers need fixing</AlertTitle>
+      <AlertDescription>Check the highlighted questions, then submit again.</AlertDescription>
+    </Alert>
 
     <div class="ws-form__submit">
       <p
@@ -497,15 +536,14 @@ async function submitRegistration() {
           All required answers filled in
         </template>
       </p>
-      <GButton
-        type="submit"
-        variant="primary"
+      <Button
         size="lg"
-        label="Complete registration"
-        :disabled="!isFormValid"
-        :loading="submitMutation.isPending.value"
-        loading-label="Submitting"
-      />
+        :disabled="!isFormValid || submitMutation.isPending.value"
+        type="submit"
+      >
+        <Spinner v-if="submitMutation.isPending.value" aria-label="Submitting" />
+        Complete registration
+      </Button>
     </div>
   </form>
 </template>

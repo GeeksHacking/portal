@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
@@ -6,6 +7,9 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * A hackathon's GitHub checks on submissions. What the API does with these settings
@@ -18,7 +22,6 @@ import { useQueryClient } from '@tanstack/vue-query'
  */
 const props = defineProps<{ hackathonId: string }>()
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const path = computed(() => ({ hackathonId: props.hackathonId }))
 const { data: hackathon, isLoading, error: loadError } = useGeeksHackingPortalApiEndpointsOrganizersHackathonGetEndpoint({ path }, { query: { enabled: computed(() => !!props.hackathonId) } })
@@ -143,7 +146,7 @@ async function save() {
     snapshot.value = JSON.stringify(form.value)
     isReplacingToken.value = false
     await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey({ path: path.value }) })
-    toast.add({ title: 'GitHub settings saved', tone: 'ok' })
+    toast.success('GitHub settings saved')
   }
   catch (error) {
     const bag = getApiValidationErrors(error)
@@ -165,18 +168,29 @@ const sections = [
 </script>
 
 <template>
-  <GLoading
+  <Empty
     v-if="isLoading"
-    label="Loading settings…"
-  />
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Loading settings…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
-  <GEmptyState
+  <Empty
     v-else-if="!hackathon"
-    icon="material-symbols:error-rounded"
-    title="Couldn't load settings"
-    :description="getApiErrorMessage(loadError, 'Try again in a moment.')"
-    bordered
-  />
+    class="border-dashed"
+  >
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      </EmptyMedia>
+      <EmptyTitle>Couldn't load settings</EmptyTitle>
+      <EmptyDescription>{{ getApiErrorMessage(loadError, 'Try again in a moment.') }}</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <OrganizersEventFormShell
     v-else
@@ -197,21 +211,25 @@ const sections = [
       title="Checks on submission"
       description="What the portal does with a team's repository link when they submit."
     >
-      <GAlert
-        tone="neutral"
-        title="A failed check stops the submission"
-        description="The team sees GitHub's error on their repository link and can't submit until it works. After changing these settings, try a submission with a repository of your own."
-      />
-      <GSwitch
-        v-model="form.checking"
-        label="Check the repository exists"
-        description="Looks the link up on GitHub. A private repository the token can't see counts as not found."
-      />
-      <GSwitch
-        v-model="form.copying"
-        label="Copy it into our GitHub organisation"
-        description="Forks the repository into your organisation and renames the copy. Includes the check above."
-      />
+      <Alert>
+        <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+        <AlertTitle>A failed check stops the submission</AlertTitle>
+        <AlertDescription>The team sees GitHub's error on their repository link and can't submit until it works. After changing these settings, try a submission with a repository of your own.</AlertDescription>
+      </Alert>
+      <Label class="items-start gap-2.5 text-[15px] font-normal">
+        <Switch v-model="form.checking" />
+        <span class="grid gap-0.5">
+          <span>Check the repository exists</span>
+          <span class="text-[13px] text-gh-muted">Looks the link up on GitHub. A private repository the token can't see counts as not found.</span>
+        </span>
+      </Label>
+      <Label class="items-start gap-2.5 text-[15px] font-normal">
+        <Switch v-model="form.copying" />
+        <span class="grid gap-0.5">
+          <span>Copy it into our GitHub organisation</span>
+          <span class="text-[13px] text-gh-muted">Forks the repository into your organisation and renames the copy. Includes the check above.</span>
+        </span>
+      </Label>
       <p
         v-if="form.copying && !form.checking"
         class="gh-note"
@@ -226,56 +244,63 @@ const sections = [
       description="A GitHub token the portal uses for the checks. It needs to read the submitted repositories and, for copying, create repositories in your organisation. It's kept on the server and never shown again."
     >
       <div class="gh-token">
-        <GBadge
-          :tone="tokenAfterSave ? 'ok' : (form.checking || form.copying) ? 'err' : 'neutral'"
-          variant="outline"
-          :icon="tokenAfterSave ? 'material-symbols:key-rounded' : 'material-symbols:key-off-rounded'"
-          :label="form.removeToken ? 'Will be removed when you save' : form.token.trim() ? (hasSavedToken ? 'New token, not saved yet' : 'Not saved yet') : hasSavedToken ? 'Token saved' : 'No token'"
-        />
+        <Badge
+          :variant="badgeVariant(tokenAfterSave ? 'ok' : (form.checking || form.copying) ? 'err' : 'neutral', 'outline')"
+        >
+          <Icon :name="tokenAfterSave ? 'material-symbols:key-rounded' : 'material-symbols:key-off-rounded'" aria-hidden="true" />
+          {{ form.removeToken ? 'Will be removed when you save' : form.token.trim() ? (hasSavedToken ? 'New token, not saved yet' : 'Not saved yet') : hasSavedToken ? 'Token saved' : 'No token' }}
+        </Badge>
         <template v-if="hasSavedToken && !form.removeToken && !isReplacingToken">
-          <GButton
+          <Button
             variant="secondary"
             size="sm"
-            label="Replace token"
             @click="startReplace"
-          />
-          <GButton
+          >
+            Replace token
+          </Button>
+          <Button
             variant="ghost"
             size="sm"
-            label="Remove token"
             @click="form.removeToken = true"
-          />
+          >
+            Remove token
+          </Button>
         </template>
-        <GButton
+        <Button
           v-else-if="form.removeToken"
           variant="ghost"
           size="sm"
-          label="Keep the saved token"
           @click="form.removeToken = false; form.token = ''"
-        />
-        <GButton
+        >
+          Keep the saved token
+        </Button>
+        <Button
           v-else-if="isReplacingToken"
           variant="ghost"
           size="sm"
-          label="Keep the saved token"
           @click="cancelReplace"
-        />
+        >
+          Keep the saved token
+        </Button>
       </div>
-      <GFormField
+      <Field
         v-if="showTokenInput"
-        :label="hasSavedToken && !form.removeToken ? 'New token' : 'Token'"
-        :hint="hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.'"
-        :error="errors.token"
+        :data-invalid="!!errors.token || undefined"
       >
-        <GInput
+        <FieldLabel :for="`${uid}-field`">{{ hasSavedToken && !form.removeToken ? 'New token' : 'Token' }}</FieldLabel>
+        <Input
           id="gh-token-input"
           v-model="form.token"
           type="password"
           autocomplete="off"
           spellcheck="false"
           placeholder="github_pat_…"
+          :aria-describedby="describedBy((hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.') && `${uid}-field-hint`, errors.token && `${uid}-field-error`)"
+          :aria-invalid="!!errors.token || undefined"
         />
-      </GFormField>
+        <FieldDescription v-if="hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.'" :id="`${uid}-field-hint`">{{ hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.' }}</FieldDescription>
+        <FieldError v-if="errors.token" :id="`${uid}-field-error`">{{ errors.token }}</FieldError>
+      </Field>
       <p
         v-else-if="errors.token"
         class="gh-error"
@@ -291,30 +316,33 @@ const sections = [
       description="Where copies go and what they're called. Only used when copying is on."
     >
       <div class="fs-pair">
-        <GFormField
-          label="Organisation ID"
-          :required="form.copying"
-          hint="The organisation's number, not its name. It's the &quot;id&quot; at api.github.com/orgs/your-org-name."
-          :error="errors.organizationId"
-        >
-          <GInput
+        <Field :data-invalid="!!errors.organizationId || undefined">
+          <FieldLabel :for="`${uid}-organisation-id`">Organisation ID<span v-if="form.copying" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.organizationId"
             inputmode="numeric"
             spellcheck="false"
             placeholder="123456789"
+            :id="`${uid}-organisation-id`"
+            :aria-describedby="describedBy(`${uid}-organisation-id-hint`, errors.organizationId && `${uid}-organisation-id-error`)"
+            :required="form.copying"
+            :aria-invalid="!!errors.organizationId || undefined"
           />
-        </GFormField>
-        <GFormField
-          label="Name prefix"
-          hint="Optional. Goes in front of every copy's name."
-        >
-          <GInput
+          <FieldDescription :id="`${uid}-organisation-id-hint`">The organisation's number, not its name. It's the &quot;id&quot; at api.github.com/orgs/your-org-name.</FieldDescription>
+          <FieldError v-if="errors.organizationId" :id="`${uid}-organisation-id-error`">{{ errors.organizationId }}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel :for="`${uid}-name-prefix`">Name prefix</FieldLabel>
+          <Input
             v-model="form.prefix"
             spellcheck="false"
             autocapitalize="off"
             placeholder="hackathon-2026"
+            :id="`${uid}-name-prefix`"
+            :aria-describedby="describedBy(`${uid}-name-prefix-hint`)"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-name-prefix-hint`">Optional. Goes in front of every copy's name.</FieldDescription>
+        </Field>
       </div>
       <div class="gh-example">
         <p class="gh-example__label">
@@ -329,14 +357,17 @@ const sections = [
       title="Event details"
       description="The name, dates, venue, emails and publishing are edited from the workspace."
     >
-      <GButton
+      <Button
         v-if="isAdmin"
+        as-child
         variant="secondary"
-        icon="material-symbols:edit-rounded"
-        label="Edit event details"
-        :to="`/dash/manage/hackathon/${hackathonId}/edit`"
         class="gh-fit"
-      />
+      >
+        <NuxtLink :to="`/dash/manage/hackathon/${hackathonId}/edit`">
+          <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+          Edit event details
+        </NuxtLink>
+      </Button>
       <p
         v-else
         class="gh-note"

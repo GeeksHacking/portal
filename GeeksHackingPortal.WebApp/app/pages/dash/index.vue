@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListResponse,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
@@ -27,7 +28,6 @@ import { formatHackathonDate } from '~/utils/hackathon-date-time'
  * Workshops come from the organiser list, so only organisers (and admins) see them here; a
  * participant workshop list needs a new API endpoint.
  */
-const toast = useGToast()
 const queryClient = useQueryClient()
 const joinMutation = useGeeksHackingPortalApiEndpointsParticipantsHackathonJoinEndpoint()
 
@@ -111,11 +111,7 @@ async function joinHackathon(hackathon: { id: string, shortCode: string }) {
   }
   catch (error) {
     console.error('[DASH] Failed to join hackathon', error)
-    toast.add({
-      title: 'Couldn\'t join',
-      description: getApiErrorMessage(error, 'Try again in a moment.'),
-      tone: 'err',
-    })
+    toast.error('Couldn\'t join', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
   }
   finally {
     joiningId.value = null
@@ -139,7 +135,7 @@ const viewModes = [
   { label: 'Cards', value: 'card', icon: 'material-symbols:grid-view-rounded' },
 ]
 
-// GTabs speaks plain strings
+// Tabs speak plain strings
 const eventTypeModel = computed({
   get: () => activeEventType.value as string,
   set: value => (activeEventType.value = value as typeof activeEventType.value),
@@ -333,73 +329,84 @@ function eventDateRange(start?: string | null, end?: string | null) {
       <!-- the next step, with Details stacked under it -->
       <span class="ex-step">
         <template v-if="row.hackathonCard">
-          <GButton
+          <Button
             v-if="!row.hackathonCard.status?.isParticipant"
-            variant="primary"
             size="sm"
-            icon="material-symbols:person-add-rounded"
-            label="Join event"
+            :disabled="(!!joiningId && joiningId !== row.hackathonCard.hackathon.id) || joiningId === row.hackathonCard.hackathon.id"
             :aria-label="`Join ${row.name}`"
-            :loading="joiningId === row.hackathonCard.hackathon.id"
-            loading-label="Joining"
-            :disabled="!!joiningId && joiningId !== row.hackathonCard.hackathon.id"
             @click="joinHackathon({ id: row.hackathonCard.hackathon.id!, shortCode: row.hackathonCard.hackathon.shortCode! })"
-          />
-          <GButton
+          >
+            <Spinner v-if="joiningId === row.hackathonCard.hackathon.id" aria-label="Joining" />
+            <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+            Join event
+          </Button>
+          <Button
             v-else-if="!row.hackathonCard.registrationComplete"
-            :to="`/${row.shortCode}/registration`"
-            variant="primary"
+            as-child
             size="sm"
-            icon="material-symbols:edit-note-rounded"
-            label="Continue registration"
-          />
-          <GButton
+          >
+            <NuxtLink :to="`/${row.shortCode}/registration`">
+              <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+              Continue registration
+            </NuxtLink>
+          </Button>
+          <Button
             v-else-if="row.hackathonCard.status?.status !== 'Accepted'"
-            :to="`/dash/${row.hackathonCard.hackathon.id}/participant`"
+            as-child
             variant="secondary"
             size="sm"
-            icon="material-symbols:fact-check-rounded"
-            label="View status"
-          />
-          <GButton
+          >
+            <NuxtLink :to="`/dash/${row.hackathonCard.hackathon.id}/participant`">
+              <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+              View status
+            </NuxtLink>
+          </Button>
+          <Button
             v-else
-            :to="`/${row.shortCode}/team`"
-            variant="primary"
+            as-child
             size="sm"
-            trailing-icon="material-symbols:arrow-forward-rounded"
-            label="Open event portal"
-          />
+          >
+            <NuxtLink :to="`/${row.shortCode}/team`">
+              Open event portal
+              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
         </template>
-        <GButton
+        <Button
           v-else-if="row.shortCode"
-          :to="`/workshops/${row.shortCode}`"
-          variant="primary"
+          as-child
           size="sm"
-          icon="material-symbols:edit-note-rounded"
-          label="Register"
           :aria-label="`Register for ${row.name}`"
-        />
-        <GButton
+        >
+          <NuxtLink :to="`/workshops/${row.shortCode}`">
+            <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+            Register
+          </NuxtLink>
+        </Button>
+        <Button
           v-if="details && row.hasMoreDetails"
           variant="ghost"
           size="sm"
-          icon="material-symbols:article-outline-rounded"
-          label="Details"
           :aria-label="`Details for ${row.name}`"
           @click="detailsKey = row.key"
-        />
+        >
+          <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
+          Details
+        </Button>
       </span>
 
-      <GButton
+      <Button
         v-if="row.homepageUri"
-        :href="row.homepageUri"
-        target="_blank"
+        as-child
         variant="ghost"
         size="sm"
-        trailing-icon="material-symbols:open-in-new-rounded"
-        label="Website"
         :aria-label="`${row.name} website (opens in a new tab)`"
-      />
+      >
+        <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
+          Website
+          <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+        </NuxtLink>
+      </Button>
       </DefineActions>
 
       <div class="ex">
@@ -418,37 +425,62 @@ function eventDateRange(start?: string | null, end?: string | null) {
           aria-label="Search and filter events"
         >
           <div class="ex-tools__row">
-            <GInput
-              v-model="searchQuery"
-              type="search"
-              icon="material-symbols:search-rounded"
-              placeholder="Search events, venues or short codes"
-              aria-label="Search events"
-              class="ex-tools__search"
-            />
-            <GSelect
-              v-model="activeAudience"
-              :items="audienceFilters"
-              icon="material-symbols:person-rounded"
-              aria-label="Filter by whether you've joined"
-              class="ex-tools__select"
-            />
-            <GSelect
-              v-model="activeSort"
-              :items="sortOptions"
-              icon="material-symbols:swap-vert-rounded"
-              aria-label="Sort events"
-              class="ex-tools__select ex-tools__select--wide"
-            />
+            <InputGroup class="ex-tools__search">
+              <InputGroupInput
+                v-model="searchQuery"
+                type="search"
+                placeholder="Search events, venues or short codes"
+                aria-label="Search events"
+              />
+              <InputGroupAddon>
+                <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+            <Select v-model="activeAudience">
+              <SelectTrigger aria-label="Filter by whether you've joined" class="ex-tools__select">
+                <Icon name="material-symbols:person-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in audienceFilters"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Select v-model="activeSort">
+              <SelectTrigger aria-label="Sort events" class="ex-tools__select ex-tools__select--wide">
+                <Icon name="material-symbols:swap-vert-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in sortOptions"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div class="ex-tools__row ex-tools__row--split">
-            <GTabs
-              v-model="eventTypeModel"
-              :items="eventTypeFilters"
-              :content="false"
-              size="sm"
-              aria-label="Event type"
-            />
+            <Tabs v-model="eventTypeModel" :unmount-on-hide="false">
+              <TabsList size="sm" aria-label="Event type">
+                <TabsTrigger
+                  v-for="item in eventTypeFilters"
+                  :key="item.value"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                >
+                  <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                  {{ item.label }}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             <div class="ex-tools__meta">
               <p
                 class="ex-tools__count"
@@ -456,21 +488,28 @@ function eventDateRange(start?: string | null, end?: string | null) {
               >
                 {{ visibleEvents.length }} of {{ eventRows.length }} events
               </p>
-              <GButton
+              <Button
                 v-if="hasActiveFilters"
                 variant="ghost"
                 size="sm"
-                icon="material-symbols:close-rounded"
-                label="Clear filters"
                 @click="resetFilters"
-              />
-              <GTabs
-                v-model="viewModeModel"
-                :items="viewModes"
-                :content="false"
-                size="sm"
-                aria-label="View"
-              />
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                Clear filters
+              </Button>
+              <Tabs v-model="viewModeModel" :unmount-on-hide="false">
+                <TabsList size="sm" aria-label="View">
+                  <TabsTrigger
+                    v-for="item in viewModes"
+                    :key="item.value"
+                    :value="item.value"
+                    :disabled="item.disabled"
+                  >
+                    <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </div>
         </section>
@@ -483,7 +522,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
           aria-busy="true"
         >
           <span class="sr-only">Loading events…</span>
-          <GSkeleton
+          <Skeleton
             v-for="index in 4"
             :key="index"
             class="ex-skeleton"
@@ -491,32 +530,35 @@ function eventDateRange(start?: string | null, end?: string | null) {
         </div>
 
         <template v-else>
-          <GAlert
+          <Alert
             v-if="!user?.id && activeEventType !== 'hackathons'"
-            icon="material-symbols:login-rounded"
-            title="Sign in to see workshops"
-            description="Workshops show up here once you're signed in."
-          />
-
-          <GEmptyState
-            v-if="!visibleEvents.length"
-            icon="material-symbols:search-off-rounded"
-            :title="eventRows.length ? 'No events match' : 'Nothing on right now'"
-            :description="eventRows.length ? 'Try a different search, or clear your filters.' : 'New hackathons and workshops will show up here.'"
-            bordered
           >
-            <template
-              v-if="hasActiveFilters"
-              #actions
-            >
-              <GButton
+            <Icon name="material-symbols:login-rounded" aria-hidden="true" />
+            <AlertTitle>Sign in to see workshops</AlertTitle>
+            <AlertDescription>Workshops show up here once you're signed in.</AlertDescription>
+          </Alert>
+
+          <Empty
+            v-if="!visibleEvents.length"
+            class="border-dashed"
+          >
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>{{ eventRows.length ? 'No events match' : 'Nothing on right now' }}</EmptyTitle>
+              <EmptyDescription>{{ eventRows.length ? 'Try a different search, or clear your filters.' : 'New hackathons and workshops will show up here.' }}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent v-if="hasActiveFilters">
+              <Button
                 variant="secondary"
-                icon="material-symbols:close-rounded"
-                label="Clear filters"
                 @click="resetFilters"
-              />
-            </template>
-          </GEmptyState>
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                Clear filters
+              </Button>
+            </EmptyContent>
+          </Empty>
 
           <ul
             v-else
@@ -552,36 +594,41 @@ function eventDateRange(start?: string | null, end?: string | null) {
                     class="ex-event__desc"
                   />
                   <div class="ex-event__badges">
-                    <GBadge
+                    <Badge
                       v-if="row.hackathonCard"
-                      :tone="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).tone"
-                      :icon="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).icon"
-                      :label="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).label"
-                    />
-                    <GBadge
+                      :variant="badgeVariant(formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).tone)"
+                    >
+                      <Icon v-if="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).icon" :name="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).icon" aria-hidden="true" />
+                      {{ formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).label }}
+                    </Badge>
+                    <Badge
                       v-else
-                      tone="ok"
-                      icon="material-symbols:lock-open-right-rounded"
-                      label="Open"
-                    />
-                    <GBadge
+                      variant="success"
+                    >
+                      <Icon name="material-symbols:lock-open-right-rounded" aria-hidden="true" />
+                      Open
+                    </Badge>
+                    <Badge
                       v-if="row.needsAttention"
-                      tone="pending"
-                      variant="solid"
-                      icon="material-symbols:error-rounded"
-                      label="Registration incomplete"
-                    />
-                    <GBadge
+                      variant="pending"
+                    >
+                      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                      Registration incomplete
+                    </Badge>
+                    <Badge
                       variant="outline"
-                      :label="row.isOngoing ? 'Happening now' : 'Upcoming'"
-                    />
+                    >
+                      {{ row.isOngoing ? 'Happening now' : 'Upcoming' }}
+                    </Badge>
                   </div>
-                  <GAlert
+                  <Alert
                     v-if="row.hackathonCard?.status?.status === 'Rejected' && row.hackathonCard.status.reviewReason"
-                    tone="err"
-                    title="Reason"
-                    :description="row.hackathonCard.status.reviewReason"
-                  />
+                    variant="destructive"
+                  >
+                    <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                    <AlertTitle>Reason</AlertTitle>
+                    <AlertDescription>{{ row.hackathonCard.status.reviewReason }}</AlertDescription>
+                  </Alert>
                 </div>
 
                 <dl class="ex-event__meta">
@@ -622,63 +669,62 @@ function eventDateRange(start?: string | null, end?: string | null) {
           </ul>
         </template>
       </div>
-      <GModal
-        v-model:open="detailsOpen"
-        :title="detailsRow?.name || 'Event details'"
-        size="lg"
-      >
-        <div
-          v-if="detailsRow"
-          class="ex-details"
-        >
-          <p class="ex-event__kind">
-            <Icon
-              :name="detailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
-              aria-hidden="true"
+      <Dialog v-model:open="detailsOpen">
+        <DialogContent class="max-w-[760px]">
+          <DialogHeader>
+            <DialogTitle>{{ detailsRow?.name || 'Event details' }}</DialogTitle>
+          </DialogHeader>
+          <div
+            v-if="detailsRow"
+            class="ex-details"
+          >
+            <p class="ex-event__kind">
+              <Icon
+                :name="detailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
+                aria-hidden="true"
+              />
+              {{ detailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
+            </p>
+            <dl class="ex-event__meta">
+              <div>
+                <dt class="sr-only">
+                  When
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:calendar-today-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ eventDateRange(detailsRow.start, detailsRow.end) }}</span>
+                </dd>
+              </div>
+              <div v-if="detailsRow.location">
+                <dt class="sr-only">
+                  Where
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:location-on-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ detailsRow.location }}</span>
+                </dd>
+              </div>
+            </dl>
+            <GMarkdown
+              :value="detailsRow.descriptionMarkdown"
+              :heading-level="3"
+              class="ex-details__desc"
             />
-            {{ detailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
-          </p>
-          <dl class="ex-event__meta">
-            <div>
-              <dt class="sr-only">
-                When
-              </dt>
-              <dd>
-                <Icon
-                  name="material-symbols:calendar-today-rounded"
-                  aria-hidden="true"
-                />
-                <span>{{ eventDateRange(detailsRow.start, detailsRow.end) }}</span>
-              </dd>
-            </div>
-            <div v-if="detailsRow.location">
-              <dt class="sr-only">
-                Where
-              </dt>
-              <dd>
-                <Icon
-                  name="material-symbols:location-on-rounded"
-                  aria-hidden="true"
-                />
-                <span>{{ detailsRow.location }}</span>
-              </dd>
-            </div>
-          </dl>
-          <GMarkdown
-            :value="detailsRow.descriptionMarkdown"
-            :heading-level="3"
-            class="ex-details__desc"
-          />
-        </div>
-        <template
-          v-if="detailsRow"
-          #footer
-        >
-          <div class="ex-details__actions">
-            <ReuseActions :row="detailsRow" />
           </div>
-        </template>
-      </GModal>
+
+          <DialogFooter>
+            <div class="ex-details__actions">
+              <ReuseActions :row="detailsRow" />
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

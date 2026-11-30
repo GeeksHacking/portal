@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListResponseResponseChallenge } from '@geekshacking/portal-sdk'
 import type { ChallengeRule } from '~/utils/challenge-rule'
 import {
@@ -19,6 +20,9 @@ import {
   parseChallengeRule,
 } from '~/utils/challenge-rule'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Hackathon challenges: list with status, team counts and who can pick each one; add / edit in
  * a dialog; delete with a named confirm. "Who can pick it" is the rule the API checks when a
@@ -35,7 +39,6 @@ const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
 
 const queryClient = useQueryClient()
-const toast = useGToast()
 
 const {
   data: challengesData,
@@ -162,7 +165,7 @@ async function save() {
     }
     await refreshLists()
     isFormOpen.value = false
-    toast.add({ tone: 'ok', title: editingId.value ? `Saved ${common.title}` : `Added ${common.title}` })
+    toast.success(editingId.value ? `Saved ${common.title}` : `Added ${common.title}`)
   }
   catch (error) {
     const bag = getApiValidationErrors(error)
@@ -201,7 +204,7 @@ async function confirmDelete() {
     await deleteMutation.mutateAsync({ path: { hackathonId: hackathonId.value, challengeId: challenge.id } })
     await refreshLists()
     deleting.value = null
-    toast.add({ tone: 'ok', title: `Deleted ${challenge.title || 'the challenge'}` })
+    toast.success(`Deleted ${challenge.title || 'the challenge'}`)
   }
   catch (error) {
     deleteError.value = getApiErrorMessage(error, 'It wasn\'t deleted. Try again.')
@@ -214,12 +217,12 @@ async function confirmDelete() {
     <template #header>
       <GPanelHeader title="Challenges">
         <template #right>
-          <GButton
-            variant="primary"
-            icon="material-symbols:add-rounded"
-            label="Add challenge"
+          <Button
             @click="openCreate"
-          />
+          >
+            <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+            Add challenge
+          </Button>
         </template>
       </GPanelHeader>
     </template>
@@ -234,40 +237,47 @@ async function confirmDelete() {
           Participants only see published ones.
         </p>
 
-        <GAlert
+        <Alert
           v-if="loadError && !challenges.length"
-          tone="err"
-          title="Couldn't load challenges"
-          :description="getApiErrorMessage(loadError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load challenges</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div
           v-if="isLoading"
           class="ch-list"
           aria-busy="true"
         >
-          <GSkeleton
+          <Skeleton
             v-for="i in 3"
             :key="i"
             class="ch-skeleton"
           />
         </div>
 
-        <GEmptyState
+        <Empty
           v-else-if="!challenges.length && !loadError"
-          icon="material-symbols:trophy-rounded"
-          title="No challenges yet"
-          description="Teams pick a challenge to work on. Add one, then publish it so participants can see it."
+          class="border-dashed"
         >
-          <template #actions>
-            <GButton
-              variant="primary"
-              icon="material-symbols:add-rounded"
-              label="Add challenge"
-              @click="openCreate"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:trophy-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No challenges yet</EmptyTitle>
+            <EmptyDescription>Teams pick a challenge to work on. Add one, then publish it so participants can see it.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                @click="openCreate"
+              >
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                Add challenge
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <ul
           v-else
@@ -289,12 +299,13 @@ async function confirmDelete() {
                 {{ challenge.title || 'Untitled challenge' }}
               </h2>
               <div class="ch-card__meta">
-                <GBadge
-                  :tone="challenge.isPublished ? 'ok' : 'neutral'"
+                <Badge
+                  :variant="badgeVariant(challenge.isPublished ? 'ok' : 'neutral')"
                   size="sm"
-                  :icon="challenge.isPublished ? 'material-symbols:public' : 'material-symbols:draft-rounded'"
-                  :label="challenge.isPublished ? 'Published' : 'Draft'"
-                />
+                >
+                  <Icon :name="challenge.isPublished ? 'material-symbols:public' : 'material-symbols:draft-rounded'" aria-hidden="true" />
+                  {{ challenge.isPublished ? 'Published' : 'Draft' }}
+                </Badge>
                 <span>{{ teamCountLabel(challenge) }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ describeChallengeRule(challenge.criteria) }}</span>
@@ -307,223 +318,238 @@ async function confirmDelete() {
               </p>
             </div>
             <div class="ch-card__actions">
-              <GButton
+              <Button
                 variant="secondary"
                 size="sm"
-                icon="material-symbols:edit-rounded"
-                label="Edit"
                 :aria-label="`Edit ${challenge.title || 'challenge'}`"
                 @click="openEdit(challenge)"
-              />
-              <GButton
+              >
+                <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+                Edit
+              </Button>
+              <Button
                 variant="ghost"
-                size="sm"
-                icon="material-symbols:delete-rounded"
+                size="icon-sm"
                 :aria-label="`Delete ${challenge.title || 'challenge'}`"
                 title="Delete"
                 @click="askDelete(challenge)"
-              />
+              >
+                <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+              </Button>
             </div>
           </li>
         </ul>
       </div>
 
       <!-- add / edit -->
-      <GModal
-        v-model:open="isFormOpen"
-        :title="editingId ? 'Edit challenge' : 'Add a challenge'"
-        size="lg"
-      >
-        <form
-          id="ch-form"
-          class="ch-form"
-          novalidate
-          @submit.prevent="save"
-        >
-          <GFormField
-            label="Title"
-            required
-            :error="errors.title"
+      <Dialog v-model:open="isFormOpen">
+        <DialogContent class="max-w-[760px]">
+          <DialogHeader>
+            <DialogTitle>{{ editingId ? 'Edit challenge' : 'Add a challenge' }}</DialogTitle>
+          </DialogHeader>
+          <form
+            id="ch-form"
+            class="ch-form"
+            novalidate
+            @submit.prevent="save"
           >
-            <GInput
-              v-model="form.title"
-              placeholder="e.g. Greener commutes"
-              autofocus
-            />
-          </GFormField>
-          <GFormField
-            label="Sponsor"
-            hint="Shown above the title. Leave empty if there isn't one."
-            :error="errors.sponsor"
-          >
-            <GInput
-              v-model="form.sponsor"
-              placeholder="e.g. GovTech"
-            />
-          </GFormField>
-          <GFormField
-            label="Challenge statement"
-            hint="What teams should solve. Participants see it on the Challenges page."
-            :error="errors.description"
-          >
-            <GTextarea
-              v-model="form.description"
-              :rows="4"
-              autoresize
-              :max-rows="12"
-            />
-          </GFormField>
-
-          <fieldset
-            class="ch-rule"
-            :aria-describedby="errors.count || errors.rule ? 'ch-rule-error' : 'ch-rule-hint'"
-          >
-            <legend class="ch-rule__legend">
-              Who can pick it
-            </legend>
-            <p
-              id="ch-rule-hint"
-              class="ch-muted ch-rule__hint"
-            >
-              Checked when a team submits: teams that don't qualify can't submit to this challenge.
-            </p>
-            <div
-              v-for="option in ruleOptions"
-              :key="option.kind"
-              class="ch-rule__option"
-              :class="{ 'is-on': rule.kind === option.kind }"
-            >
-              <label class="ch-rule__label">
-                <input
-                  v-model="rule.kind"
-                  type="radio"
-                  name="ch-rule"
-                  :value="option.kind"
-                >
-                <span>{{ option.label }}</span>
-              </label>
-              <template v-if="'unit' in option">
-                <GInput
-                  v-model.number="rule.count"
-                  type="number"
-                  size="sm"
-                  min="1"
-                  inputmode="numeric"
-                  class="ch-rule__count"
-                  :disabled="rule.kind !== option.kind"
-                  :invalid="rule.kind === option.kind && !!errors.count"
-                  :aria-label="`Number of ${option.unit.split(' ')[0]}`"
-                />
-                <span>{{ option.unit }}</span>
-              </template>
-            </div>
-
-            <div
-              v-if="rule.kind === 'custom'"
-              class="ch-rule__custom"
-            >
-              <GTextarea
-                v-model="rule.expression"
-                :rows="2"
-                autoresize
-                :max-rows="8"
-                class="ch-rule__code"
-                aria-label="Custom rule (JavaScript)"
-                :invalid="!!errors.rule"
-                placeholder="e.g. teamSize >= 3 && currentTeamsInChallenge < 10"
-                spellcheck="false"
-                autocapitalize="off"
-                autocomplete="off"
+            <Field :data-invalid="!!errors.title || undefined">
+              <FieldLabel :for="`${uid}-title`">Title<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <Input
+                v-model="form.title"
+                placeholder="e.g. Greener commutes"
+                autofocus
+                :id="`${uid}-title`"
+                :aria-describedby="describedBy(errors.title && `${uid}-title-error`)"
+                required
+                :aria-invalid="!!errors.title || undefined"
               />
-              <p class="ch-muted ch-rule__vars">
-                A JavaScript expression that must be <code>true</code> for a team to submit. You can use:
-              </p>
-              <ul class="ch-rule__varlist">
-                <li
-                  v-for="variable in CHALLENGE_RULE_VARIABLES"
-                  :key="variable.name"
-                >
-                  <code>{{ variable.name }}</code> {{ variable.meaning }}
-                </li>
-              </ul>
-            </div>
-            <p
-              v-if="errors.count || errors.rule"
-              id="ch-rule-error"
-              class="ch-error"
+              <FieldError v-if="errors.title" :id="`${uid}-title-error`">{{ errors.title }}</FieldError>
+            </Field>
+            <Field :data-invalid="!!errors.sponsor || undefined">
+              <FieldLabel :for="`${uid}-sponsor`">Sponsor</FieldLabel>
+              <Input
+                v-model="form.sponsor"
+                placeholder="e.g. GovTech"
+                :id="`${uid}-sponsor`"
+                :aria-describedby="describedBy(`${uid}-sponsor-hint`, errors.sponsor && `${uid}-sponsor-error`)"
+                :aria-invalid="!!errors.sponsor || undefined"
+              />
+              <FieldDescription :id="`${uid}-sponsor-hint`">Shown above the title. Leave empty if there isn't one.</FieldDescription>
+              <FieldError v-if="errors.sponsor" :id="`${uid}-sponsor-error`">{{ errors.sponsor }}</FieldError>
+            </Field>
+            <Field :data-invalid="!!errors.description || undefined">
+              <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+              <Textarea
+                class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
+                v-model="form.description"
+                :id="`${uid}-challenge-statement`"
+                :aria-describedby="describedBy(`${uid}-challenge-statement-hint`, errors.description && `${uid}-challenge-statement-error`)"
+                :aria-invalid="!!errors.description || undefined"
+              />
+              <FieldDescription :id="`${uid}-challenge-statement-hint`">What teams should solve. Participants see it on the Challenges page.</FieldDescription>
+              <FieldError v-if="errors.description" :id="`${uid}-challenge-statement-error`">{{ errors.description }}</FieldError>
+            </Field>
+
+            <fieldset
+              class="ch-rule"
+              :aria-describedby="errors.count || errors.rule ? 'ch-rule-error' : 'ch-rule-hint'"
             >
-              {{ errors.count || errors.rule }}
-            </p>
-          </fieldset>
+              <legend class="ch-rule__legend">
+                Who can pick it
+              </legend>
+              <p
+                id="ch-rule-hint"
+                class="ch-muted ch-rule__hint"
+              >
+                Checked when a team submits: teams that don't qualify can't submit to this challenge.
+              </p>
+              <div
+                v-for="option in ruleOptions"
+                :key="option.kind"
+                class="ch-rule__option"
+                :class="{ 'is-on': rule.kind === option.kind }"
+              >
+                <label class="ch-rule__label">
+                  <input
+                    v-model="rule.kind"
+                    type="radio"
+                    name="ch-rule"
+                    :value="option.kind"
+                  >
+                  <span>{{ option.label }}</span>
+                </label>
+                <template v-if="'unit' in option">
+                  <Input
+                    v-model.number="rule.count"
+                    type="number"
+                    min="1"
+                    inputmode="numeric"
+                    class="ch-rule__count min-h-[34px] px-2.5 text-[13px]"
+                    :disabled="rule.kind !== option.kind"
+                    :aria-label="`Number of ${option.unit.split(' ')[0]}`"
+                    :aria-invalid="rule.kind === option.kind && !!errors.count || undefined"
+                  />
+                  <span>{{ option.unit }}</span>
+                </template>
+              </div>
 
-          <GCheckbox
-            v-model="form.isPublished"
-            label="Published"
-            description="Participants can see it and teams can pick it."
-          />
+              <div
+                v-if="rule.kind === 'custom'"
+                class="ch-rule__custom"
+              >
+                <Textarea
+                  v-model="rule.expression"
+                  class="ch-rule__code min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
+                  aria-label="Custom rule (JavaScript)"
+                  placeholder="e.g. teamSize >= 3 && currentTeamsInChallenge < 10"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  :aria-invalid="!!errors.rule || undefined"
+                />
+                <p class="ch-muted ch-rule__vars">
+                  A JavaScript expression that must be <code>true</code> for a team to submit. You can use:
+                </p>
+                <ul class="ch-rule__varlist">
+                  <li
+                    v-for="variable in CHALLENGE_RULE_VARIABLES"
+                    :key="variable.name"
+                  >
+                    <code>{{ variable.name }}</code> {{ variable.meaning }}
+                  </li>
+                </ul>
+              </div>
+              <p
+                v-if="errors.count || errors.rule"
+                id="ch-rule-error"
+                class="ch-error"
+              >
+                {{ errors.count || errors.rule }}
+              </p>
+            </fieldset>
 
-          <GAlert
-            v-if="errors.form"
-            tone="err"
-            title="Not saved"
-            :description="errors.form"
-          />
-        </form>
+            <Label class="items-start gap-2.5 text-[15px] font-normal">
+              <Checkbox v-model="form.isPublished" />
+              <span class="grid gap-0.5">
+                <span>Published</span>
+                <span class="text-[13px] text-gh-muted">Participants can see it and teams can pick it.</span>
+              </span>
+            </Label>
 
-        <template #footer>
-          <GButton
-            variant="ghost"
-            label="Cancel"
-            :disabled="isSaving"
-            @click="isFormOpen = false"
-          />
-          <GButton
-            variant="primary"
-            type="submit"
-            form="ch-form"
-            :label="editingId ? 'Save changes' : 'Add challenge'"
-            :loading="isSaving"
-            loading-label="Saving"
-          />
-        </template>
-      </GModal>
+            <Alert
+              v-if="errors.form"
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>Not saved</AlertTitle>
+              <AlertDescription>{{ errors.form }}</AlertDescription>
+            </Alert>
+          </form>
+
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              :disabled="isSaving"
+              @click="isFormOpen = false"
+            >
+              Cancel
+            </Button>
+            <Button
+              :disabled="isSaving"
+              type="submit"
+              form="ch-form"
+            >
+              <Spinner v-if="isSaving" aria-label="Saving" />
+              {{ editingId ? 'Save changes' : 'Add challenge' }}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <!-- delete -->
-      <GModal
-        v-model:open="isDeleteOpen"
-        :title="`Delete ${deleting?.title || 'this challenge'}?`"
-        description="This can't be undone. Challenges that already have submissions can't be deleted."
-        size="sm"
-      >
-        <p
-          v-if="deleting && (teamCountById.get(deleting.id ?? '') ?? 0) > 0"
-          class="ch-delete-note"
-        >
-          {{ teamCountLabel(deleting) }} picked it.
-        </p>
-        <GAlert
-          v-if="deleteError"
-          tone="err"
-          title="Not deleted"
-          :description="deleteError"
-        />
-        <template #footer>
-          <GButton
-            variant="ghost"
-            label="Keep it"
-            :disabled="deleteMutation.isPending.value"
-            @click="isDeleteOpen = false"
-          />
-          <GButton
-            variant="danger"
-            icon="material-symbols:delete-rounded"
-            label="Delete challenge"
-            :loading="deleteMutation.isPending.value"
-            loading-label="Deleting"
-            @click="confirmDelete"
-          />
-        </template>
-      </GModal>
+      <Dialog v-model:open="isDeleteOpen">
+        <DialogContent class="max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>{{ `Delete ${deleting?.title || 'this challenge'}?` }}</DialogTitle>
+            <DialogDescription>This can't be undone. Challenges that already have submissions can't be deleted.</DialogDescription>
+          </DialogHeader>
+          <p
+            v-if="deleting && (teamCountById.get(deleting.id ?? '') ?? 0) > 0"
+            class="ch-delete-note"
+          >
+            {{ teamCountLabel(deleting) }} picked it.
+          </p>
+          <Alert
+            v-if="deleteError"
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Not deleted</AlertTitle>
+            <AlertDescription>{{ deleteError }}</AlertDescription>
+          </Alert>
+
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              :disabled="deleteMutation.isPending.value"
+              @click="isDeleteOpen = false"
+            >
+              Keep it
+            </Button>
+            <Button
+              variant="destructive"
+              :disabled="deleteMutation.isPending.value"
+              @click="confirmDelete"
+            >
+              <Spinner v-if="deleteMutation.isPending.value" aria-label="Deleting" />
+              <Icon v-else name="material-symbols:delete-rounded" aria-hidden="true" />
+              Delete challenge
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

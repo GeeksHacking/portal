@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsListParticipantItem,
 } from '@geekshacking/portal-sdk'
-import type { GTabItem } from '~/components/g/Tabs.vue'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsGetEndpointQueryKey,
   geeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsListEndpointQueryKey,
@@ -22,7 +23,6 @@ type ParticipantItem = GeeksHackingPortalApiEndpointsOrganizersStandaloneWorksho
 type FilterStatus = 'all' | 'active' | 'withdrawn'
 
 const route = useRoute()
-const toast = useGToast()
 const queryClient = useQueryClient()
 
 const standaloneWorkshopId = computed(() => (route.params.standaloneWorkshopId as string | undefined) ?? '')
@@ -53,7 +53,7 @@ const counts = computed(() => ({
   answered: participants.value.filter(p => (p.registrationSubmissions?.length ?? 0) > 0).length,
 }))
 
-const filterTabs = computed<GTabItem[]>(() => [
+const filterTabs = computed<TabItem[]>(() => [
   { value: 'all', label: `All · ${counts.value.all}` },
   { value: 'active', label: `Registered · ${counts.value.active}` },
   { value: 'withdrawn', label: `Withdrawn · ${counts.value.withdrawn}` },
@@ -134,7 +134,7 @@ async function withdraw() {
       }),
     ])
     confirmingWithdraw.value = false
-    toast.add({ tone: 'ok', title: `Withdrew ${displayName(participant)}` })
+    toast.success(`Withdrew ${displayName(participant)}`)
   }
   catch (error) {
     withdrawError.value = getApiErrorMessage(error, 'They weren\'t withdrawn. Try again.')
@@ -166,38 +166,53 @@ async function withdraw() {
               {{ counts.active }} registered · {{ counts.withdrawn }} withdrawn · {{ counts.answered }} answered the questions
             </p>
           </div>
-          <GBadge
+          <Badge
             v-if="event"
-            :tone="event.isPublished ? 'ok' : 'neutral'"
-            :icon="event.isPublished ? 'material-symbols:public' : 'material-symbols:draft-rounded'"
-            :label="event.isPublished ? 'Published' : 'Draft'"
-          />
+            :variant="badgeVariant(event.isPublished ? 'ok' : 'neutral')"
+          >
+            <Icon :name="event.isPublished ? 'material-symbols:public' : 'material-symbols:draft-rounded'" aria-hidden="true" />
+            {{ event.isPublished ? 'Published' : 'Draft' }}
+          </Badge>
         </div>
 
-        <GAlert
+        <Alert
           v-if="participantsError && !participants.length"
-          tone="err"
-          title="Couldn't load participants"
-          :description="getApiErrorMessage(participantsError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load participants</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(participantsError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div class="wp-toolbar">
-          <GTabs
-            v-model="filterModel"
-            :items="filterTabs"
-            :content="false"
-            size="sm"
-            aria-label="Show participants"
-            class="wp-toolbar__filters"
-          />
-          <GInput
-            v-model="searchQuery"
-            type="search"
-            icon="material-symbols:search-rounded"
-            placeholder="Search names, emails, answers"
-            aria-label="Search participants"
-            class="wp-toolbar__search"
-          />
+          <Tabs v-model="filterModel" :unmount-on-hide="false">
+            <TabsList
+              size="sm"
+              aria-label="Show participants"
+              class="wp-toolbar__filters"
+            >
+              <TabsTrigger
+                v-for="item in filterTabs"
+                :key="item.value"
+                :value="item.value"
+                :disabled="item.disabled"
+              >
+                <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                {{ item.label }}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <InputGroup class="wp-toolbar__search">
+            <InputGroupInput
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search names, emails, answers"
+              aria-label="Search participants"
+            />
+            <InputGroupAddon>
+              <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
 
         <OrganizersListDetail
@@ -210,32 +225,44 @@ async function withdraw() {
               class="wp-box wp-box--loading"
               aria-busy="true"
             >
-              <GSkeleton
+              <Skeleton
                 v-for="i in 5"
                 :key="i"
                 class="wp-skeleton"
               />
             </div>
-            <GEmptyState
+            <Empty
               v-else-if="!participants.length"
-              icon="material-symbols:group-off-rounded"
-              title="No one has registered yet"
-              :description="event?.isPublished ? 'People who register show up here.' : 'Publish the workshop so people can register.'"
-            />
-            <GEmptyState
-              v-else-if="!visibleParticipants.length"
-              icon="material-symbols:search-off-rounded"
-              title="No one matches"
-              description="Try another search or filter."
+              class="border-dashed"
             >
-              <template #actions>
-                <GButton
-                  variant="secondary"
-                  label="Show everyone"
-                  @click="searchQuery = ''; activeFilter = 'all'"
-                />
-              </template>
-            </GEmptyState>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:group-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No one has registered yet</EmptyTitle>
+                <EmptyDescription>{{ event?.isPublished ? 'People who register show up here.' : 'Publish the workshop so people can register.' }}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+            <Empty
+              v-else-if="!visibleParticipants.length"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No one matches</EmptyTitle>
+                <EmptyDescription>Try another search or filter.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                  <Button
+                    variant="secondary"
+                    @click="searchQuery = ''; activeFilter = 'all'"
+                  >
+                    Show everyone
+                  </Button>
+              </EmptyContent>
+            </Empty>
             <ul
               v-else
               class="wp-box wp-list"
@@ -258,12 +285,13 @@ async function withdraw() {
                       <template v-if="p.name && p.email">{{ p.email }} · </template>registered {{ waitedFor(new Date(p.registeredAt ?? 0).getTime()) || '—' }}
                     </span>
                   </span>
-                  <GBadge
+                  <Badge
                     v-if="p.withdrawnAt"
                     size="sm"
-                    icon="material-symbols:person-off-rounded"
-                    label="Withdrawn"
-                  />
+                  >
+                    <Icon name="material-symbols:person-off-rounded" aria-hidden="true" />
+                    Withdrawn
+                  </Badge>
                 </button>
               </li>
             </ul>
@@ -277,17 +305,19 @@ async function withdraw() {
               @close="close"
             >
               <template #meta>
-                <GBadge
+                <Badge
                   v-if="selected.withdrawnAt"
-                  icon="material-symbols:person-off-rounded"
-                  label="Withdrawn"
-                />
-                <GBadge
+                >
+                  <Icon name="material-symbols:person-off-rounded" aria-hidden="true" />
+                  Withdrawn
+                </Badge>
+                <Badge
                   v-else
-                  tone="ok"
-                  icon="material-symbols:how-to-reg-rounded"
-                  :label="selected.status || 'Registered'"
-                />
+                  variant="success"
+                >
+                  <Icon name="material-symbols:how-to-reg-rounded" aria-hidden="true" />
+                  {{ selected.status || 'Registered' }}
+                </Badge>
               </template>
 
               <dl class="wp-facts">
@@ -340,7 +370,7 @@ async function withdraw() {
                 >
                   Check-ins
                 </h3>
-                <GSkeleton
+                <Skeleton
                   v-if="isLoadingDetail"
                   class="wp-skeleton"
                 />
@@ -374,12 +404,13 @@ async function withdraw() {
                   v-if="!confirmingWithdraw"
                   class="wp-footer"
                 >
-                  <GButton
-                    variant="danger"
-                    icon="material-symbols:person-remove-rounded"
-                    label="Withdraw from workshop"
+                  <Button
+                    variant="destructive"
                     @click="confirmingWithdraw = true"
-                  />
+                  >
+                    <Icon name="material-symbols:person-remove-rounded" aria-hidden="true" />
+                    Withdraw from workshop
+                  </Button>
                 </div>
                 <div
                   v-else
@@ -393,26 +424,30 @@ async function withdraw() {
                   >
                     Withdraw <strong>{{ selectedName }}</strong> from this workshop?
                   </p>
-                  <GAlert
+                  <Alert
                     v-if="withdrawError"
-                    tone="err"
-                    title="Not withdrawn"
-                    :description="withdrawError"
-                  />
+                    variant="destructive"
+                  >
+                    <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                    <AlertTitle>Not withdrawn</AlertTitle>
+                    <AlertDescription>{{ withdrawError }}</AlertDescription>
+                  </Alert>
                   <div class="wp-footer">
-                    <GButton
+                    <Button
                       variant="ghost"
-                      label="Keep them"
                       :disabled="withdrawMutation.isPending.value"
                       @click="confirmingWithdraw = false; withdrawError = ''"
-                    />
-                    <GButton
-                      variant="danger"
-                      :label="`Withdraw ${selectedName}`"
-                      :loading="withdrawMutation.isPending.value"
-                      loading-label="Withdrawing"
+                    >
+                      Keep them
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      :disabled="withdrawMutation.isPending.value"
                       @click="withdraw"
-                    />
+                    >
+                      <Spinner v-if="withdrawMutation.isPending.value" aria-label="Withdrawing" />
+                      {{ `Withdraw ${selectedName}` }}
+                    </Button>
                   </div>
                 </div>
               </template>
@@ -420,12 +455,15 @@ async function withdraw() {
           </template>
 
           <template #placeholder>
-            <GEmptyState
-              icon="material-symbols:person-rounded"
-              title="Pick a participant"
-              description="Their answers and check-ins show here."
-              :bordered="false"
-            />
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:person-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Pick a participant</EmptyTitle>
+                <EmptyDescription>Their answers and check-ins show here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </template>
         </OrganizersListDetail>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListEndpoint1,
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListEndpoint2,
@@ -12,6 +13,9 @@ import {
 import type { ReviewState } from '~/utils/participant-review'
 import { useClipboard } from '@vueuse/core'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Downloads for one event: everyone's registration answers, a contact list and (hackathons)
  * teams. Shared by hackathons and workshops. Spreadsheets are one row per person by default;
@@ -22,7 +26,6 @@ const props = defineProps<{
   eventId: string
 }>()
 
-const toast = useGToast()
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 const isHackathon = props.kind === 'hackathon'
 const enabled = { query: { enabled: computed(() => !!props.eventId) } }
@@ -279,10 +282,10 @@ const emailsToCopy = computed(() => [...new Set(included.value.map(p => p.email.
 async function copyEmails() {
   try {
     await copy(emailsToCopy.value.join(', '))
-    toast.add({ tone: 'ok', title: `Copied ${emailsToCopy.value.length} email ${emailsToCopy.value.length === 1 ? 'address' : 'addresses'}`, description: 'Paste them into Bcc so people don\'t see each other\'s addresses.' })
+    toast.success(`Copied ${emailsToCopy.value.length} email ${emailsToCopy.value.length === 1 ? 'address' : 'addresses'}`, { description: 'Paste them into Bcc so people don\'t see each other\'s addresses.' })
   }
   catch {
-    toast.add({ tone: 'err', title: 'Couldn\'t copy', description: 'Download the contact list instead.' })
+    toast.error('Couldn\'t copy', { description: 'Download the contact list instead.', duration: 8000 })
   }
 }
 
@@ -341,34 +344,57 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           Download what people entered when they signed up for this {{ eventNoun }}. The files hold personal details: keep them private and delete them when you're done.
         </p>
 
-        <GAlert
+        <Alert
           v-if="peopleError && !people.length"
-          tone="err"
-          title="Couldn't load registrations"
-          :description="getApiErrorMessage(peopleError, 'Refresh the page to try again.')"
-        />
-        <GAlert
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load registrations</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(peopleError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
+        <Alert
           v-if="exportError"
-          tone="err"
-          title="Download failed"
-          :description="exportError"
-          dismissible
-          @close="exportError = ''"
-        />
+          variant="destructive"
+          class="pr-12"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Download failed</AlertTitle>
+          <AlertDescription>{{ exportError }}</AlertDescription>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="absolute top-2 right-2"
+            aria-label="Dismiss"
+            @click="exportError = ''"
+          >
+            <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+          </Button>
+        </Alert>
 
         <div class="dx-who">
-          <GFormField
-            label="Who to include"
-            hint="Applies to registrations and the contact list."
-          >
+          <Field>
+            <FieldLabel :for="`${uid}-who-to-include`">Who to include</FieldLabel>
             <!-- keyed so the shown label picks up the counts once they load -->
-            <GSelect
+            <Select
               :key="people.length"
               v-model="who"
-              :items="whoItems"
               :disabled="isLoadingPeople || !people.length"
-            />
-          </GFormField>
+            >
+              <SelectTrigger :id="`${uid}-who-to-include`" :aria-describedby="describedBy(`${uid}-who-to-include-hint`)">
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in whoItems"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <FieldDescription :id="`${uid}-who-to-include-hint`">Applies to registrations and the contact list.</FieldDescription>
+          </Field>
         </div>
 
         <ul class="dx-list">
@@ -383,13 +409,13 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               <div class="dx-item__text">
                 <h2 class="dx-item__title">
                   Registrations
-                  <GBadge
+                  <Badge
                     v-if="newSince('participants', people.length)"
-                    tone="pending"
-                    variant="solid"
+                    variant="pending"
                     size="sm"
-                    :label="`${newSince('participants', people.length)} new since your last download`"
-                  />
+                  >
+                    {{ `${newSince('participants', people.length)} new since your last download` }}
+                  </Badge>
                 </h2>
                 <p class="dx-muted">
                   <template v-if="isLoadingPeople">
@@ -425,24 +451,24 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               </label>
             </fieldset>
             <div class="dx-item__actions">
-              <GButton
-                variant="primary"
-                icon="material-symbols:table-view-rounded"
-                label="Excel"
+              <Button
+                :disabled="isLoadingPeople || !included.length || !!busy || busy === 'registrations'"
                 :aria-label="`Download registrations as Excel`"
-                :disabled="isLoadingPeople || !included.length || !!busy"
-                :loading="busy === 'registrations'"
-                loading-label="Making file"
                 @click="downloadRegistrations('xlsx')"
-              />
-              <GButton
+              >
+                <Spinner v-if="busy === 'registrations'" aria-label="Making file" />
+                <Icon v-else name="material-symbols:table-view-rounded" aria-hidden="true" />
+                Excel
+              </Button>
+              <Button
                 variant="secondary"
-                icon="material-symbols:data-object-rounded"
-                label="JSON"
-                :aria-label="`Download registrations as JSON`"
                 :disabled="isLoadingPeople || !included.length"
+                :aria-label="`Download registrations as JSON`"
                 @click="downloadRegistrations('json')"
-              />
+              >
+                <Icon name="material-symbols:data-object-rounded" aria-hidden="true" />
+                JSON
+              </Button>
             </div>
           </li>
 
@@ -464,24 +490,24 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               </div>
             </div>
             <div class="dx-item__actions">
-              <GButton
-                variant="primary"
-                icon="material-symbols:table-view-rounded"
-                label="Excel"
+              <Button
+                :disabled="isLoadingPeople || !included.length || !!busy || busy === 'contacts'"
                 aria-label="Download contact list as Excel"
-                :disabled="isLoadingPeople || !included.length || !!busy"
-                :loading="busy === 'contacts'"
-                loading-label="Making file"
                 @click="downloadContacts"
-              />
-              <GButton
+              >
+                <Spinner v-if="busy === 'contacts'" aria-label="Making file" />
+                <Icon v-else name="material-symbols:table-view-rounded" aria-hidden="true" />
+                Excel
+              </Button>
+              <Button
                 v-if="canCopy"
                 variant="secondary"
-                icon="material-symbols:content-copy-rounded"
-                :label="`Copy ${emailsToCopy.length} ${emailsToCopy.length === 1 ? 'email' : 'emails'}`"
                 :disabled="isLoadingPeople || !emailsToCopy.length"
                 @click="copyEmails"
-              />
+              >
+                <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+                {{ `Copy ${emailsToCopy.length} ${emailsToCopy.length === 1 ? 'email' : 'emails'}` }}
+              </Button>
             </div>
           </li>
 
@@ -499,13 +525,13 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               <div class="dx-item__text">
                 <h2 class="dx-item__title">
                   Teams
-                  <GBadge
+                  <Badge
                     v-if="newSince('teams', teams.length)"
-                    tone="pending"
-                    variant="solid"
+                    variant="pending"
                     size="sm"
-                    :label="`${newSince('teams', teams.length)} new since your last download`"
-                  />
+                  >
+                    {{ `${newSince('teams', teams.length)} new since your last download` }}
+                  </Badge>
                 </h2>
                 <p class="dx-muted">
                   <template v-if="teamsQuery?.isLoading.value">
@@ -518,24 +544,24 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               </div>
             </div>
             <div class="dx-item__actions">
-              <GButton
-                variant="primary"
-                icon="material-symbols:table-view-rounded"
-                label="Excel"
+              <Button
+                :disabled="(teamsQuery?.isLoading.value || !teams.length || !!busy) || busy === 'teams'"
                 aria-label="Download teams as Excel"
-                :disabled="teamsQuery?.isLoading.value || !teams.length || !!busy"
-                :loading="busy === 'teams'"
-                loading-label="Making file"
                 @click="downloadTeams('xlsx')"
-              />
-              <GButton
+              >
+                <Spinner v-if="busy === 'teams'" aria-label="Making file" />
+                <Icon v-else name="material-symbols:table-view-rounded" aria-hidden="true" />
+                Excel
+              </Button>
+              <Button
                 variant="secondary"
-                icon="material-symbols:data-object-rounded"
-                label="JSON"
-                aria-label="Download teams as JSON"
                 :disabled="teamsQuery?.isLoading.value || !teams.length"
+                aria-label="Download teams as JSON"
                 @click="downloadTeams('json')"
-              />
+              >
+                <Icon name="material-symbols:data-object-rounded" aria-hidden="true" />
+                JSON
+              </Button>
             </div>
           </li>
         </ul>

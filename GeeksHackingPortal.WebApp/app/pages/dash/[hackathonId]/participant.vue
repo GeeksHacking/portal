@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryKey,
@@ -15,6 +16,9 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * "View status" for a hackathon (linked from Explore and the workspace): where your registration
  * stands, the organisers' note, the event's dates and place, the next step, and a way to withdraw.
@@ -23,7 +27,6 @@ import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackatho
  * here that way today; the participants review queue is the main place for it).
  */
 const route = useRoute()
-const toast = useGToast()
 const queryClient = useQueryClient()
 
 const hackathonIdOrShortCode = computed(() => (route.params.hackathonId as string | undefined) ?? '')
@@ -159,7 +162,7 @@ async function joinHackathon() {
   }
   catch (error) {
     console.error('[DASH] Failed to join hackathon', error)
-    toast.add({ title: 'Couldn\'t join', description: getApiErrorMessage(error, 'Try again in a moment.'), tone: 'err' })
+    toast.error('Couldn\'t join', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
   }
 }
 
@@ -181,7 +184,7 @@ async function withdrawFromHackathon() {
     await withdrawMutation.mutateAsync({ path: { hackathonId: hackathonId.value } })
     await refreshStatus()
     isWithdrawModalOpen.value = false
-    toast.add({ title: 'You\'ve withdrawn', description: hackathon.value?.name ? `You're no longer taking part in ${hackathon.value.name}.` : undefined, tone: 'ok' })
+    toast.success('You\'ve withdrawn', { description: hackathon.value?.name ? `You're no longer taking part in ${hackathon.value.name}.` : undefined })
   }
   catch (error) {
     console.error('[DASH] Failed to withdraw from hackathon', error)
@@ -215,13 +218,13 @@ async function handleReview() {
     })
     await queryClient.invalidateQueries({ queryKey: ['hackathons', hackathonId.value, 'participants'] })
     isReviewModalOpen.value = false
-    toast.add({ title: reviewForm.value.decision === 'accept' ? 'Participant approved' : 'Participant rejected', tone: 'ok' })
+    toast.success(reviewForm.value.decision === 'accept' ? 'Participant approved' : 'Participant rejected')
   }
   catch (error) {
     if (getErrorStatusCode(error) === 409) {
       await queryClient.invalidateQueries({ queryKey: ['hackathons', hackathonId.value, 'participants'] })
       isReviewModalOpen.value = false
-      toast.add({ title: 'Already reviewed', description: 'Another organiser reviewed this participant first.' })
+      toast('Already reviewed', { description: 'Another organiser reviewed this participant first.' })
       return
     }
     console.error('[DASH] Failed to review participant', error)
@@ -254,44 +257,61 @@ function getErrorStatusCode(error: unknown): number | null {
 
     <template #body>
       <div class="ps">
-        <GLoading
+        <Empty
           v-if="isLoading"
-          label="Loading your status…"
-        />
-
-        <GEmptyState
-          v-else-if="hackathonError || !hackathon"
-          icon="material-symbols:search-off-rounded"
-          title="Hackathon not found"
-          description="It may have ended or no longer be public, or the link may be wrong."
+          role="status"
+          aria-live="polite"
         >
-          <template #actions>
-            <GButton
-              to="/dash"
-              variant="secondary"
-              icon="material-symbols:explore-rounded"
-              label="Explore events"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading your status…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GAlert
+        <Empty
+          v-else-if="hackathonError || !hackathon"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Hackathon not found</EmptyTitle>
+            <EmptyDescription>It may have ended or no longer be public, or the link may be wrong.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                as-child
+                variant="secondary"
+              >
+                <NuxtLink to="/dash">
+                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                  Explore events
+                </NuxtLink>
+              </Button>
+          </EmptyContent>
+        </Empty>
+
+        <Alert
           v-else-if="statusError"
-          tone="err"
-          title="Couldn't load your status"
-          description="Refresh the page to try again."
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load your status</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
 
         <template v-else>
           <!-- where it stands -->
           <header class="ps-head">
             <div class="flex flex-wrap items-center gap-2">
               <GLabelStrip label="Hackathon" />
-              <GBadge
-                :tone="stateContent.badge.tone"
-                :icon="stateContent.badge.icon"
-                :label="stateContent.badge.label"
-              />
+              <Badge
+                :variant="badgeVariant(stateContent.badge.tone)"
+              >
+                <Icon v-if="stateContent.badge.icon" :name="stateContent.badge.icon" aria-hidden="true" />
+                {{ stateContent.badge.label }}
+              </Badge>
             </div>
             <h1 class="ps-head__title">
               {{ hackathon.name }}
@@ -322,34 +342,38 @@ function getErrorStatusCode(error: unknown): number | null {
               :rejected="registrationState === 'rejected'"
             />
 
-            <GAlert
+            <Alert
               v-if="statusData?.reviewReason && (registrationState === 'approved' || registrationState === 'rejected')"
-              :tone="stateContent.tone ?? 'neutral'"
-              title="Message from the organisers"
-              :description="statusData.reviewReason"
-            />
+              :variant="alertVariant(stateContent.tone ?? 'neutral')"
+            >
+              <Icon :name="alertIcon[stateContent.tone ?? 'neutral']" aria-hidden="true" />
+              <AlertTitle>Message from the organisers</AlertTitle>
+              <AlertDescription>{{ statusData.reviewReason }}</AlertDescription>
+            </Alert>
 
             <div
               v-if="registrationState === 'not_registered' || stateContent.primary"
               class="flex flex-wrap gap-2"
             >
-              <GButton
+              <Button
                 v-if="registrationState === 'not_registered'"
-                variant="primary"
-                icon="material-symbols:person-add-rounded"
-                label="Join hackathon"
-                :loading="joinMutation.isPending.value"
-                loading-label="Joining"
+                :disabled="joinMutation.isPending.value"
                 @click="joinHackathon"
-              />
-              <GButton
+              >
+                <Spinner v-if="joinMutation.isPending.value" aria-label="Joining" />
+                <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+                Join hackathon
+              </Button>
+              <Button
                 v-else-if="stateContent.primary"
-                :to="stateContent.primary.to"
-                variant="primary"
-                :icon="stateContent.primary.icon"
-                :trailing-icon="stateContent.primary.icon ? undefined : 'material-symbols:arrow-forward-rounded'"
-                :label="stateContent.primary.label"
-              />
+                as-child
+              >
+                <NuxtLink :to="stateContent.primary.to">
+                  <Icon v-if="stateContent.primary.icon" :name="stateContent.primary.icon" aria-hidden="true" />
+                  {{ stateContent.primary.label }}
+                  <Icon v-if="stateContent.primary.icon ? undefined : 'material-symbols:arrow-forward-rounded'" :name="stateContent.primary.icon ? undefined : 'material-symbols:arrow-forward-rounded'" aria-hidden="true" />
+                </NuxtLink>
+              </Button>
             </div>
           </section>
 
@@ -386,14 +410,16 @@ function getErrorStatusCode(error: unknown): number | null {
               v-if="hackathon.homepageUri"
               class="ps-actions"
             >
-              <GButton
-                :href="hackathon.homepageUri"
-                target="_blank"
+              <Button
+                as-child
                 variant="ghost"
-                trailing-icon="material-symbols:open-in-new-rounded"
-                label="Event site"
                 aria-label="Event site (opens in a new tab)"
-              />
+              >
+                <NuxtLink :to="hackathon.homepageUri" external target="_blank" rel="noopener noreferrer">
+                  Event site
+                  <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+                </NuxtLink>
+              </Button>
             </div>
           </section>
 
@@ -415,18 +441,19 @@ function getErrorStatusCode(error: unknown): number | null {
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <GButton
-                variant="primary"
-                icon="material-symbols:check-rounded"
-                label="Approve"
+              <Button
                 @click="openReviewModal('accept')"
-              />
-              <GButton
-                variant="danger"
-                icon="material-symbols:close-rounded"
-                label="Reject"
+              >
+                <Icon name="material-symbols:check-rounded" aria-hidden="true" />
+                Approve
+              </Button>
+              <Button
+                variant="destructive"
                 @click="openReviewModal('reject')"
-              />
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                Reject
+              </Button>
             </div>
           </section>
 
@@ -447,90 +474,105 @@ function getErrorStatusCode(error: unknown): number | null {
                 Withdraw to give up your place. If you're in a team, leave it first.
               </p>
             </div>
-            <GButton
-              variant="danger"
-              icon="material-symbols:person-remove-rounded"
-              label="Withdraw"
+            <Button
+              variant="destructive"
               @click="isWithdrawModalOpen = true"
-            />
+            >
+              <Icon name="material-symbols:person-remove-rounded" aria-hidden="true" />
+              Withdraw
+            </Button>
           </section>
         </template>
       </div>
     </template>
   </GPanel>
 
-  <GModal
-    v-model:open="isWithdrawModalOpen"
-    :title="`Withdraw from ${hackathon?.name ?? 'this hackathon'}?`"
-    description="You'll lose your place and your participant access. You must leave your team first if you're in one."
-    size="sm"
-  >
-    <GAlert
-      v-if="withdrawError"
-      tone="err"
-      title="Not withdrawn"
-      :description="withdrawError"
-    />
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Stay registered"
-        @click="isWithdrawModalOpen = false"
-      />
-      <GButton
-        variant="danger"
-        label="Withdraw"
-        :loading="withdrawMutation.isPending.value"
-        loading-label="Withdrawing"
-        @click="withdrawFromHackathon"
-      />
-    </template>
-  </GModal>
-
-  <GModal
-    v-model:open="isReviewModalOpen"
-    :title="reviewForm.decision === 'accept' ? 'Approve participant' : 'Reject participant'"
-    :description="reviewForm.decision === 'accept' ? 'They\'ll get access to the event portal.' : 'They won\'t be offered a place this time.'"
-    size="sm"
-  >
-    <form
-      id="ps-review-form"
-      class="flex flex-col gap-4"
-      @submit.prevent="handleReview"
-    >
-      <GFormField
-        :label="reviewForm.decision === 'accept' ? 'Note (optional)' : 'Reason (optional)'"
-        hint="The participant sees this on their status page."
+  <Dialog v-model:open="isWithdrawModalOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ `Withdraw from ${hackathon?.name ?? 'this hackathon'}?` }}</DialogTitle>
+        <DialogDescription>You'll lose your place and your participant access. You must leave your team first if you're in one.</DialogDescription>
+      </DialogHeader>
+      <Alert
+        v-if="withdrawError"
+        variant="destructive"
       >
-        <GTextarea
-          v-model="reviewForm.reason"
-          :rows="3"
-          :placeholder="reviewForm.decision === 'accept' ? 'Add a note for the participant' : 'Explain why, if you can'"
-        />
-      </GFormField>
-      <GAlert
-        v-if="reviewError"
-        tone="err"
-        title="Not saved"
-        :description="reviewError"
-      />
-    </form>
-    <template #footer>
-      <GButton
-        variant="ghost"
-        label="Cancel"
-        @click="isReviewModalOpen = false"
-      />
-      <GButton
-        type="submit"
-        form="ps-review-form"
-        :variant="reviewForm.decision === 'accept' ? 'primary' : 'danger'"
-        :label="reviewForm.decision === 'accept' ? 'Approve' : 'Reject'"
-        :loading="reviewMutation.isPending.value"
-        :loading-label="reviewForm.decision === 'accept' ? 'Approving' : 'Rejecting'"
-      />
-    </template>
-  </GModal>
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Not withdrawn</AlertTitle>
+        <AlertDescription>{{ withdrawError }}</AlertDescription>
+      </Alert>
+
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isWithdrawModalOpen = false"
+        >
+          Stay registered
+        </Button>
+        <Button
+          variant="destructive"
+          :disabled="withdrawMutation.isPending.value"
+          @click="withdrawFromHackathon"
+        >
+          <Spinner v-if="withdrawMutation.isPending.value" aria-label="Withdrawing" />
+          Withdraw
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-model:open="isReviewModalOpen">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>{{ reviewForm.decision === 'accept' ? 'Approve participant' : 'Reject participant' }}</DialogTitle>
+        <DialogDescription>{{ reviewForm.decision === 'accept' ? 'They\'ll get access to the event portal.' : 'They won\'t be offered a place this time.' }}</DialogDescription>
+      </DialogHeader>
+      <form
+        id="ps-review-form"
+        class="flex flex-col gap-4"
+        @submit.prevent="handleReview"
+      >
+        <Field>
+          <FieldLabel :for="`${uid}-field`">{{ reviewForm.decision === 'accept' ? 'Note (optional)' : 'Reason (optional)' }}</FieldLabel>
+          <Textarea
+            class="field-sizing-fixed min-h-0"
+            v-model="reviewForm.reason"
+            :placeholder="reviewForm.decision === 'accept' ? 'Add a note for the participant' : 'Explain why, if you can'"
+            :id="`${uid}-field`"
+            :aria-describedby="describedBy(`${uid}-field-hint`)"
+            :rows="3"
+          />
+          <FieldDescription :id="`${uid}-field-hint`">The participant sees this on their status page.</FieldDescription>
+        </Field>
+        <Alert
+          v-if="reviewError"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>{{ reviewError }}</AlertDescription>
+        </Alert>
+      </form>
+
+      <DialogFooter>
+        <Button
+          variant="ghost"
+          @click="isReviewModalOpen = false"
+        >
+          Cancel
+        </Button>
+        <Button
+          :variant="reviewForm.decision === 'accept' ? 'default' : 'destructive'"
+          :disabled="reviewMutation.isPending.value"
+          type="submit"
+          form="ps-review-form"
+        >
+          <Spinner v-if="reviewMutation.isPending.value" />
+          {{ reviewForm.decision === 'accept' ? 'Approve' : 'Reject' }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

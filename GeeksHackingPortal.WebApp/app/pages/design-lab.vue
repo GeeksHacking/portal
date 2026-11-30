@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { Rgba } from '~/utils/color-contrast'
 import type { GTableColumn, GTableSort } from '~/utils/g-table'
 import { contrastRatio, flatten, parseCssColor, toHex } from '~/utils/color-contrast'
+
+// ids for label/control wiring
+const uid = useId()
 
 useHead({ title: 'Design lab · GeeksHacking Portal' })
 
@@ -178,8 +182,10 @@ const failures = computed(() =>
 )
 
 // ---------- component demos ----------
-const buttonVariants = ['primary', 'secondary', 'ghost', 'danger'] as const
-const buttonSizes = ['sm', 'md', 'lg'] as const
+const buttonVariants = ['default', 'secondary', 'ghost', 'destructive'] as const
+const buttonSizes = ['sm', 'default', 'lg'] as const
+// an action card: the whole card is one link or button; it lifts on hover and presses in
+const actionCard = 'block rounded-gh text-left cursor-pointer transition-[transform,box-shadow] duration-(--gh-dur-press) ease-(--ease-gh) gh-focus-visible focus-visible:outline-offset-3 hover:-translate-0.5 hover:shadow-gh-md active:translate-0 active:shadow-none'
 
 const saving = ref(false)
 function fakeSave() {
@@ -249,13 +255,12 @@ function confirmLeave() {
 watch(theme, t => document.documentElement.setAttribute('data-gh-theme', t), { immediate: true })
 onBeforeUnmount(() => document.documentElement.removeAttribute('data-gh-theme'))
 
-const gToast = useGToast()
 const toastDemos = [
-  { label: 'Success', run: () => gToast.add({ title: 'Checked in', description: 'Nur Aisyah Tan · Team Bus Uncles', color: 'success' }) },
-  { label: 'Error', run: () => gToast.add({ title: 'Couldn\'t save', description: 'The server didn\'t answer. Your changes are still here.', color: 'error', action: { label: 'Retry', onClick: () => gToast.success('Saved') } }) },
-  { label: 'Attention', run: () => gToast.add({ title: 'Check-in closes in 10 minutes', color: 'warning' }) },
-  { label: 'Neutral', run: () => gToast.add({ title: 'Link copied', icon: 'material-symbols:content-copy-rounded', color: 'neutral' }) },
-  { label: 'Replace by id', run: () => gToast.add({ id: 'sync', title: `Synced ${new Date().toLocaleTimeString()}`, color: 'neutral' }) },
+  { label: 'Success', run: () => toast.success('Checked in', { description: 'Nur Aisyah Tan · Team Bus Uncles' }) },
+  { label: 'Error', run: () => toast.error('Couldn\'t save', { description: 'The server didn\'t answer. Your changes are still here.', duration: 8000, action: { label: 'Retry', onClick: () => toast.success('Saved') } }) },
+  { label: 'Attention', run: () => toast.warning('Check-in closes in 10 minutes') },
+  { label: 'Neutral', run: () => toast('Link copied') },
+  { label: 'Replace by id', run: () => toast(`Synced ${new Date().toLocaleTimeString()}`, { id: 'sync' }) },
 ]
 
 const interests = ref<string[]>(['web'])
@@ -849,73 +854,84 @@ const logoBackgrounds = [
                       {{ v }}
                     </th>
                     <td class="pr-4">
-                      <GButton
+                      <Button
                         :variant="v"
-                        label="Continue"
-                      />
+                      >
+                        Continue
+                      </Button>
                     </td>
                     <td class="pr-4">
-                      <GButton
+                      <Button
                         :variant="v"
-                        icon="material-symbols:check-rounded"
-                        label="Check in"
-                      />
+                      >
+                        <Icon name="material-symbols:check-rounded" aria-hidden="true" />
+                        Check in
+                      </Button>
                     </td>
                     <td class="pr-4">
-                      <GButton
+                      <Button
                         :variant="v"
-                        icon="material-symbols:history-rounded"
+                        size="icon"
                         aria-label="View history"
-                      />
+                      >
+                        <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+                      </Button>
                     </td>
                     <td class="pr-4">
-                      <GButton
+                      <Button
                         :variant="v"
-                        label="Saving"
-                        loading
-                      />
-                    </td>
-                    <td class="pr-4">
-                      <GButton
-                        :variant="v"
-                        label="Continue"
                         disabled
-                      />
+                      >
+                        <Spinner />
+                        Saving
+                      </Button>
+                    </td>
+                    <td class="pr-4">
+                      <Button
+                        :variant="v"
+                        disabled
+                      >
+                        Continue
+                      </Button>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div class="mt-2 flex flex-wrap items-center gap-4 border-t border-gh-line-soft pt-5">
-              <GButton
+              <Button
                 v-for="s in buttonSizes"
                 :key="s"
-                variant="primary"
                 :size="s"
-                :label="`Size ${s}`"
-              />
-              <GButton
+              >
+                {{ `Size ${s}` }}
+              </Button>
+              <Button
+                as-child
                 variant="secondary"
-                label="Link to Explore"
-                trailing-icon="material-symbols:arrow-forward-rounded"
-                to="/dash"
-              />
-              <GButton
-                variant="primary"
-                icon="material-symbols:save-rounded"
-                :loading="saving"
-                :label="saving ? 'Saving' : 'Try loading'"
+              >
+                <NuxtLink to="/dash">
+                  Link to Explore
+                  <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+                </NuxtLink>
+              </Button>
+              <Button
+                :disabled="saving"
                 @click="fakeSave"
-              />
+              >
+                <Spinner v-if="saving" />
+                <Icon v-else name="material-symbols:save-rounded" aria-hidden="true" />
+                {{ saving ? 'Saving' : 'Try loading' }}
+              </Button>
             </div>
             <div class="mt-5 max-w-sm">
-              <GButton
-                variant="primary"
+              <Button
                 size="lg"
-                icon="material-symbols:check-rounded"
-                label="Block button (full width)"
-                block
-              />
+                class="w-full"
+              >
+                <Icon name="material-symbols:check-rounded" aria-hidden="true" />
+                Block button (full width)
+              </Button>
             </div>
           </div>
 
@@ -934,55 +950,67 @@ const logoBackgrounds = [
                   A live form: type in the email field, then leave it.
                 </p>
               </div>
-              <GFormField
-                label="Full name"
-                required
-              >
-                <GInput
+              <Field>
+                <FieldLabel :for="`${uid}-full-name`">Full name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Input
                   v-model="demo.name"
                   autocomplete="name"
+                  :id="`${uid}-full-name`"
+                  required
                 />
-              </GFormField>
-              <GFormField
-                label="Email"
-                hint="We'll send your ticket and team updates here."
-                :error="emailError"
-                required
-              >
-                <GInput
+              </Field>
+              <Field :data-invalid="!!emailError || undefined">
+                <FieldLabel :for="`${uid}-email`">Email<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Input
                   v-model="demo.email"
                   type="email"
                   placeholder="e.g. you@example.com"
                   autocomplete="email"
                   @blur="emailTouched = true"
+                  :id="`${uid}-email`"
+                  :aria-describedby="describedBy(`${uid}-email-hint`, emailError && `${uid}-email-error`)"
+                  required
+                  :aria-invalid="!!emailError || undefined"
                 />
-              </GFormField>
-              <GFormField
-                label="Team code"
-                :error="teamCodeError"
-              >
-                <GInput
-                  v-model="demo.teamCode"
-                  icon="material-symbols:group-rounded"
+                <FieldDescription :id="`${uid}-email-hint`">We'll send your ticket and team updates here.</FieldDescription>
+                <FieldError v-if="emailError" :id="`${uid}-email-error`">{{ emailError }}</FieldError>
+              </Field>
+              <Field :data-invalid="!!teamCodeError || undefined">
+                <FieldLabel :for="`${uid}-team-code`">Team code</FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    v-model="demo.teamCode"
+                    :id="`${uid}-team-code`"
+                    :aria-describedby="describedBy(teamCodeError && `${uid}-team-code-error`)"
+                    :aria-invalid="!!teamCodeError || undefined"
+                  />
+                  <InputGroupAddon>
+                    <Icon name="material-symbols:group-rounded" aria-hidden="true" />
+                  </InputGroupAddon>
+                </InputGroup>
+                <FieldError v-if="teamCodeError" :id="`${uid}-team-code-error`">{{ teamCodeError }}</FieldError>
+              </Field>
+              <Field data-disabled="true">
+                <FieldLabel :for="`${uid}-t-shirt-size`">T-shirt size</FieldLabel>
+                <Input
+                  placeholder="Not available yet"
+                  :id="`${uid}-t-shirt-size`"
+                  :aria-describedby="describedBy(`${uid}-t-shirt-size-hint`)"
+                  disabled
                 />
-              </GFormField>
-              <GFormField
-                label="T-shirt size"
-                hint="Opens after you're accepted."
-                disabled
-              >
-                <GInput placeholder="Not available yet" />
-              </GFormField>
+                <FieldDescription :id="`${uid}-t-shirt-size-hint`">Opens after you're accepted.</FieldDescription>
+              </Field>
               <div class="flex items-center justify-between gap-3 pt-2">
-                <GButton
+                <Button
                   variant="ghost"
-                  label="Back"
-                />
-                <GButton
-                  variant="primary"
+                >
+                  Back
+                </Button>
+                <Button
                   type="submit"
-                  label="Continue"
-                />
+                >
+                  Continue
+                </Button>
               </div>
             </form>
 
@@ -995,62 +1023,77 @@ const logoBackgrounds = [
                   Each one is labelled for screen readers, even where the label is hidden.
                 </p>
               </div>
-              <GFormField
-                label="Default"
-                hint="Placeholder text uses the subtle text token."
-              >
-                <GInput placeholder="Type something" />
-              </GFormField>
-              <GFormField
-                label="Search participants"
-                hide-label
-              >
-                <GInput
-                  v-model="demo.search"
-                  type="search"
-                  icon="material-symbols:search-rounded"
-                  placeholder="Search by name (label hidden)"
+              <Field>
+                <FieldLabel :for="`${uid}-default`">Default</FieldLabel>
+                <Input
+                  placeholder="Type something"
+                  :id="`${uid}-default`"
+                  :aria-describedby="describedBy(`${uid}-default-hint`)"
                 />
-              </GFormField>
-              <GFormField label="Read-only">
-                <GInput
+                <FieldDescription :id="`${uid}-default-hint`">Placeholder text uses the subtle text token.</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel :for="`${uid}-search-participants`" class="sr-only">Search participants</FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    v-model="demo.search"
+                    type="search"
+                    placeholder="Search by name (label hidden)"
+                    :id="`${uid}-search-participants`"
+                  />
+                  <InputGroupAddon>
+                    <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+                  </InputGroupAddon>
+                </InputGroup>
+              </Field>
+              <Field>
+                <FieldLabel :for="`${uid}-read-only`">Read-only</FieldLabel>
+                <Input
                   model-value="GH-7F2A"
                   readonly
+                  :id="`${uid}-read-only`"
                 />
-              </GFormField>
-              <GFormField
-                label="With a trailing button"
-              >
-                <GInput
-                  model-value="https://portal.geekshacking.com/gh26"
-                  readonly
-                >
-                  <template #trailing>
-                    <GButton
+              </Field>
+              <Field>
+                <FieldLabel :for="`${uid}-with-a-trailing`">With a trailing button</FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    model-value="https://portal.geekshacking.com/gh26"
+                    readonly
+                    :id="`${uid}-with-a-trailing`"
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <Button
                       variant="ghost"
-                      size="sm"
-                      icon="material-symbols:content-copy-rounded"
+                      size="icon-sm"
                       aria-label="Copy link"
-                    />
-                  </template>
-                </GInput>
-              </GFormField>
+                    >
+                      <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+                    </Button>
+                  </InputGroupAddon>
+                </InputGroup>
+              </Field>
               <div class="grid grid-cols-3 gap-3">
-                <GFormField label="Small">
-                  <GInput
-                    size="sm"
+                <Field>
+                  <FieldLabel :for="`${uid}-small`">Small</FieldLabel>
+                  <Input
+                    class="min-h-[34px] px-2.5 text-[13px]"
                     model-value="sm"
+                    :id="`${uid}-small`"
                   />
-                </GFormField>
-                <GFormField label="Medium">
-                  <GInput model-value="md" />
-                </GFormField>
-                <GFormField label="Large">
-                  <GInput
-                    size="lg"
+                </Field>
+                <Field>
+                  <FieldLabel :for="`${uid}-medium`">Medium</FieldLabel>
+                  <Input model-value="md" :id="`${uid}-medium`" />
+                </Field>
+                <Field>
+                  <FieldLabel :for="`${uid}-large`">Large</FieldLabel>
+                  <Input
+                    class="min-h-13 px-4 text-[17px]"
                     model-value="lg"
+                    :id="`${uid}-large`"
                   />
-                </GFormField>
+                </Field>
               </div>
             </div>
           </div>
@@ -1070,68 +1113,116 @@ const logoBackgrounds = [
                   Open a select with Space or the arrow keys, type to jump, Esc to close.
                 </p>
               </div>
-              <GFormField
-                label="T-shirt size"
-                hint="Unisex fit."
-                required
-              >
-                <GSelect
-                  v-model="form2.shirt"
-                  :items="shirtSizes"
-                  placeholder="Choose a size"
-                />
-              </GFormField>
-              <GFormField label="Challenge statement">
-                <GSelect
-                  v-model="form2.challenge"
-                  :items="challengeItems"
-                  icon="material-symbols:flag-rounded"
-                />
-              </GFormField>
-              <GFormField
-                label="Dietary needs"
-                error="Pick one so the caterer can plan."
-              >
-                <GSelect
-                  v-model="form2.dietary"
-                  :items="['None', 'Vegetarian', 'Halal', 'Vegan']"
-                  placeholder="Select one"
-                />
-              </GFormField>
-              <GFormField
-                label="Track"
-                hint="Assigned by organisers."
-                disabled
-              >
-                <GSelect
-                  :items="['Beginner', 'Open']"
-                  placeholder="Not assigned yet"
-                />
-              </GFormField>
-              <GFormField
-                label="Your pitch"
-                hint="One or two sentences. Grows as you type."
-                :error="pitchError"
-                required
-              >
-                <GTextarea
+              <Field>
+                <FieldLabel :for="`${uid}-t-shirt-size-2`">T-shirt size<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Select v-model="form2.shirt" required>
+                  <SelectTrigger :id="`${uid}-t-shirt-size-2`" :aria-describedby="describedBy(`${uid}-t-shirt-size-2-hint`)">
+                    <SelectValue placeholder="Choose a size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in shirtSizes"
+                      :key="item"
+                      :value="item"
+                    >
+                      {{ item }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription :id="`${uid}-t-shirt-size-2-hint`">Unisex fit.</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+                <Select v-model="form2.challenge">
+                  <SelectTrigger :id="`${uid}-challenge-statement`">
+                    <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+                    <SelectValue placeholder="Select" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in challengeItems"
+                      :key="String(item.value)"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field :data-invalid="!!('Pick one so the caterer can plan.') || undefined">
+                <FieldLabel :for="`${uid}-dietary-needs`">Dietary needs</FieldLabel>
+                <Select v-model="form2.dietary">
+                  <SelectTrigger
+                    :id="`${uid}-dietary-needs`"
+                    :aria-describedby="describedBy(`${uid}-dietary-needs-error`)"
+                    :aria-invalid="!!('Pick one so the caterer can plan.') || undefined"
+                  >
+                    <SelectValue placeholder="Select one" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in ['None', 'Vegetarian', 'Halal', 'Vegan']"
+                      :key="item"
+                      :value="item"
+                    >
+                      {{ item }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldError :id="`${uid}-dietary-needs-error`">Pick one so the caterer can plan.</FieldError>
+              </Field>
+              <Field data-disabled="true">
+                <FieldLabel :for="`${uid}-track`">Track</FieldLabel>
+                <Select disabled>
+                  <SelectTrigger :id="`${uid}-track`" :aria-describedby="describedBy(`${uid}-track-hint`)">
+                    <SelectValue placeholder="Not assigned yet" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in ['Beginner', 'Open']"
+                      :key="item"
+                      :value="item"
+                    >
+                      {{ item }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription :id="`${uid}-track-hint`">Assigned by organisers.</FieldDescription>
+              </Field>
+              <Field :data-invalid="!!pitchError || undefined">
+                <FieldLabel :for="`${uid}-your-pitch`">Your pitch<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Textarea
+                  class="min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
                   v-model="form2.pitch"
-                  :rows="2"
-                  :max-rows="8"
-                  autoresize
                   placeholder="We're building…"
                   @blur="pitchTouched = true"
+                  :id="`${uid}-your-pitch`"
+                  :aria-describedby="describedBy(`${uid}-your-pitch-hint`, pitchError && `${uid}-your-pitch-error`)"
+                  required
+                  :aria-invalid="!!pitchError || undefined"
                 />
-              </GFormField>
-              <GFormField label="Notes for organisers">
-                <GTextarea v-model="form2.notes" />
-              </GFormField>
-              <GFormField
-                label="Judge feedback"
-                disabled
-              >
-                <GTextarea placeholder="Shown after judging" />
-              </GFormField>
+                <FieldDescription :id="`${uid}-your-pitch-hint`">One or two sentences. Grows as you type.</FieldDescription>
+                <FieldError v-if="pitchError" :id="`${uid}-your-pitch-error`">{{ pitchError }}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel :for="`${uid}-notes-for-organisers`">Notes for organisers</FieldLabel>
+                <Textarea
+                  class="field-sizing-fixed min-h-0"
+                  v-model="form2.notes"
+                  :id="`${uid}-notes-for-organisers`"
+                  :rows="4"
+                />
+              </Field>
+              <Field data-disabled="true">
+                <FieldLabel :for="`${uid}-judge-feedback`">Judge feedback</FieldLabel>
+                <Textarea
+                  class="field-sizing-fixed min-h-0"
+                  placeholder="Shown after judging"
+                  :id="`${uid}-judge-feedback`"
+                  disabled
+                  :rows="4"
+                />
+              </Field>
             </form>
 
             <div class="flex flex-col gap-4 rounded-gh border-[1.5px] border-gh-line bg-gh-surface p-5">
@@ -1143,52 +1234,63 @@ const logoBackgrounds = [
                   Checked is a solid yellow box with a dark tick. Space toggles.
                 </p>
               </div>
-              <GCheckbox
-                v-model="form2.coc"
-                label="I agree to the Code of Conduct"
-                description="You can't register without this."
-                required
-                :invalid="!form2.coc"
-              />
-              <GCheckbox
-                v-model="form2.newsletter"
-                label="Email me about future events"
-              />
-              <GCheckbox
-                v-model="form2.photos"
-                label="I'm happy to appear in event photos"
-                description="Opt out any time from your profile."
-              />
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox
+                  v-model="form2.coc"
+                  required
+                  :aria-invalid="!form2.coc || undefined"
+                />
+                <span class="grid gap-0.5">
+                  <span>I agree to the Code of Conduct</span>
+                  <span class="text-[13px] text-gh-muted">You can't register without this.</span>
+                </span>
+              </Label>
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="form2.newsletter" />
+                <span class="grid gap-0.5">
+                  <span>Email me about future events</span>
+                </span>
+              </Label>
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="form2.photos" />
+                <span class="grid gap-0.5">
+                  <span>I'm happy to appear in event photos</span>
+                  <span class="text-[13px] text-gh-muted">Opt out any time from your profile.</span>
+                </span>
+              </Label>
               <fieldset class="flex flex-col gap-3 border-t border-gh-line-soft pt-4">
                 <legend class="gh-label mb-3 text-gh-muted">
                   Indeterminate
                 </legend>
-                <GCheckbox
-                  :model-value="allPerksChecked"
-                  :indeterminate="somePerksChecked"
-                  label="All perks"
-                  @update:model-value="toggleAllPerks"
-                />
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Checkbox :model-value="allPerksChecked" @update:model-value="toggleAllPerks" />
+                  <span class="grid gap-0.5">
+                    <span>All perks</span>
+                  </span>
+                </Label>
                 <div class="flex flex-col gap-3 pl-8">
-                  <GCheckbox
-                    v-for="(perk, i) in perkLabels"
-                    :key="perk"
-                    v-model="allPerks[i]"
-                    :label="perk"
-                  />
+                  <Label v-for="(perk, i) in perkLabels" :key="perk" class="items-start gap-2.5 text-[15px] font-normal">
+                    <Checkbox v-model="allPerks[i]" />
+                    <span class="grid gap-0.5">
+                      <span>{{ perk }}</span>
+                    </span>
+                  </Label>
                 </div>
               </fieldset>
               <div class="flex flex-col gap-3 border-t border-gh-line-soft pt-4">
                 <span class="gh-label text-gh-muted">Disabled</span>
-                <GCheckbox
-                  label="Locked off"
-                  disabled
-                />
-                <GCheckbox
-                  :model-value="true"
-                  label="Locked on"
-                  disabled
-                />
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Checkbox disabled />
+                  <span class="grid gap-0.5">
+                    <span>Locked off</span>
+                  </span>
+                </Label>
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Checkbox :model-value="true" disabled />
+                  <span class="grid gap-0.5">
+                    <span>Locked on</span>
+                  </span>
+                </Label>
               </div>
             </div>
           </div>
@@ -1243,19 +1345,20 @@ const logoBackgrounds = [
                       :key="v"
                       class="pr-4"
                     >
-                      <GBadge
-                        :tone="t"
-                        :variant="v"
-                        :icon="badgeSamples[t].icon"
-                        :label="badgeSamples[t].label"
-                      />
+                      <Badge
+                        :variant="badgeVariant(t, v)"
+                      >
+                        <Icon v-if="badgeSamples[t].icon" :name="badgeSamples[t].icon" aria-hidden="true" />
+                        {{ badgeSamples[t].label }}
+                      </Badge>
                     </td>
                     <td class="pr-4">
-                      <GBadge
-                        :tone="t"
+                      <Badge
+                        :variant="badgeVariant(t)"
                         size="sm"
-                        :label="badgeSamples[t].label"
-                      />
+                      >
+                        {{ badgeSamples[t].label }}
+                      </Badge>
                     </td>
                   </tr>
                 </tbody>
@@ -1273,45 +1376,61 @@ const logoBackgrounds = [
                 Only the icon and edge carry the tone. Body text stays readable. Errors are announced.
               </p>
             </div>
-            <GAlert
-              title="Registration closes Friday 23:59"
-              description="You can still edit your answers until then."
-            />
-            <GAlert
-              tone="ok"
-              title="You're checked in"
-              description="Grab your lanyard from the front desk."
-            />
-            <GAlert
-              tone="err"
-              title="We couldn't save your submission"
-              description="The repository link isn't public. Make it public, then try again."
+            <Alert>
+              <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+              <AlertTitle>Registration closes Friday 23:59</AlertTitle>
+              <AlertDescription>You can still edit your answers until then.</AlertDescription>
+            </Alert>
+            <Alert
+              variant="success"
             >
-              <template #actions>
-                <GButton
-                  size="sm"
-                  variant="secondary"
-                  icon="material-symbols:refresh-rounded"
-                  label="Try again"
-                />
-              </template>
-            </GAlert>
-            <GAlert
+              <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+              <AlertTitle>You're checked in</AlertTitle>
+              <AlertDescription>Grab your lanyard from the front desk.</AlertDescription>
+            </Alert>
+            <Alert
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>We couldn't save your submission</AlertTitle>
+              <AlertDescription>The repository link isn't public. Make it public, then try again.</AlertDescription>
+              <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                  >
+                    <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
+                    Try again
+                  </Button>
+              </div>
+            </Alert>
+            <Alert
               v-if="!alertDismissed"
-              tone="attention"
-              title="Your team needs one more member"
-              description="Teams of 2–5 can submit. Invite someone with your team code."
-              dismissible
-              @close="alertDismissed = true"
-            />
-            <GButton
+              variant="attention"
+              class="pr-12"
+            >
+              <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+              <AlertTitle>Your team needs one more member</AlertTitle>
+              <AlertDescription>Teams of 2–5 can submit. Invite someone with your team code.</AlertDescription>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="absolute top-2 right-2"
+                aria-label="Dismiss"
+                @click="alertDismissed = true"
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+              </Button>
+            </Alert>
+            <Button
               v-else
               variant="ghost"
               size="sm"
-              label="Bring the dismissed alert back"
               class="self-start"
               @click="alertDismissed = false"
-            />
+            >
+              Bring the dismissed alert back
+            </Button>
           </div>
 
           <!-- Cards -->
@@ -1325,66 +1444,80 @@ const logoBackgrounds = [
               </p>
             </div>
             <div class="grid gap-4 md:grid-cols-3">
-              <GCard>
-                <template #header>
+              <Card>
+                <CardHeader class="border-b">
                   <span class="gh-label text-gh-muted">Plain</span>
-                </template>
-                <p class="gh-h3">
-                  128
-                </p>
-                <p class="gh-small text-gh-muted">
-                  Registrations
-                </p>
-                <template #footer>
+                </CardHeader>
+                <CardContent>
+                  <p class="gh-h3">
+                    128
+                  </p>
+                  <p class="gh-small text-gh-muted">
+                    Registrations
+                  </p>
+                </CardContent>
+                <CardFooter class="border-t">
                   <span class="gh-small text-gh-muted">Updated 2 min ago</span>
-                </template>
-              </GCard>
-              <GCard highlight>
-                <span class="gh-label">Highlight</span>
-                <p class="gh-h3 text-gh-highlight-ink">
-                  42
-                </p>
-                <p class="gh-small text-gh-muted">
-                  Waiting for review: one per view at most
-                </p>
-              </GCard>
-              <GCard
-                variant="action"
+                </CardFooter>
+              </Card>
+              <Card class="border-gh-highlight-edge bg-gh-highlight">
+                <CardContent>
+                  <span class="gh-label">Highlight</span>
+                  <p class="gh-h3 text-gh-highlight-ink">
+                    42
+                  </p>
+                  <p class="gh-small text-gh-muted">
+                    Waiting for review: one per view at most
+                  </p>
+                </CardContent>
+              </Card>
+              <NuxtLink
                 to="/dash"
+                :class="actionCard"
               >
-                <span class="gh-label text-gh-muted">Action · link</span>
-                <p class="gh-h3">
-                  GeeksHacking 2026
-                </p>
-                <p class="gh-small text-gh-muted">
-                  12–14 Jun · Open to all
-                </p>
-              </GCard>
-              <GCard
-                variant="action"
+                <Card class="h-full">
+                  <CardContent>
+                    <span class="gh-label text-gh-muted">Action · link</span>
+                    <p class="gh-h3">
+                      GeeksHacking 2026
+                    </p>
+                    <p class="gh-small text-gh-muted">
+                      12–14 Jun · Open to all
+                    </p>
+                  </CardContent>
+                </Card>
+              </NuxtLink>
+              <button
+                type="button"
+                :class="actionCard"
                 @click="lastModalAction = 'Action card clicked.'"
               >
-                <span class="gh-label text-gh-muted">Action · button</span>
-                <p class="gh-h3">
-                  Intro to Rust
-                </p>
-                <p class="gh-small text-gh-muted">
-                  Workshop · 20 seats left
-                </p>
-              </GCard>
-              <GCard
-                variant="action"
-                to="/dash"
-                disabled
+                <Card class="h-full">
+                  <CardContent>
+                    <span class="gh-label text-gh-muted">Action · button</span>
+                    <p class="gh-h3">
+                      Intro to Rust
+                    </p>
+                    <p class="gh-small text-gh-muted">
+                      Workshop · 20 seats left
+                    </p>
+                  </CardContent>
+                </Card>
+              </button>
+              <Card
+                class="cursor-not-allowed border-(--gh-line-disabled) bg-gh-sunken text-gh-muted"
+                aria-disabled="true"
               >
-                <span class="gh-label">Action · disabled</span>
-                <p class="gh-h3">
-                  Past event
-                </p>
-                <p class="gh-small">
-                  Registration closed
-                </p>
-              </GCard>
+                <CardContent>
+                  <span class="gh-label">Action · disabled</span>
+                  <p class="gh-h3">
+                    Past event
+                  </p>
+                  <p class="gh-small">
+                    Registration closed
+                  </p>
+                </CardContent>
+              </Card>
             </div>
           </div>
 
@@ -1399,22 +1532,26 @@ const logoBackgrounds = [
               </p>
             </div>
             <div class="flex flex-wrap gap-3">
-              <GButton
-                label="Edit team details"
-                icon="material-symbols:edit-rounded"
+              <Button
+                variant="secondary"
                 @click="modalOpen = true"
-              />
-              <GButton
-                variant="danger"
-                label="Leave team"
-                icon="material-symbols:logout-rounded"
+              >
+                <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+                Edit team details
+              </Button>
+              <Button
+                variant="destructive"
                 @click="confirmOpen = true"
-              />
-              <GButton
+              >
+                <Icon name="material-symbols:logout-rounded" aria-hidden="true" />
+                Leave team
+              </Button>
+              <Button
                 variant="ghost"
-                label="Custom content"
                 @click="customOpen = true"
-              />
+              >
+                Custom content
+              </Button>
             </div>
             <p
               v-if="lastModalAction"
@@ -1424,62 +1561,79 @@ const logoBackgrounds = [
               {{ lastModalAction }}
             </p>
 
-            <GModal
-              v-model:open="modalOpen"
-              title="Edit team details"
-              description="Everyone on your team sees these."
-            >
-              <div class="flex flex-col gap-4">
-                <GFormField
-                  label="Team name"
-                  required
-                >
-                  <GInput model-value="Bus Uncles" />
-                </GFormField>
-                <GFormField label="What are you building?">
-                  <GTextarea model-value="A bus-arrival app for people who can't read small screens." />
-                </GFormField>
-              </div>
-              <template #footer="{ close }">
-                <GButton
-                  variant="ghost"
-                  label="Cancel"
-                  @click="close"
-                />
-                <GButton
-                  variant="primary"
-                  label="Save"
-                  @click="close(); lastModalAction = 'Team details saved (demo only).'"
-                />
-              </template>
-            </GModal>
+            <Dialog v-model:open="modalOpen">
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Edit team details</DialogTitle>
+                  <DialogDescription>Everyone on your team sees these.</DialogDescription>
+                </DialogHeader>
+                <div class="flex flex-col gap-4">
+                  <Field>
+                    <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <Input
+                      model-value="Bus Uncles"
+                      :id="`${uid}-team-name`"
+                      required
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel :for="`${uid}-what-are-you`">What are you building?</FieldLabel>
+                    <Textarea
+                      class="field-sizing-fixed min-h-0"
+                      model-value="A bus-arrival app for people who can't read small screens."
+                      :id="`${uid}-what-are-you`"
+                      :rows="4"
+                    />
+                  </Field>
+                </div>
 
-            <GModal
-              v-model:open="confirmOpen"
-              size="sm"
-              title="Leave Bus Uncles?"
-              description="You'll lose access to the team's submission. Your teammates can invite you back."
-              :dismissible="false"
-            >
-              <template #footer>
-                <GButton
-                  variant="ghost"
-                  label="Stay"
-                  @click="confirmOpen = false"
-                />
-                <GButton
-                  variant="danger"
-                  label="Leave team"
-                  @click="confirmLeave"
-                />
-              </template>
-            </GModal>
+                <DialogFooter>
+                  <Button
+                    variant="ghost"
+                    @click="modalOpen = false"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    @click="modalOpen = false; lastModalAction = 'Team details saved (demo only).'"
+                  >
+                    Save
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
 
-            <GModal
-              v-model:open="customOpen"
-              title="Your check-in QR code"
-            >
-              <template #content="{ close }">
+            <Dialog v-model:open="confirmOpen">
+              <DialogContent
+                class="max-w-[420px]"
+                :show-close-button="false"
+                @interact-outside="(e) => { if (!(false)) e.preventDefault() }"
+                @escape-key-down="(e) => { if (!(false)) e.preventDefault() }"
+              >
+                <DialogHeader>
+                  <DialogTitle>Leave Bus Uncles?</DialogTitle>
+                  <DialogDescription>You'll lose access to the team's submission. Your teammates can invite you back.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    variant="ghost"
+                    @click="confirmOpen = false"
+                  >
+                    Stay
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    @click="confirmLeave"
+                  >
+                    Leave team
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog v-model:open="customOpen">
+              <DialogContent class="gap-0 p-0">
+                <DialogTitle class="sr-only">Your check-in QR code</DialogTitle>
                 <div class="flex flex-col items-center gap-4 p-8 text-center">
                   <span class="gh-strip">Check-in</span>
                   <div
@@ -1494,14 +1648,14 @@ const logoBackgrounds = [
                   <p class="gh-small text-gh-muted">
                     The content slot replaces the whole inside. The title is still read out to screen readers.
                   </p>
-                  <GButton
-                    variant="primary"
-                    label="Done"
-                    @click="close"
-                  />
+                  <Button
+                    @click="customOpen = false"
+                  >
+                    Done
+                  </Button>
                 </div>
-              </template>
-            </GModal>
+              </DialogContent>
+            </Dialog>
           </div>
 
           <!-- Batch 3: multi-select, switch, tabs -->
@@ -1515,44 +1669,59 @@ const logoBackgrounds = [
                   The menu stays open while you tick options. Switches apply straight away; checkboxes are for forms you submit.
                 </p>
               </div>
-              <GFormField
-                label="Interests"
-                hint="Pick as many as you like."
-              >
-                <GSelect
-                  v-model="interests"
-                  :items="interestItems"
-                  multiple
-                  placeholder="Choose interests"
-                />
-              </GFormField>
+              <Field>
+                <FieldLabel :for="`${uid}-interests`">Interests</FieldLabel>
+                <Select v-model="interests" multiple>
+                  <SelectTrigger :id="`${uid}-interests`" :aria-describedby="describedBy(`${uid}-interests-hint`)">
+                    <SelectValue placeholder="Choose interests" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="item in interestItems"
+                      :key="String(item.value)"
+                      :value="item.value"
+                    >
+                      {{ item.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription :id="`${uid}-interests-hint`">Pick as many as you like.</FieldDescription>
+              </Field>
               <p class="gh-small text-gh-muted">
                 Value: <code class="gh-mono">{{ JSON.stringify(interests) }}</code>
               </p>
               <div class="flex flex-col gap-4 border-t border-gh-line-soft pt-4">
-                <GSwitch
-                  v-model="settings.registrationOpen"
-                  label="Registration open"
-                  description="Participants can sign up from the event page."
-                />
-                <GSwitch
-                  v-model="settings.waitlist"
-                  label="Waitlist when full"
-                />
-                <GSwitch
-                  v-model="settings.publicGallery"
-                  size="sm"
-                  label="Small: public project gallery"
-                />
-                <GSwitch
-                  label="Disabled off"
-                  disabled
-                />
-                <GSwitch
-                  :model-value="true"
-                  label="Disabled on"
-                  disabled
-                />
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Switch v-model="settings.registrationOpen" />
+                  <span class="grid gap-0.5">
+                    <span>Registration open</span>
+                    <span class="text-[13px] text-gh-muted">Participants can sign up from the event page.</span>
+                  </span>
+                </Label>
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Switch v-model="settings.waitlist" />
+                  <span class="grid gap-0.5">
+                    <span>Waitlist when full</span>
+                  </span>
+                </Label>
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Switch class="h-5 w-8 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-[11px]" v-model="settings.publicGallery" />
+                  <span class="grid gap-0.5">
+                    <span>Small: public project gallery</span>
+                  </span>
+                </Label>
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Switch disabled />
+                  <span class="grid gap-0.5">
+                    <span>Disabled off</span>
+                  </span>
+                </Label>
+                <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Switch :model-value="true" disabled />
+                  <span class="grid gap-0.5">
+                    <span>Disabled on</span>
+                  </span>
+                </Label>
               </div>
             </div>
 
@@ -1566,44 +1735,66 @@ const logoBackgrounds = [
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-4">
-                <GTabs
-                  v-model="viewMode"
-                  :items="viewOptions"
-                  :content="false"
-                  size="sm"
-                  aria-label="View"
-                />
+                <Tabs v-model="viewMode" :unmount-on-hide="false">
+                  <TabsList size="sm" aria-label="View">
+                    <TabsTrigger
+                      v-for="item in viewOptions"
+                      :key="item.value"
+                      :value="item.value"
+                      :disabled="item.disabled"
+                    >
+                      <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                      {{ item.label }}
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
                 <span class="gh-small text-gh-muted">Showing: {{ viewMode }}</span>
               </div>
-              <GTabs
-                v-model="sectionTab"
-                :items="sectionTabs"
-                variant="underline"
-                aria-label="Event sections"
-              >
-                <template #overview>
+              <Tabs v-model="sectionTab" :unmount-on-hide="false">
+                <TabsList variant="underline" aria-label="Event sections">
+                  <TabsTrigger
+                    v-for="item in sectionTabs"
+                    :key="item.value"
+                    :value="item.value"
+                    :disabled="item.disabled"
+                  >
+                    <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="overview">
                   <p class="gh-small text-gh-muted">
                     Overview panel. Tab into it from the active tab.
                   </p>
-                </template>
-                <template #participants>
+                </TabsContent>
+                <TabsContent value="participants">
                   <p class="gh-small text-gh-muted">
                     128 participants, 42 waiting for review.
                   </p>
-                </template>
-                <template #judging>
+                </TabsContent>
+                <TabsContent value="judging">
                   <p class="gh-small text-gh-muted">
                     Judging opens on Sunday.
                   </p>
-                </template>
-              </GTabs>
-              <GTabs
-                :items="viewOptions"
-                :content="false"
-                block
-                model-value="cards"
-                aria-label="Block view toggle"
-              />
+                </TabsContent>
+              </Tabs>
+              <Tabs default-value="cards" :unmount-on-hide="false">
+                <TabsList
+                  class="flex w-full"
+                  aria-label="Block view toggle"
+                >
+                  <TabsTrigger
+                    v-for="item in viewOptions"
+                    :key="item.value"
+                    :value="item.value"
+                    :disabled="item.disabled"
+                    class="flex-1"
+                  >
+                    <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </div>
 
@@ -1614,16 +1805,18 @@ const logoBackgrounds = [
                 Toast
               </h3>
               <p class="gh-small text-gh-muted">
-                <code class="gh-mono">useGToast().add({ title, description, color })</code>, the same shape as Nuxt UI's. Hover to pause, swipe right or press the × to dismiss, F8 to jump to them. Errors stay up longer.
+                <code class="gh-mono">toast.success(title, { description })</code> from vue-sonner (also <code class="gh-mono">toast.error</code>, <code class="gh-mono">toast.warning</code>, <code class="gh-mono">toast</code>). Hover to pause, swipe or press the × to dismiss. Give errors <code class="gh-mono">duration: 8000</code> so they stay up longer.
               </p>
             </div>
             <div class="flex flex-wrap gap-3">
-              <GButton
+              <Button
                 v-for="d in toastDemos"
                 :key="d.label"
-                :label="d.label"
+                variant="secondary"
                 @click="d.run"
-              />
+              >
+                {{ d.label }}
+              </Button>
             </div>
           </div>
 
@@ -1638,13 +1831,16 @@ const logoBackgrounds = [
                   One highlighted number per view at most. Changes stay grey: more isn't always good.
                 </p>
               </div>
-              <GButton
+              <Button
+                variant="secondary"
                 size="sm"
-                icon="material-symbols:refresh-rounded"
-                label="Show loading"
-                :loading="statsLoading"
+                :disabled="statsLoading"
                 @click="reloadStats"
-              />
+              >
+                <Spinner v-if="statsLoading" />
+                <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+                Show loading
+              </Button>
             </div>
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <GStatTile
@@ -1682,23 +1878,28 @@ const logoBackgrounds = [
 
           <!-- Empty state + skeleton -->
           <div class="grid gap-6 lg:grid-cols-2">
-            <GEmptyState
-              title="No submissions yet"
-              description="Teams' projects show up here once they submit. Submissions open on Sunday at 9am."
-              icon="material-symbols:folder-open-rounded"
+            <Empty
+              class="border-dashed"
             >
-              <template #actions>
-                <GButton
-                  variant="primary"
-                  icon="material-symbols:notifications-rounded"
-                  label="Remind teams"
-                />
-                <GButton
-                  variant="ghost"
-                  label="See the timeline"
-                />
-              </template>
-            </GEmptyState>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:folder-open-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No submissions yet</EmptyTitle>
+                <EmptyDescription>Teams' projects show up here once they submit. Submissions open on Sunday at 9am.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                  <Button>
+                    <Icon name="material-symbols:notifications-rounded" aria-hidden="true" />
+                    Remind teams
+                  </Button>
+                  <Button
+                    variant="ghost"
+                  >
+                    See the timeline
+                  </Button>
+              </EmptyContent>
+            </Empty>
             <div
               class="flex flex-col gap-4 rounded-gh border-[1.5px] border-gh-line bg-gh-surface p-5"
               aria-busy="true"
@@ -1712,30 +1913,31 @@ const logoBackgrounds = [
                 </p>
               </div>
               <div class="flex items-center gap-3">
-                <GSkeleton
-                  shape="circle"
-                  class="w-10"
+                <Skeleton
+                  class="w-10 aspect-square rounded-full"
                 />
                 <div class="flex flex-1 flex-col gap-2">
-                  <GSkeleton
-                    shape="text"
-                    class="w-1/3"
+                  <Skeleton
+                    class="w-1/3 h-[0.9em] rounded-[4px]"
                   />
-                  <GSkeleton
-                    shape="text"
-                    class="w-2/3"
+                  <Skeleton
+                    class="w-2/3 h-[0.9em] rounded-[4px]"
                   />
                 </div>
               </div>
-              <GSkeleton class="h-10 w-full" />
-              <GSkeleton class="h-10 w-full" />
-              <GEmptyState
-                size="sm"
-                :bordered="false"
-                title="No check-ins yet"
-                description="Scan a QR code to start."
-                icon="material-symbols:qr-code-scanner-rounded"
-              />
+              <Skeleton class="h-10 w-full" />
+              <Skeleton class="h-10 w-full" />
+              <Empty
+                class="gap-2 px-4 py-6"
+              >
+                <EmptyHeader>
+                  <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+                    <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
+                  </EmptyMedia>
+                  <EmptyTitle class="text-[15px]">No check-ins yet</EmptyTitle>
+                  <EmptyDescription>Scan a QR code to start.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </div>
           </div>
 
@@ -1750,13 +1952,16 @@ const logoBackgrounds = [
                   Calm: no shadows, thin dividers, a sticky label-style header. Click a header to sort (ascending, descending, off). Empty values stay last.
                 </p>
               </div>
-              <GButton
+              <Button
+                variant="secondary"
                 size="sm"
-                icon="material-symbols:refresh-rounded"
-                label="Show loading"
-                :loading="tableLoading"
+                :disabled="tableLoading"
                 @click="reloadTable"
-              />
+              >
+                <Spinner v-if="tableLoading" />
+                <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+                Show loading
+              </Button>
             </div>
             <div class="overflow-hidden rounded-gh border-[1.5px] border-gh-line">
               <GTable
@@ -1775,22 +1980,24 @@ const logoBackgrounds = [
                   <span :class="value ? '' : 'text-gh-muted'">{{ value ?? 'No team' }}</span>
                 </template>
                 <template #status-cell="{ row }">
-                  <GBadge
+                  <Badge
+                    :variant="badgeVariant(statusTone[row.original.status])"
                     size="sm"
-                    :tone="statusTone[row.original.status]"
-                    :label="row.original.status"
-                  />
+                  >
+                    {{ row.original.status }}
+                  </Badge>
                 </template>
                 <template #checkedIn-cell="{ value }">
                   <span :class="value ? 'gh-mono' : 'text-gh-muted'">{{ value ? `${String(value).padStart(2, '0')}:14` : 'Not yet' }}</span>
                 </template>
                 <template #actions-cell="{ row }">
-                  <GButton
+                  <Button
                     variant="ghost"
-                    size="sm"
-                    icon="material-symbols:history-rounded"
+                    size="icon-sm"
                     :aria-label="`Check-in history for ${row.original.name}`"
-                  />
+                  >
+                    <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+                  </Button>
                 </template>
               </GTable>
             </div>
@@ -1812,11 +2019,12 @@ const logoBackgrounds = [
                     class="max-h-80"
                   >
                     <template #status-cell="{ row }">
-                      <GBadge
+                      <Badge
+                        :variant="badgeVariant(statusTone[row.original.status])"
                         size="sm"
-                        :tone="statusTone[row.original.status]"
-                        :label="row.original.status"
-                      />
+                      >
+                        {{ row.original.status }}
+                      </Badge>
                     </template>
                   </GTable>
                 </div>
@@ -2019,26 +2227,28 @@ const logoBackgrounds = [
               />
             </template>
             <template #footer="{ collapsed }">
-              <GButton
+              <Button
                 variant="ghost"
                 size="sm"
-                icon="material-symbols:support-agent-rounded"
-                :label="collapsed ? undefined : 'Contact us'"
                 :aria-label="collapsed ? 'Contact us' : undefined"
-                :block="!collapsed"
-              />
+                :class="{ 'w-full': !collapsed }"
+              >
+                <Icon name="material-symbols:support-agent-rounded" aria-hidden="true" />
+                {{ collapsed ? undefined : 'Contact us' }}
+              </Button>
             </template>
             <template #main>
               <GPanel id="shell-demo-panel">
                 <template #header>
                   <GPanelHeader :title="shellDemoTitle">
                     <template #right>
-                      <GButton
+                      <Button
                         variant="secondary"
                         size="sm"
-                        icon="material-symbols:qr-code-2-rounded"
-                        label="My QR code"
-                      />
+                      >
+                        <Icon name="material-symbols:qr-code-2-rounded" aria-hidden="true" />
+                        My QR code
+                      </Button>
                     </template>
                   </GPanelHeader>
                 </template>
@@ -2047,14 +2257,16 @@ const logoBackgrounds = [
                     label="HackOMania 2026"
                     class="self-start"
                   />
-                  <GCard
+                  <Card
                     v-for="n in 4"
                     :key="n"
                   >
-                    <p class="text-gh-muted">
-                      {{ shellDemoTitle }} content block {{ n }}. The body scrolls under the header.
-                    </p>
-                  </GCard>
+                    <CardContent>
+                      <p class="text-gh-muted">
+                        {{ shellDemoTitle }} content block {{ n }}. The body scrolls under the header.
+                      </p>
+                    </CardContent>
+                  </Card>
                 </template>
               </GPanel>
             </template>
@@ -2062,18 +2274,35 @@ const logoBackgrounds = [
         </div>
         <div class="mt-8 grid gap-4 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
-            <span class="gh-label text-gh-muted">GLoading · in a panel</span>
+            <span class="gh-label text-gh-muted">Loading · in a panel</span>
             <div class="rounded-gh border-[1.5px] border-gh-line bg-gh-surface">
-              <GLoading label="Opening the event…" />
+              <Empty
+                role="status"
+                aria-live="polite"
+              >
+                <EmptyHeader>
+                  <Spinner class="size-6" aria-hidden="true" />
+                  <EmptyDescription class="font-semibold">Opening the event…</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </div>
           </div>
           <div class="flex flex-col gap-2">
-            <span class="gh-label text-gh-muted">GLoading page · auth checks, redirects</span>
+            <span class="gh-label text-gh-muted">Loading page · auth checks, redirects</span>
             <div class="loading-page-preview overflow-hidden rounded-gh border-[1.5px] border-gh-line">
-              <GLoading
-                page
-                label="Checking your session…"
-              />
+              <Empty
+                class="min-h-dvh bg-gh-bg"
+                role="status"
+                aria-live="polite"
+              >
+                <EmptyHeader>
+                  <EmptyMedia>
+                    <GLogo :wordmark="false" size="md" decorative />
+                  </EmptyMedia>
+                  <Spinner class="size-6" aria-hidden="true" />
+                  <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             </div>
           </div>
         </div>

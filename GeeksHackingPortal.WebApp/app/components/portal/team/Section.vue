@@ -59,28 +59,42 @@ const hasHackathonStarted = computed(() => {
           Event details, reminders and logistics, all in one place.
         </p>
       </div>
-      <GButton
-        :href="survivalGuideUrl"
-        target="_blank"
+      <Button
+        as-child
         variant="secondary"
         size="sm"
-        trailing-icon="material-symbols:open-in-new-rounded"
-        label="Open the guide"
         aria-label="Open the survival guide (opens in a new tab)"
-      />
+      >
+        <NuxtLink :to="survivalGuideUrl" external target="_blank" rel="noopener noreferrer">
+          Open the guide
+          <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+        </NuxtLink>
+      </Button>
     </div>
 
-    <GLoading
+    <Empty
       v-if="isLoading"
-      label="Loading your team…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading your team…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <GEmptyState
+    <Empty
       v-else-if="!isParticipant"
-      icon="material-symbols:person-off-rounded"
-      :title="`You're not taking part in ${hackathon?.name ?? 'this hackathon'}`"
-      description="Register for the event first. Once you're accepted you can form or join a team here."
-    />
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:person-off-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{{ `You're not taking part in ${hackathon?.name ?? 'this hackathon'}` }}</EmptyTitle>
+        <EmptyDescription>Register for the event first. Once you're accepted you can form or join a team here.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <PortalTeamParticipantWithoutTeam
       v-else-if="!hasTeam"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsAuthWhoAmIEndpointQueryKey,
   geeksHackingPortalApiEndpointsUsersProfileGetEndpointQueryKey,
@@ -7,11 +8,13 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Your profile: the name used on every registration (editable) and the account details that come
  * from GitHub (read-only).
  */
-const toast = useGToast()
 const queryClient = useQueryClient()
 const { data: user, isLoading } = useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint()
 const updateProfileMutation = useGeeksHackingPortalApiEndpointsUsersProfileUpdateEndpoint()
@@ -83,11 +86,7 @@ function handleSubmit(event: Event) {
         queryKey: geeksHackingPortalApiEndpointsUsersProfileGetEndpointQueryKey(),
       })
 
-      toast.add({
-        title: 'Profile saved',
-        description: 'Your name is updated on your registrations, emails and organiser views.',
-        tone: 'ok',
-      })
+      toast.success('Profile saved', { description: 'Your name is updated on your registrations, emails and organiser views.' })
     },
     onError(error) {
       console.error('Failed to update profile', error)
@@ -117,17 +116,25 @@ function handleSubmit(event: Event) {
           </p>
         </header>
 
-        <GLoading
+        <Empty
           v-if="isLoading"
-          label="Loading your profile…"
-        />
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading your profile…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
 
-        <GAlert
+        <Alert
           v-else-if="!user"
-          tone="err"
-          title="Couldn't load your profile"
-          description="Refresh the page to try again."
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load your profile</AlertTitle>
+          <AlertDescription>Refresh the page to try again.</AlertDescription>
+        </Alert>
 
         <template v-else>
           <!-- name -->
@@ -153,58 +160,60 @@ function handleSubmit(event: Event) {
               @submit.prevent="handleSubmit"
             >
               <div class="pf-form__names">
-                <GFormField
-                  label="First name"
-                  required
-                  :error="firstNameError"
-                >
-                  <GInput
+                <Field :data-invalid="!!firstNameError || undefined">
+                  <FieldLabel :for="`${uid}-first-name`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <Input
                     v-model="form.firstName"
                     autocomplete="given-name"
                     placeholder="Ada"
-                    :invalid="!!firstNameError"
                     required
+                    :id="`${uid}-first-name`"
+                    :aria-describedby="describedBy(firstNameError && `${uid}-first-name-error`)"
+                    :aria-invalid="!!firstNameError || undefined"
                   />
-                </GFormField>
-                <GFormField
-                  label="Last name"
-                  required
-                  :error="lastNameError"
-                >
-                  <GInput
+                  <FieldError v-if="firstNameError" :id="`${uid}-first-name-error`">{{ firstNameError }}</FieldError>
+                </Field>
+                <Field :data-invalid="!!lastNameError || undefined">
+                  <FieldLabel :for="`${uid}-last-name`">Last name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <Input
                     v-model="form.lastName"
                     autocomplete="family-name"
                     placeholder="Lovelace"
-                    :invalid="!!lastNameError"
                     required
+                    :id="`${uid}-last-name`"
+                    :aria-describedby="describedBy(lastNameError && `${uid}-last-name-error`)"
+                    :aria-invalid="!!lastNameError || undefined"
                   />
-                </GFormField>
+                  <FieldError v-if="lastNameError" :id="`${uid}-last-name-error`">{{ lastNameError }}</FieldError>
+                </Field>
               </div>
 
-              <GAlert
+              <Alert
                 v-if="saveError"
-                tone="err"
-                title="Not saved"
-                :description="saveError"
-              />
+                variant="destructive"
+              >
+                <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                <AlertTitle>Not saved</AlertTitle>
+                <AlertDescription>{{ saveError }}</AlertDescription>
+              </Alert>
 
               <div class="pf-form__actions">
-                <GButton
+                <Button
                   v-if="isDirty"
                   variant="ghost"
-                  label="Discard changes"
                   :disabled="isSubmitting"
                   @click="resetForm"
-                />
-                <GButton
+                >
+                  Discard changes
+                </Button>
+                <Button
+                  :disabled="!isDirty || isSubmitting"
                   type="submit"
-                  variant="primary"
-                  icon="material-symbols:save-rounded"
-                  label="Save name"
-                  :loading="isSubmitting"
-                  loading-label="Saving"
-                  :disabled="!isDirty"
-                />
+                >
+                  <Spinner v-if="isSubmitting" aria-label="Saving" />
+                  <Icon v-else name="material-symbols:save-rounded" aria-hidden="true" />
+                  Save name
+                </Button>
               </div>
             </form>
           </section>

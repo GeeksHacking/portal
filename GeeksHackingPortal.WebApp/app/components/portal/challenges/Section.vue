@@ -72,24 +72,38 @@ watch([selectedId, () => challenges.value.length], async () => {
     class="challenges"
     aria-label="Challenge statements"
   >
-    <GLoading
+    <Empty
       v-if="isLoading || !hackathonId"
-      label="Loading challenges…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading challenges…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <GAlert
+    <Alert
       v-else-if="error"
-      tone="err"
-      title="We couldn't load the challenges"
-      description="Refresh the page to try again."
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>We couldn't load the challenges</AlertTitle>
+      <AlertDescription>Refresh the page to try again.</AlertDescription>
+    </Alert>
 
-    <GEmptyState
+    <Empty
       v-else-if="challenges.length === 0"
-      icon="material-symbols:flag-rounded"
-      title="Challenge statements aren't out yet"
-      description="They'll appear here once the organisers release them. Check back closer to the event."
-    />
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Challenge statements aren't out yet</EmptyTitle>
+        <EmptyDescription>They'll appear here once the organisers release them. Check back closer to the event.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <TabsRoot
       v-else
@@ -184,7 +198,6 @@ watch([selectedId, () => challenges.value.length], async () => {
         </div>
       </TabsContent>
     </TabsRoot>
-
   </section>
 </template>
 

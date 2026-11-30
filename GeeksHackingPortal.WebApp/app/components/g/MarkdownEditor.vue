@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { Button } from '~/components/ui/button'
+import { Toggle } from '~/components/ui/toggle'
 import type { ChainedCommands, Editor } from '@tiptap/vue-3'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * GMarkdownEditor: rich-text editing that reads and writes Markdown (TipTap underneath).
@@ -15,8 +20,8 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
  *   move along it (WAI-ARIA toolbar). Ctrl/⌘+B, I, Shift+S, K (link), Z, Shift+Z work in the text.
  * - "Markdown" shows the raw Markdown in a textarea for people who prefer typing it.
  * - Only http(s) and mailto links. Pasted HTML is reduced to what the toolbar can make.
- * - Inside <GFormField> it is named by the field's label and picks up its description,
- *   invalid, required and disabled state.
+ * - Inside a <Field>, pass `id`, `invalid`, `required`, `disabled` and `aria-describedby` like any
+ *   control; the editing area is named by the <label for="id">.
  * Render the result with <GMarkdown>; both use the `.g-prose` styles.
  */
 defineOptions({ inheritAttrs: false })
@@ -37,7 +42,8 @@ const props = withDefaults(defineProps<{
 const model = defineModel<string | null>({ default: '' })
 
 const attrs = useAttrs()
-const { field, invalid, disabled, required, describedBy } = useGFieldControl(props)
+const { invalid, disabled, required } = toRefs(props)
+const ownDescribedBy = computed(() => attrs['aria-describedby'] as string | undefined)
 
 const mode = ref<'write' | 'markdown'>('write')
 const isMac = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -100,16 +106,24 @@ watch(model, (value) => {
 
 watch(disabled, value => editor.value?.setEditable(!value))
 
-// the writing area is a contenteditable <div>, so name and describe it with ARIA
+// the writing area is a contenteditable <div>, which a <label for> can't name: give the field's
+// label an id and point aria-labelledby at it, and let clicking the label focus the editor
+onMounted(() => {
+  const label = props.id ? document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(props.id)}"]`) : null
+  if (!label)
+    return
+  label.id ||= `${props.id}-label`
+  label.addEventListener('click', () => editor.value?.commands.focus())
+})
 const contentAttrs = computed(() => {
-  const labelledBy = !attrs['aria-label'] && field ? `${field.id.value}-label` : undefined
+  const labelledBy = !attrs['aria-label'] && props.id ? `${props.id}-label` : undefined
   return {
     'class': 'g-mde__content g-prose',
     'role': 'textbox',
     'aria-multiline': 'true',
     ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),
     ...(attrs['aria-label'] ? { 'aria-label': String(attrs['aria-label']) } : {}),
-    ...(describedBy.value ? { 'aria-describedby': describedBy.value } : {}),
+    ...(ownDescribedBy.value ? { 'aria-describedby': ownDescribedBy.value } : {}),
     ...(invalid.value ? { 'aria-invalid': 'true' } : {}),
     ...(required.value ? { 'aria-required': 'true' } : {}),
     'style': `min-height: calc(${props.minRows} * 1.7em + 24px)`,
@@ -287,14 +301,17 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
             class="g-mde__divider"
             aria-hidden="true"
           />
-          <button
-            type="button"
-            class="g-mde__tool"
+          <!-- formats you can turn on show as pressed; actions (undo, link…) are plain buttons -->
+          <component
+            :is="tool.isActive ? Toggle : Button"
+            v-bind="tool.isActive
+              ? { modelValue: !!(editor && tool.isActive(editor)), size: 'sm' }
+              : { variant: 'ghost', size: 'icon-sm', type: 'button' }"
+            class="g-mde__tool size-[34px] min-w-0 p-0 [&_.iconify]:size-5"
             :tabindex="index === focusIndex ? 0 : -1"
             :aria-label="tool.label"
             :title="tool.shortcut ? `${tool.label} (${tool.shortcut})` : tool.label"
             :aria-keyshortcuts="tool.shortcut ? tool.shortcut.replace('⌘', 'Meta+').replace('⇧', 'Shift+') : undefined"
-            :aria-pressed="tool.isActive && editor ? tool.isActive(editor) : undefined"
             :disabled="isDisabled(tool)"
             @mousedown.prevent
             @click="focusIndex = index; runTool(tool)"
@@ -303,7 +320,7 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
               :name="tool.icon"
               aria-hidden="true"
             />
-          </button>
+          </component>
         </template>
       </div>
       <p
@@ -318,24 +335,24 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
         role="group"
         aria-label="Editor view"
       >
-        <button
-          type="button"
-          class="g-mde__mode"
-          :aria-pressed="mode === 'write'"
+        <Toggle
+          size="sm"
+          class="h-auto min-w-0 px-2.5 py-1 text-[13px] font-bold data-[state=off]:text-gh-muted data-[state=on]:border-gh-line data-[state=on]:bg-gh-raised data-[state=on]:text-gh-text"
+          :model-value="mode === 'write'"
           :disabled="disabled"
           @click="setMode('write')"
         >
           Write
-        </button>
-        <button
-          type="button"
-          class="g-mde__mode"
-          :aria-pressed="mode === 'markdown'"
+        </Toggle>
+        <Toggle
+          size="sm"
+          class="h-auto min-w-0 px-2.5 py-1 text-[13px] font-bold data-[state=off]:text-gh-muted data-[state=on]:border-gh-line data-[state=on]:bg-gh-raised data-[state=on]:text-gh-text"
+          :model-value="mode === 'markdown'"
           :disabled="disabled"
           @click="setMode('markdown')"
         >
           Markdown
-        </button>
+        </Toggle>
       </div>
     </div>
 
@@ -349,75 +366,81 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
       v-if="mode === 'markdown'"
       class="g-mde__source"
     >
-      <GTextarea
+      <Textarea
         :model-value="model ?? ''"
-        :rows="minRows"
-        autoresize
-        :max-rows="40"
         spellcheck="true"
-        class="g-mde__textarea"
+        class="g-mde__textarea max-h-[calc(40*1.5em+22px)]"
+        :style="{ minHeight: `calc(${minRows} * 1.5em + 22px)` }"
         @update:model-value="model = $event"
         :aria-label="attrs['aria-label'] ? `${attrs['aria-label']} (Markdown)` : undefined"
       />
     </div>
 
-    <GModal
-      v-model:open="linkOpen"
-      :title="linkEditing ? 'Edit link' : 'Add link'"
-      size="sm"
-    >
-      <form
-        id="g-mde-link-form"
-        class="g-mde__link-form"
-        novalidate
-        @submit.prevent="applyLink"
-      >
-        <GFormField
-          label="Web address or email"
-          :error="linkError"
+    <Dialog v-model:open="linkOpen">
+      <DialogContent class="max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>{{ linkEditing ? 'Edit link' : 'Add link' }}</DialogTitle>
+        </DialogHeader>
+        <form
+          id="g-mde-link-form"
+          class="g-mde__link-form"
+          novalidate
+          @submit.prevent="applyLink"
         >
-          <GInput
-            v-model="linkUrl"
-            type="url"
-            inputmode="url"
-            placeholder="https://geekshacking.com"
-            autocomplete="url"
-            spellcheck="false"
-            autocapitalize="off"
-            autofocus
-            @update:model-value="linkError = ''"
-          />
-        </GFormField>
-        <GFormField
-          v-if="linkNeedsText"
-          label="Text to show"
-          hint="Optional. Uses the address if left empty."
-        >
-          <GInput v-model="linkText" />
-        </GFormField>
-      </form>
-      <template #footer>
-        <GButton
-          v-if="linkEditing"
-          variant="ghost"
-          icon="material-symbols:link-off-rounded"
-          label="Remove link"
-          class="mr-auto"
-          @click="removeLink"
-        />
-        <GButton
-          variant="secondary"
-          label="Cancel"
-          @click="linkOpen = false"
-        />
-        <GButton
-          variant="primary"
-          type="submit"
-          form="g-mde-link-form"
-          :label="linkEditing ? 'Save link' : 'Add link'"
-        />
-      </template>
-    </GModal>
+          <Field :data-invalid="!!linkError || undefined">
+            <FieldLabel :for="`${uid}-web-address-or`">Web address or email</FieldLabel>
+            <Input
+              v-model="linkUrl"
+              type="url"
+              inputmode="url"
+              placeholder="https://geekshacking.com"
+              autocomplete="url"
+              spellcheck="false"
+              autocapitalize="off"
+              autofocus
+              @update:model-value="linkError = ''"
+              :id="`${uid}-web-address-or`"
+              :aria-describedby="describedBy(linkError && `${uid}-web-address-or-error`)"
+              :aria-invalid="!!linkError || undefined"
+            />
+            <FieldError v-if="linkError" :id="`${uid}-web-address-or-error`">{{ linkError }}</FieldError>
+          </Field>
+          <Field v-if="linkNeedsText">
+            <FieldLabel :for="`${uid}-text-to-show`">Text to show</FieldLabel>
+            <Input
+              v-model="linkText"
+              :id="`${uid}-text-to-show`"
+              :aria-describedby="describedBy(`${uid}-text-to-show-hint`)"
+            />
+            <FieldDescription :id="`${uid}-text-to-show-hint`">Optional. Uses the address if left empty.</FieldDescription>
+          </Field>
+        </form>
+
+        <DialogFooter>
+          <Button
+            v-if="linkEditing"
+            variant="ghost"
+            class="mr-auto"
+            @click="removeLink"
+          >
+            <Icon name="material-symbols:link-off-rounded" aria-hidden="true" />
+            Remove link
+          </Button>
+          <Button
+            variant="secondary"
+            @click="linkOpen = false"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="g-mde-link-form"
+          >
+            {{ linkEditing ? 'Save link' : 'Add link' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
@@ -475,41 +498,6 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
   margin: 0 4px;
   background: var(--gh-line-soft);
 }
-.g-mde__tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  background: none;
-  color: var(--gh-text);
-  cursor: pointer;
-}
-.g-mde__tool > * {
-  width: 20px;
-  height: 20px;
-}
-.g-mde__tool:hover:not(:disabled) {
-  background: var(--gh-ghost-hover);
-}
-/* a format that's on: the brand's yellow block */
-.g-mde__tool[aria-pressed='true'] {
-  border-color: var(--gh-on-accent);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.g-mde__tool:disabled {
-  color: var(--gh-text-disabled);
-  cursor: not-allowed;
-}
-.g-mde__tool:focus-visible,
-.g-mde__mode:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
 .g-mde__hint {
   flex: 1 1 14rem;
   margin: 0;
@@ -527,27 +515,6 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
   border: var(--gh-border-width) solid var(--gh-line-soft);
   border-radius: var(--radius-gh-sm);
   background: var(--gh-surface);
-}
-.g-mde__mode {
-  padding: 4px 10px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: calc(var(--radius-gh-sm) - 2px);
-  background: none;
-  color: var(--gh-text-muted);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.g-mde__mode:hover:not(:disabled) {
-  color: var(--gh-text);
-}
-.g-mde__mode[aria-pressed='true'] {
-  border-color: var(--gh-line);
-  background: var(--gh-surface-raised);
-  color: var(--gh-text);
-}
-.g-mde__mode:disabled {
-  cursor: not-allowed;
 }
 
 /* writing area */

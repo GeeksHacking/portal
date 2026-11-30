@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
@@ -6,6 +7,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, ref, watch } from 'vue'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * The team's challenge pick. Choosing in the menu doesn't save by itself: "Save choice" does,
@@ -19,7 +23,6 @@ const props = defineProps<{
   selectedChallengeId: string | null
 }>()
 
-const toast = useGToast()
 const { refresh } = useMyTeamCache(() => props.hackathonId)
 
 const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: props.hackathonId })) })
@@ -63,7 +66,7 @@ async function saveChoice() {
     await selectChallengeMutation.mutateAsync({ path: { hackathonId: props.hackathonId, teamId: props.teamId }, body: { challengeId: choice.value } })
     await refresh()
     const picked = challenges.value.find(c => c.id === choice.value)
-    toast.add({ title: 'Challenge saved', description: picked?.title ? `${props.teamName} is working on “${picked.title}”.` : undefined, tone: 'ok' })
+    toast.success('Challenge saved', { description: picked?.title ? `${props.teamName} is working on “${picked.title}”.` : undefined })
   }
   catch (error) {
     saveError.value = getApiErrorMessage(error, 'We couldn\'t save your team\'s challenge. Try again.')
@@ -100,26 +103,37 @@ async function saveChoice() {
       </p>
     </div>
 
-    <GLoading
+    <Empty
       v-if="isLoading"
-      label="Loading challenges…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading challenges…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <GEmptyState
+    <Empty
       v-else-if="!challenges.length"
-      size="sm"
-      icon="material-symbols:flag-rounded"
-      title="No challenges yet"
-      description="Once the organisers release the challenge statements you can pick one here."
-    />
+      class="border-dashed gap-2 px-4 py-6"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+          <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle class="text-[15px]">No challenges yet</EmptyTitle>
+        <EmptyDescription>Once the organisers release the challenge statements you can pick one here.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <!-- locked -->
     <template v-else-if="isClosed">
-      <GAlert
-        tone="neutral"
-        title="Challenge selection has closed"
-        :description="currentChallenge ? 'Your team\'s pick is locked in.' : 'Your team didn\'t pick a challenge before the deadline. Talk to the organisers.'"
-      />
+      <Alert>
+        <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+        <AlertTitle>Challenge selection has closed</AlertTitle>
+        <AlertDescription>{{ currentChallenge ? 'Your team\'s pick is locked in.' : 'Your team didn\'t pick a challenge before the deadline. Talk to the organisers.' }}</AlertDescription>
+      </Alert>
       <div
         v-if="currentChallenge"
         class="pick__locked"
@@ -145,27 +159,40 @@ async function saveChoice() {
       novalidate
       @submit.prevent="saveChoice"
     >
-      <GFormField
-        label="Challenge statement"
-        :hint="currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.'"
-        :error="saveError"
+      <Field
         class="min-w-0 flex-1"
+        :data-invalid="!!saveError || undefined"
       >
-        <GSelect
-          v-model="choice"
-          :items="challengeItems"
-          placeholder="Choose a challenge"
-        />
-      </GFormField>
-      <GButton
+        <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+        <Select v-model="choice">
+          <SelectTrigger
+            :id="`${uid}-challenge-statement`"
+            :aria-describedby="describedBy((currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.') && `${uid}-challenge-statement-hint`, saveError && `${uid}-challenge-statement-error`)"
+            :aria-invalid="!!saveError || undefined"
+          >
+            <SelectValue placeholder="Choose a challenge" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="item in challengeItems"
+              :key="String(item.value)"
+              :value="item.value"
+            >
+              {{ item.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <FieldDescription v-if="currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.'" :id="`${uid}-challenge-statement-hint`">{{ currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.' }}</FieldDescription>
+        <FieldError v-if="saveError" :id="`${uid}-challenge-statement-error`">{{ saveError }}</FieldError>
+      </Field>
+      <Button
+        :disabled="!isDirty || selectChallengeMutation.isPending.value"
         type="submit"
-        variant="primary"
-        label="Save choice"
-        :disabled="!isDirty"
-        :loading="selectChallengeMutation.isPending.value"
-        loading-label="Saving"
         class="pick__save"
-      />
+      >
+        <Spinner v-if="selectChallengeMutation.isPending.value" aria-label="Saving" />
+        Save choice
+      </Button>
     </form>
 
     <NuxtLink

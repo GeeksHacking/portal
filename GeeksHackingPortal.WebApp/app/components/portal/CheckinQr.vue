@@ -38,38 +38,41 @@ async function show() {
 </script>
 
 <template>
-  <GButton
+  <Button
     variant="secondary"
     size="sm"
-    icon="material-symbols:qr-code-2-rounded"
-    label="My QR code"
     :disabled="!user?.id"
     @click="show"
-  />
-  <GModal
-    v-model:open="open"
-    title="Your QR Code"
-    description="Show this at check-in and when collecting resources."
-    size="sm"
   >
-    <div class="flex flex-col items-center gap-4">
-      <img
-        v-if="qrCodeDataUrl"
-        :src="qrCodeDataUrl"
-        alt="Your check-in QR code"
-        class="h-auto w-full max-w-[280px] rounded-gh border-[1.5px] border-gh-line bg-white sm:max-w-[300px]"
-      >
-      <p
-        v-if="teamName"
-        class="gh-small text-gh-muted"
-      >
-        {{ teamName }}
-      </p>
-      <GBadge
-        v-else
-        tone="err"
-        label="No Team"
-      />
-    </div>
-  </GModal>
+    <Icon name="material-symbols:qr-code-2-rounded" aria-hidden="true" />
+    My QR code
+  </Button>
+  <Dialog v-model:open="open">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>Your QR Code</DialogTitle>
+        <DialogDescription>Show this at check-in and when collecting resources.</DialogDescription>
+      </DialogHeader>
+      <div class="flex flex-col items-center gap-4">
+        <img
+          v-if="qrCodeDataUrl"
+          :src="qrCodeDataUrl"
+          alt="Your check-in QR code"
+          class="h-auto w-full max-w-[280px] rounded-gh border-[1.5px] border-gh-line bg-white sm:max-w-[300px]"
+        >
+        <p
+          v-if="teamName"
+          class="gh-small text-gh-muted"
+        >
+          {{ teamName }}
+        </p>
+        <Badge
+          v-else
+          variant="destructive"
+        >
+          No Team
+        </Badge>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>

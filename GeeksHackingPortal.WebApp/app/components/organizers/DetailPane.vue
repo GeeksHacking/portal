@@ -32,13 +32,14 @@ const emit = defineEmits<{ close: [] }>()
           <slot name="meta" />
         </div>
       </div>
-      <GButton
+      <Button
         variant="ghost"
-        size="sm"
-        icon="material-symbols:close-rounded"
+        size="icon-sm"
         :aria-label="closeLabel ?? 'Close'"
         @click="emit('close')"
-      />
+      >
+        <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+      </Button>
     </header>
     <div class="odp__body">
       <slot />

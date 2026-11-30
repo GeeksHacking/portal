@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonJudgesListJudgeItem } from '@geekshacking/portal-sdk'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonJudgesListEndpointQueryKey,
@@ -8,6 +9,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * Hackathon judges: each has a name, an active flag and a secret key. Secrets are hidden in the
@@ -25,7 +29,6 @@ const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
 
 const queryClient = useQueryClient()
-const toast = useGToast()
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 
 const {
@@ -54,10 +57,10 @@ async function copySecret(secret: string | undefined, name: string | undefined) 
     return
   try {
     await copy(secret)
-    toast.add({ tone: 'ok', title: `Copied ${name || 'the judge'}'s secret` })
+    toast.success(`Copied ${name || 'the judge'}'s secret`)
   }
   catch {
-    toast.add({ tone: 'err', title: 'Couldn\'t copy', description: 'Show the secret and copy it by hand.' })
+    toast.error('Couldn\'t copy', { description: 'Show the secret and copy it by hand.', duration: 8000 })
   }
 }
 
@@ -128,7 +131,7 @@ async function save() {
     }
     else {
       isFormOpen.value = false
-      toast.add({ tone: 'ok', title: editing.value ? `Saved ${name}` : `Added ${name}` })
+      toast.success(editing.value ? `Saved ${name}` : `Added ${name}`)
     }
   }
   catch (error) {
@@ -144,12 +147,12 @@ async function save() {
     <template #header>
       <GPanelHeader title="Judges">
         <template #right>
-          <GButton
-            variant="primary"
-            icon="material-symbols:person-add-rounded"
-            label="Add judge"
+          <Button
             @click="openCreate"
-          />
+          >
+            <Icon name="material-symbols:person-add-rounded" aria-hidden="true" />
+            Add judge
+          </Button>
         </template>
       </GPanelHeader>
     </template>
@@ -164,40 +167,47 @@ async function save() {
           Each judge has a secret key: treat it like a password.
         </p>
 
-        <GAlert
+        <Alert
           v-if="loadError && !judges.length"
-          tone="err"
-          title="Couldn't load judges"
-          :description="getApiErrorMessage(loadError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load judges</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div
           v-if="isLoading"
           class="jd-list jd-list--loading"
           aria-busy="true"
         >
-          <GSkeleton
+          <Skeleton
             v-for="i in 4"
             :key="i"
             class="jd-skeleton"
           />
         </div>
 
-        <GEmptyState
+        <Empty
           v-else-if="!judges.length && !loadError"
-          icon="material-symbols:balance-rounded"
-          title="No judges yet"
-          description="Add the people judging this hackathon. Each one gets a secret key."
+          class="border-dashed"
         >
-          <template #actions>
-            <GButton
-              variant="primary"
-              icon="material-symbols:person-add-rounded"
-              label="Add judge"
-              @click="openCreate"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:balance-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No judges yet</EmptyTitle>
+            <EmptyDescription>Add the people judging this hackathon. Each one gets a secret key.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                @click="openCreate"
+              >
+                <Icon name="material-symbols:person-add-rounded" aria-hidden="true" />
+                Add judge
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <ul
           v-else
@@ -212,133 +222,150 @@ async function save() {
               <p class="jd-row__name">
                 {{ judge.name || 'Unnamed judge' }}
               </p>
-              <GBadge
-                :tone="judge.active ? 'ok' : 'neutral'"
+              <Badge
+                :variant="badgeVariant(judge.active ? 'ok' : 'neutral')"
                 size="sm"
-                :label="judge.active ? 'Active' : 'Inactive'"
-              />
+              >
+                {{ judge.active ? 'Active' : 'Inactive' }}
+              </Badge>
             </div>
             <div class="jd-row__secret">
               <code
                 class="jd-secret"
                 :aria-label="revealedId === judge.id ? 'Secret' : 'Secret, hidden'"
               >{{ revealedId === judge.id ? judge.secret : maskSecret(judge.secret) }}</code>
-              <GButton
+              <Button
                 variant="ghost"
-                size="sm"
-                :icon="revealedId === judge.id ? 'material-symbols:visibility-off-rounded' : 'material-symbols:visibility-rounded'"
+                size="icon-sm"
+                :disabled="!judge.secret"
                 :aria-label="revealedId === judge.id ? `Hide ${judge.name}'s secret` : `Show ${judge.name}'s secret`"
                 :title="revealedId === judge.id ? 'Hide' : 'Show'"
                 :aria-pressed="revealedId === judge.id"
-                :disabled="!judge.secret"
                 @click="revealedId = revealedId === judge.id ? null : (judge.id ?? null)"
-              />
-              <GButton
+              >
+                <Icon :name="revealedId === judge.id ? 'material-symbols:visibility-off-rounded' : 'material-symbols:visibility-rounded'" aria-hidden="true" />
+              </Button>
+              <Button
                 v-if="canCopy"
                 variant="ghost"
-                size="sm"
-                icon="material-symbols:content-copy-rounded"
+                size="icon-sm"
+                :disabled="!judge.secret"
                 :aria-label="`Copy ${judge.name}'s secret`"
                 title="Copy"
-                :disabled="!judge.secret"
                 @click="copySecret(judge.secret, judge.name)"
-              />
+              >
+                <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+              </Button>
             </div>
-            <GButton
+            <Button
               variant="secondary"
               size="sm"
-              icon="material-symbols:edit-rounded"
-              label="Edit"
               :aria-label="`Edit ${judge.name || 'judge'}`"
               @click="openEdit(judge)"
-            />
+            >
+              <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+              Edit
+            </Button>
           </li>
         </ul>
       </div>
 
-      <GModal
-        v-model:open="isFormOpen"
-        :title="dialogTitle"
-        :description="issued ? 'Copy the secret now and send it to them privately. You can see it again later on this page.' : undefined"
-      >
-        <!-- the secret to hand over -->
-        <div
-          v-if="issued"
-          class="jd-issued"
-        >
-          <code class="jd-issued__secret">{{ issued.secret }}</code>
-          <GButton
-            v-if="canCopy"
-            variant="secondary"
-            icon="material-symbols:content-copy-rounded"
-            label="Copy secret"
-            @click="copySecret(issued.secret, issued.name)"
-          />
-        </div>
-
-        <form
-          v-else
-          id="jd-form"
-          class="jd-form"
-          novalidate
-          @submit.prevent="save"
-        >
-          <GFormField
-            label="Name"
-            required
-            :error="nameError"
-          >
-            <GInput
-              v-model="form.name"
-              autocomplete="off"
-              autofocus
-            />
-          </GFormField>
-          <template v-if="editing">
-            <GCheckbox
-              v-model="form.active"
-              label="Active"
-              description="Turn off for judges who are no longer judging."
-            />
-            <GCheckbox
-              v-model="form.regenerateSecret"
-              label="Issue a new secret"
-              description="Their current secret stops working. You'll see the new one after saving."
-            />
-          </template>
-          <GAlert
-            v-if="formError"
-            tone="err"
-            title="Not saved"
-            :description="formError"
-          />
-        </form>
-
-        <template #footer>
-          <GButton
+      <Dialog v-model:open="isFormOpen">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{{ dialogTitle }}</DialogTitle>
+            <DialogDescription>{{ issued ? 'Copy the secret now and send it to them privately. You can see it again later on this page.' : undefined }}</DialogDescription>
+          </DialogHeader>
+          <!-- the secret to hand over -->
+          <div
             v-if="issued"
-            variant="primary"
-            label="Done"
-            @click="isFormOpen = false"
-          />
-          <template v-else>
-            <GButton
-              variant="ghost"
-              label="Cancel"
-              :disabled="isSaving"
+            class="jd-issued"
+          >
+            <code class="jd-issued__secret">{{ issued.secret }}</code>
+            <Button
+              v-if="canCopy"
+              variant="secondary"
+              @click="copySecret(issued.secret, issued.name)"
+            >
+              <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+              Copy secret
+            </Button>
+          </div>
+
+          <form
+            v-else
+            id="jd-form"
+            class="jd-form"
+            novalidate
+            @submit.prevent="save"
+          >
+            <Field :data-invalid="!!nameError || undefined">
+              <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <Input
+                v-model="form.name"
+                autocomplete="off"
+                autofocus
+                :id="`${uid}-name`"
+                :aria-describedby="describedBy(nameError && `${uid}-name-error`)"
+                required
+                :aria-invalid="!!nameError || undefined"
+              />
+              <FieldError v-if="nameError" :id="`${uid}-name-error`">{{ nameError }}</FieldError>
+            </Field>
+            <template v-if="editing">
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="form.active" />
+                <span class="grid gap-0.5">
+                  <span>Active</span>
+                  <span class="text-[13px] text-gh-muted">Turn off for judges who are no longer judging.</span>
+                </span>
+              </Label>
+              <Label class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="form.regenerateSecret" />
+                <span class="grid gap-0.5">
+                  <span>Issue a new secret</span>
+                  <span class="text-[13px] text-gh-muted">Their current secret stops working. You'll see the new one after saving.</span>
+                </span>
+              </Label>
+            </template>
+            <Alert
+              v-if="formError"
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>Not saved</AlertTitle>
+              <AlertDescription>{{ formError }}</AlertDescription>
+            </Alert>
+          </form>
+
+
+          <DialogFooter>
+            <Button
+              v-if="issued"
               @click="isFormOpen = false"
-            />
-            <GButton
-              variant="primary"
-              type="submit"
-              form="jd-form"
-              :label="editing ? 'Save changes' : 'Add judge'"
-              :loading="isSaving"
-              loading-label="Saving"
-            />
-          </template>
-        </template>
-      </GModal>
+            >
+              Done
+            </Button>
+            <template v-else>
+              <Button
+                variant="ghost"
+                :disabled="isSaving"
+                @click="isFormOpen = false"
+              >
+                Cancel
+              </Button>
+              <Button
+                :disabled="isSaving"
+                type="submit"
+                form="jd-form"
+              >
+                <Spinner v-if="isSaving" aria-label="Saving" />
+                {{ editing ? 'Save changes' : 'Add judge' }}
+              </Button>
+            </template>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

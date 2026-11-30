@@ -1,26 +1,7 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
-import { CalendarDateTime, getLocalTimeZone, parseDateTime, today } from '@internationalized/date'
-import {
-  DatePickerAnchor,
-  DatePickerCalendar,
-  DatePickerCell,
-  DatePickerCellTrigger,
-  DatePickerContent,
-  DatePickerField,
-  DatePickerGrid,
-  DatePickerGridBody,
-  DatePickerGridHead,
-  DatePickerGridRow,
-  DatePickerHeadCell,
-  DatePickerHeader,
-  DatePickerHeading,
-  DatePickerInput,
-  DatePickerNext,
-  DatePickerPrev,
-  DatePickerRoot,
-  DatePickerTrigger,
-} from 'reka-ui'
+import { CalendarDate, CalendarDateTime, getLocalTimeZone, parseDateTime, today } from '@internationalized/date'
+import { DateFieldInput, DateFieldRoot } from 'reka-ui'
 
 /**
  * GDateTimePicker: a date and time, typed or picked from a calendar, in the portal's style.
@@ -29,8 +10,10 @@ import {
  *   gives, so it drops in for one), or '' when empty. No time zone: the forms treat it as SGT.
  * - The box has a segment per part (day, month, year, hour, minute) that you type into or change
  *   with the arrow keys; the calendar button opens a month grid plus the time.
- * - Inside <GFormField> it picks up its id (the label focuses the first segment), description,
- *   invalid, required and disabled state, like <GInput>.
+ * - Built from reka's DateField (the typed segments; shadcn has none) plus shadcn's Popover,
+ *   Calendar, Select and Button for the pop-up.
+ * - Inside a <Field>, pass `id`, `invalid`, `required`, `disabled` and `aria-describedby` like any
+ *   control; the label (`for` = id) names the group of segments.
  * - `min` / `max` (same string format) grey out days outside the range.
  */
 defineOptions({ inheritAttrs: false })
@@ -51,11 +34,12 @@ const props = withDefaults(defineProps<{
 const model = defineModel<string | null>()
 
 const attrs = useAttrs()
-const { field, id, invalid, disabled, required, describedBy } = useGFieldControl(props)
-// segments only say "day", "month"…: name the group after the field's label (or aria-label)
-const groupLabelledBy = computed(() => (attrs['aria-label'] || !field) ? undefined : `${field.id.value}-label`)
-// the time dropdowns inside are separate controls: don't hand them this field's id, error or required
-provide(G_FORM_FIELD_KEY, undefined)
+// segments only say "day", "month"…: name the group after the <label for="id"> (or aria-label)
+const groupLabel = ref<string>()
+onMounted(() => {
+  if (!attrs['aria-label'] && props.id)
+    groupLabel.value = document.querySelector(`label[for="${props.id}"]`)?.textContent?.replace(/\s*\*$/, '').trim() || undefined
+})
 
 function toDate(value: string | null | undefined): CalendarDateTime | undefined {
   if (!value)
@@ -133,13 +117,25 @@ function openingMonth(): DateValue {
   return minValue.value && minValue.value.compare(now) > 0 ? minValue.value : now
 }
 
+// the calendar works in whole days; picking one keeps the time already set (or 09:00)
+const calendarDay = computed<DateValue | undefined>({
+  get: () => value.value ? new CalendarDate(value.value.year, value.value.month, value.value.day) : undefined,
+  set: (day) => {
+    if (!day)
+      return
+    const current = value.value && 'hour' in value.value ? value.value : undefined
+    value.value = new CalendarDateTime(day.year, day.month, day.day, current?.hour ?? 9, current?.minute ?? 0)
+  },
+})
+const calendarPlaceholder = ref<DateValue>(new CalendarDate(placeholder.value.year, placeholder.value.month, 1))
+const asDay = (d?: DateValue) => d ? new CalendarDate(d.year, d.month, d.day) : undefined
+
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
-const { theme, sync } = useGPortalTheme(root)
 watch(open, (isOpen) => {
   if (isOpen) {
     placeholder.value = openingMonth()
-    sync()
+    calendarPlaceholder.value = asDay(placeholder.value)!
     makeRoomBelow()
   }
 })
@@ -184,35 +180,30 @@ const fieldAttrs = computed(() => {
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="g-dtp"
-    v-bind="wrapperAttrs"
-  >
-    <DatePickerRoot
-      :id="id"
-      v-model="value"
-      v-model:open="open"
-      v-model:placeholder="placeholder"
-      granularity="minute"
-      :locale="locale"
-      :min-value="minValue"
-      :max-value="maxValue"
-      :disabled="disabled"
-      :required="required"
-      :close-on-select="false"
-      fixed-weeks
+  <Popover v-model:open="open">
+    <div
+      ref="root"
+      class="w-full"
+      v-bind="wrapperAttrs"
     >
       <!-- the calendar opens centred under the whole field, not beside the small calendar button -->
-      <DatePickerAnchor class="g-dtp__anchor">
-        <DatePickerField
+      <PopoverAnchor as-child>
+        <DateFieldRoot
+          :id="id"
           v-slot="{ segments }"
-          class="g-dtp__field"
-          :class="{ 'g-dtp__field--invalid': invalid, 'g-dtp__field--disabled': disabled }"
+          v-model="value"
+          v-model:placeholder="placeholder"
+          granularity="minute"
+          :locale="locale"
+          :min-value="minValue"
+          :max-value="maxValue"
+          :disabled="disabled"
+          :required="required"
+          class="gh-field flex min-h-11 w-full items-center gap-2 py-0 pr-1.5 pl-3.5 text-[15px] tabular-nums"
           role="group"
-          :aria-labelledby="groupLabelledBy"
+          :aria-label="groupLabel"
           :aria-invalid="invalid || undefined"
-          :aria-describedby="describedBy"
+          :data-disabled="disabled || undefined"
           v-bind="fieldAttrs"
         >
           <div class="g-dtp__segments">
@@ -220,208 +211,146 @@ const fieldAttrs = computed(() => {
               v-for="item in segments"
               :key="item.part"
             >
-              <DatePickerInput
+              <DateFieldInput
                 v-if="item.part === 'literal'"
                 :part="item.part"
                 class="g-dtp__literal"
               >
                 {{ item.value }}
-              </DatePickerInput>
-              <DatePickerInput
+              </DateFieldInput>
+              <DateFieldInput
                 v-else
                 :part="item.part"
                 class="g-dtp__segment"
                 :class="{ 'g-dtp__segment--empty': !value }"
               >
                 {{ item.value }}
-              </DatePickerInput>
+              </DateFieldInput>
             </template>
           </div>
-          <DatePickerTrigger
-            class="g-dtp__trigger"
-            aria-label="Choose date and time"
-          >
-            <Icon
-              name="material-symbols:calendar-month-rounded"
-              aria-hidden="true"
-            />
-          </DatePickerTrigger>
-        </DatePickerField>
-      </DatePickerAnchor>
+          <PopoverTrigger as-child>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="text-gh-muted hover:text-gh-text [&_.iconify]:size-5"
+              aria-label="Choose date and time"
+              :disabled="disabled"
+            >
+              <Icon name="material-symbols:calendar-month-rounded" aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+        </DateFieldRoot>
+      </PopoverAnchor>
+    </div>
 
-      <DatePickerContent
-        class="g-dtp__content"
-        :data-gh-theme="theme"
-        side="bottom"
-        :side-offset="6"
-        align="center"
-        :collision-padding="12"
-      >
-        <DatePickerCalendar
-          v-slot="{ weekDays, grid }"
-          class="g-dtp__calendar"
+    <PopoverContent
+      class="w-auto p-0"
+      side="bottom"
+      :side-offset="6"
+      align="center"
+      :collision-padding="12"
+    >
+      <Calendar
+        v-model="calendarDay"
+        v-model:placeholder="calendarPlaceholder"
+        :locale="locale"
+        :min-value="asDay(minValue)"
+        :max-value="asDay(maxValue)"
+        :disabled="disabled"
+        fixed-weeks
+      />
+      <div class="flex flex-wrap items-center gap-2 border-t-(length:--gh-border-width) border-gh-line-soft px-3 py-2.5">
+        <span
+          :id="`${id ?? 'g-dtp'}-time-label`"
+          class="text-sm font-semibold"
+        >Time</span>
+        <div
+          class="flex items-center gap-1"
+          role="group"
+          :aria-labelledby="`${id ?? 'g-dtp'}-time-label`"
         >
-          <DatePickerHeader class="g-dtp__header">
-            <DatePickerPrev
-              class="g-dtp__nav"
-              aria-label="Previous month"
-            >
-              <Icon
-                name="material-symbols:chevron-left-rounded"
-                aria-hidden="true"
-              />
-            </DatePickerPrev>
-            <DatePickerHeading class="g-dtp__heading" />
-            <DatePickerNext
-              class="g-dtp__nav"
-              aria-label="Next month"
-            >
-              <Icon
-                name="material-symbols:chevron-right-rounded"
-                aria-hidden="true"
-              />
-            </DatePickerNext>
-          </DatePickerHeader>
-
-          <DatePickerGrid
-            v-for="month in grid"
-            :key="month.value.toString()"
-            class="g-dtp__grid"
+          <Select
+            v-model="hour12"
+            :disabled="disabled || !value"
           >
-            <DatePickerGridHead>
-              <DatePickerGridRow class="g-dtp__row">
-                <DatePickerHeadCell
-                  v-for="day in weekDays"
-                  :key="day"
-                  class="g-dtp__head-cell"
-                >
-                  {{ day }}
-                </DatePickerHeadCell>
-              </DatePickerGridRow>
-            </DatePickerGridHead>
-            <DatePickerGridBody>
-              <DatePickerGridRow
-                v-for="(weekDates, index) in month.rows"
-                :key="`week-${index}`"
-                class="g-dtp__row"
-              >
-                <DatePickerCell
-                  v-for="weekDate in weekDates"
-                  :key="weekDate.toString()"
-                  :date="weekDate"
-                  class="g-dtp__cell"
-                >
-                  <DatePickerCellTrigger
-                    :day="weekDate"
-                    :month="month.value"
-                    class="g-dtp__day"
-                  />
-                </DatePickerCell>
-              </DatePickerGridRow>
-            </DatePickerGridBody>
-          </DatePickerGrid>
-        </DatePickerCalendar>
-
-        <div class="g-dtp__time">
-          <span
-            :id="`${id ?? 'g-dtp'}-time-label`"
-            class="g-dtp__time-label"
-          >Time</span>
-          <div
-            class="g-dtp__time-selects"
-            role="group"
-            :aria-labelledby="`${id ?? 'g-dtp'}-time-label`"
-          >
-            <GSelect
-              v-model="hour12"
-              :items="hourItems"
+            <SelectTrigger
               size="sm"
               aria-label="Hour"
-              :disabled="disabled || !value"
-              class="g-dtp__time-select"
-            />
-            <span
-              class="g-dtp__colon"
-              aria-hidden="true"
-            >:</span>
-            <GSelect
-              v-model="minute"
-              :items="minuteItems"
+              class="w-[4.25rem]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in hourItems"
+                :key="item.value"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <span
+            class="font-bold"
+            aria-hidden="true"
+          >:</span>
+          <Select
+            v-model="minute"
+            :disabled="disabled || !value"
+          >
+            <SelectTrigger
               size="sm"
               aria-label="Minute"
-              :disabled="disabled || !value"
-              class="g-dtp__time-select"
-            />
-            <GSelect
-              v-model="period"
-              :items="periodItems"
+              class="w-[4.25rem]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in minuteItems"
+                :key="item.value"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            v-model="period"
+            :disabled="disabled || !value"
+          >
+            <SelectTrigger
               size="sm"
               aria-label="AM or PM"
-              :disabled="disabled || !value"
-              class="g-dtp__time-select g-dtp__time-select--period"
-            />
-          </div>
-          <GButton
-            variant="primary"
-            size="sm"
-            label="Done"
-            class="g-dtp__done"
-            @click="open = false"
-          />
+              class="ml-1 w-[4.75rem]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in periodItems"
+                :key="item.value"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </DatePickerContent>
-    </DatePickerRoot>
-  </div>
+        <Button
+          size="sm"
+          class="ml-auto"
+          @click="open = false"
+        >
+          Done
+        </Button>
+      </div>
+    </PopoverContent>
+  </Popover>
 </template>
 
-<!-- not scoped: the pop-up is teleported to <body> -->
 <style>
-.g-dtp {
-  width: 100%;
-}
-/* the calendar's anchor: the whole field */
-.g-dtp__anchor {
-  display: block;
-  width: 100%;
-}
-
-/* the box: same as GInput */
-.g-dtp__field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 6px 0 14px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  color: var(--gh-text);
-  font-family: var(--font-body);
-  font-size: 15px;
-  letter-spacing: var(--gh-tracking);
-  font-variant-numeric: tabular-nums;
-  transition:
-    box-shadow var(--gh-dur-fast) var(--ease-gh),
-    border-color var(--gh-dur-fast) var(--ease-gh);
-}
-.g-dtp__field:focus-within {
-  border-color: var(--gh-field-focus-border);
-  box-shadow: var(--gh-field-focus);
-}
-.g-dtp__field--invalid,
-.g-dtp__field--invalid:focus-within {
-  border-color: var(--gh-err);
-  box-shadow: var(--gh-field-error);
-}
-.g-dtp__field--disabled {
-  cursor: not-allowed;
-  background: var(--gh-surface-sunken);
-  border-color: var(--gh-line-disabled);
-  color: var(--gh-text-disabled);
-  box-shadow: none;
-}
-
+/* the typed segments: one per part (day, month, year, hour, minute) */
 .g-dtp__segments {
   display: flex;
   flex: 1;
@@ -448,162 +377,5 @@ const fieldAttrs = computed(() => {
   padding: 0;
   white-space: pre;
   color: var(--gh-text-muted);
-}
-
-.g-dtp__trigger,
-.g-dtp__nav {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  background: none;
-  color: var(--gh-text-muted);
-  cursor: pointer;
-}
-.g-dtp__trigger > *,
-.g-dtp__nav > * {
-  width: 20px;
-  height: 20px;
-}
-.g-dtp__trigger:hover,
-.g-dtp__nav:hover {
-  background: var(--gh-ghost-hover);
-  color: var(--gh-text);
-}
-.g-dtp__trigger:focus-visible,
-.g-dtp__nav:focus-visible,
-.g-dtp__day:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.g-dtp__trigger[data-disabled] {
-  cursor: not-allowed;
-  color: var(--gh-text-disabled);
-}
-
-/* the pop-up */
-.g-dtp__content {
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(20rem, calc(100vw - 24px));
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface-raised);
-  color: var(--gh-text);
-  box-shadow: var(--gh-shadow-overlay);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.g-dtp__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.g-dtp__heading {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-}
-.g-dtp__grid {
-  width: 100%;
-  border-collapse: collapse;
-}
-.g-dtp__row {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-.g-dtp__head-cell {
-  padding: 4px 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--gh-text-muted);
-  text-align: center;
-}
-.g-dtp__cell {
-  display: flex;
-  justify-content: center;
-  padding: 1px;
-}
-.g-dtp__day {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  outline: none;
-}
-.g-dtp__day:hover {
-  background: var(--gh-ghost-hover);
-}
-.g-dtp__day[data-outside-view] {
-  color: var(--gh-text-subtle);
-}
-.g-dtp__day[data-today] {
-  border-color: var(--gh-line);
-  font-weight: 700;
-}
-/* the picked day: the brand's yellow block */
-.g-dtp__day[data-selected] {
-  border-color: var(--gh-on-accent);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-  font-weight: 700;
-}
-.g-dtp__day[data-disabled],
-.g-dtp__day[data-unavailable] {
-  color: var(--gh-text-disabled);
-  text-decoration: line-through;
-  cursor: not-allowed;
-  background: none;
-}
-
-.g-dtp__time {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding-top: 12px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.g-dtp__time-label {
-  font-size: 14px;
-  font-weight: 700;
-}
-.g-dtp__time-selects {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.g-dtp__time-select { width: 4.25rem; }
-.g-dtp__time-select--period { width: 4.75rem; margin-left: 4px; }
-.g-dtp__colon {
-  font-weight: 700;
-  color: var(--gh-text-muted);
-}
-.g-dtp__done {
-  margin-left: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .g-dtp__content[data-state='open'] {
-    animation: g-dtp-in var(--gh-dur-fast) var(--ease-gh);
-  }
-}
-@keyframes g-dtp-in {
-  from { opacity: 0; transform: translateY(-4px); }
 }
 </style>

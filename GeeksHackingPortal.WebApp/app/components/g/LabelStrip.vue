@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * GLabelStrip: the wordmark's letter-spaced label bar (D accent), for section kickers and the
- * odd emphatic tag. Not a status badge (use GBadge) and not body text: keep it to a word or two.
+ * odd emphatic tag. Not a status badge (use <Badge>) and not body text: keep it to a word or two.
  *
  * - ink     (default) dark bar, page-coloured text; flips in dark mode.
  * - accent  yellow bar with dark text, for one standout label per view.

@@ -31,16 +31,21 @@ const dashboardPath = computed(() => (hackathonId.value ? `/dash/${hackathonId.v
           Your status and any review notes stay on your event page. Once you're approved you can form or join a team.
         </p>
         <div class="flex flex-col gap-3 sm:flex-row">
-          <GButton
-            :to="dashboardPath"
-            variant="primary"
-            label="Go to the event page"
-          />
-          <GButton
-            to="/dash"
+          <Button
+            as-child
+          >
+            <NuxtLink :to="dashboardPath">
+              Go to the event page
+            </NuxtLink>
+          </Button>
+          <Button
+            as-child
             variant="ghost"
-            label="Back to Explore"
-          />
+          >
+            <NuxtLink to="/dash">
+              Back to Explore
+            </NuxtLink>
+          </Button>
         </div>
       </div>
     </template>

@@ -75,18 +75,19 @@ function retry() {
         <code>{{ details }}</code>
       </details>
       <div class="gh-error__actions">
-        <GButton
-          variant="primary"
-          :label="code === 401 ? 'Sign in' : 'Back to the portal'"
+        <Button
           @click="goHome"
-        />
-        <GButton
+        >
+          {{ code === 401 ? 'Sign in' : 'Back to the portal' }}
+        </Button>
+        <Button
           v-if="code >= 500"
           variant="secondary"
-          icon="material-symbols:refresh-rounded"
-          label="Try again"
           @click="retry"
-        />
+        >
+          <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
+          Try again
+        </Button>
       </div>
     </div>
   </main>

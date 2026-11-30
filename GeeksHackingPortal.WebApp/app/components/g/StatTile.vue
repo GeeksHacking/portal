@@ -8,7 +8,7 @@ import type { RouteLocationRaw } from 'vue-router'
  * - `change` is a short comparison such as "+12 since yesterday"; `trend` picks the arrow. It stays
  *   neutral grey: more isn't always good, so it doesn't borrow the green/red status colours.
  * - `loading` swaps the value for skeletons and sets aria-busy.
- * - `to` makes the whole tile a link to the detail view (an action GCard).
+ * - `to` makes the whole tile a link to the detail view; it lifts on hover like a button.
  */
 const props = withDefaults(defineProps<{
   label: string
@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
   trend: 'flat',
 })
 
+const NuxtLink = resolveComponent('NuxtLink')
+
 const formatted = computed(() => {
   if (props.value === null || props.value === undefined || props.value === '')
     return '–'
@@ -39,56 +41,60 @@ const trendIcon = computed(() => ({
 </script>
 
 <template>
-  <GCard
-    :variant="to ? 'action' : 'plain'"
+  <component
+    :is="to ? NuxtLink : 'div'"
     :to="to"
-    :highlight="highlight"
-    class="g-stat"
+    class="block min-w-0 rounded-gh"
+    :class="to && 'cursor-pointer transition-[transform,box-shadow] duration-(--gh-dur-press) ease-(--ease-gh) gh-focus-visible focus-visible:outline-offset-3 hover:-translate-0.5 hover:shadow-gh-md active:translate-0 active:shadow-none'"
     :aria-busy="loading || undefined"
   >
-    <div class="g-stat__top">
-      <span class="g-stat__label">{{ label }}</span>
-      <Icon
-        v-if="icon"
-        :name="icon"
-        class="g-stat__icon"
-        aria-hidden="true"
-      />
-    </div>
-    <template v-if="loading">
-      <GSkeleton class="g-stat__skeleton-value" />
-      <GSkeleton
-        shape="text"
-        class="g-stat__skeleton-line"
-      />
-      <span class="sr-only">Loading {{ label }}</span>
-    </template>
-    <template v-else>
-      <p class="g-stat__value">
-        {{ formatted }}<span
-          v-if="unit"
-          class="g-stat__unit"
-        > {{ unit }}</span>
-      </p>
-      <p
-        v-if="change"
-        class="g-stat__change"
-      >
+    <Card
+      class="g-stat h-full gap-0 p-5"
+      :class="{ 'g-stat--highlight border-gh-highlight-edge bg-gh-highlight': highlight }"
+    >
+      <div class="g-stat__top">
+        <span class="g-stat__label">{{ label }}</span>
         <Icon
-          :name="trendIcon"
-          class="g-stat__trend"
+          v-if="icon"
+          :name="icon"
+          class="g-stat__icon"
           aria-hidden="true"
         />
-        <span>{{ change }}</span>
-      </p>
-      <p
-        v-if="hint"
-        class="g-stat__hint"
-      >
-        {{ hint }}
-      </p>
-    </template>
-  </GCard>
+      </div>
+      <template v-if="loading">
+        <Skeleton class="g-stat__skeleton-value" />
+        <Skeleton
+          class="g-stat__skeleton-line h-[0.9em] rounded-[4px]"
+        />
+        <span class="sr-only">Loading {{ label }}</span>
+      </template>
+      <template v-else>
+        <p class="g-stat__value">
+          {{ formatted }}<span
+            v-if="unit"
+            class="g-stat__unit"
+          > {{ unit }}</span>
+        </p>
+        <p
+          v-if="change"
+          class="g-stat__change"
+        >
+          <Icon
+            :name="trendIcon"
+            class="g-stat__trend"
+            aria-hidden="true"
+          />
+          <span>{{ change }}</span>
+        </p>
+        <p
+          v-if="hint"
+          class="g-stat__hint"
+        >
+          {{ hint }}
+        </p>
+      </template>
+    </Card>
+  </component>
 </template>
 
 <style scoped>
@@ -122,7 +128,7 @@ const trendIcon = computed(() => ({
   font-variant-numeric: tabular-nums;
   color: var(--gh-text);
 }
-.g-card--highlight .g-stat__value {
+.g-stat--highlight .g-stat__value {
   color: var(--gh-highlight-ink);
 }
 .g-stat__unit {

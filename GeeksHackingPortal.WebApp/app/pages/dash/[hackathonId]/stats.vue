@@ -162,26 +162,29 @@ const teamPresence = computed<GSegmentPart[]>(() => {
             v-if="updatedAt"
             class="st-updated"
           >Updated {{ new Date(updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }}</span>
-          <GButton
+          <Button
             variant="secondary"
-            icon="material-symbols:refresh-rounded"
-            label="Refresh"
-            :loading="isRefreshing"
-            loading-label="Refreshing"
+            :disabled="isRefreshing"
             @click="refresh"
-          />
+          >
+            <Spinner v-if="isRefreshing" aria-label="Refreshing" />
+            <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+            Refresh
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="st">
-        <GAlert
+        <Alert
           v-if="loadError && !everyone.length"
-          tone="err"
-          title="Couldn't load stats"
-          :description="getApiErrorMessage(loadError, 'Refresh to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load stats</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh to try again.') }}</AlertDescription>
+        </Alert>
 
         <!-- headline numbers -->
         <div class="st-tiles">
@@ -302,13 +305,16 @@ const teamPresence = computed<GSegmentPart[]>(() => {
                 :describe="(n) => `${n} ${n === 1 ? 'team' : 'teams'}`"
               />
             </div>
-            <GButton
+            <Button
               v-if="!challenges.length"
+              as-child
               variant="secondary"
-              label="Add challenges"
-              :to="`${base}/challenges`"
               class="st-fit"
-            />
+            >
+              <NuxtLink :to="`${base}/challenges`">
+                Add challenges
+              </NuxtLink>
+            </Button>
           </OrganizersStatsCard>
 
           <OrganizersStatsCard

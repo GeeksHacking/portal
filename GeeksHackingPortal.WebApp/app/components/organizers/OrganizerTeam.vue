@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonOrganizersInvitesListEndpointQueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonOrganizersListEndpointQueryKey,
@@ -18,6 +19,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
+
+// ids for label/control wiring
+const uid = useId()
 
 /**
  * The organiser team of one event (hackathon or standalone workshop): who's on it, and the
@@ -43,7 +47,6 @@ interface Invite {
 }
 
 const queryClient = useQueryClient()
-const toast = useGToast()
 const requestUrl = useRequestURL()
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 const enabled = { query: { enabled: computed(() => !!props.eventId) } }
@@ -111,7 +114,7 @@ async function remove(organizer: Organizer) {
     await deleteMutation.mutateAsync({ path: { ...eventPath(), userId: organizer.userId } } as never)
     confirmingRemoval.value = null
     await refreshOrganizers()
-    toast.add({ tone: 'ok', title: `Removed ${organizer.name || 'the organizer'}` })
+    toast.success(`Removed ${organizer.name || 'the organizer'}`)
   }
   catch (error) {
     const message = getErrorStatusCode(error) === 403
@@ -154,10 +157,10 @@ async function copyLink(code: string | undefined) {
     return
   try {
     await copy(inviteLink(code))
-    toast.add({ tone: 'ok', title: 'Invite link copied' })
+    toast.success('Invite link copied')
   }
   catch {
-    toast.add({ tone: 'err', title: 'Couldn\'t copy', description: 'Select the link and copy it by hand.' })
+    toast.error('Couldn\'t copy', { description: 'Select the link and copy it by hand.', duration: 8000 })
   }
 }
 
@@ -178,7 +181,7 @@ async function revoke(invite: Invite) {
     await revokeMutation.mutateAsync({ path: { ...eventPath(), inviteId: invite.id } } as never)
     confirmingRevoke.value = null
     await refreshInvites()
-    toast.add({ tone: 'ok', title: 'Invite link turned off' })
+    toast.success('Invite link turned off')
   }
   catch (error) {
     revokeError.value = { inviteId: invite.id, message: getApiErrorMessage(error, 'The link still works. Try again.') }
@@ -240,12 +243,12 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
     <template #header>
       <GPanelHeader title="Organizers">
         <template #right>
-          <GButton
-            variant="primary"
-            icon="material-symbols:person-add-rounded"
-            label="Invite organizers"
+          <Button
             @click="openInvite"
-          />
+          >
+            <Icon name="material-symbols:person-add-rounded" aria-hidden="true" />
+            Invite organizers
+          </Button>
         </template>
       </GPanelHeader>
     </template>
@@ -273,19 +276,21 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
             </p>
           </div>
 
-          <GAlert
+          <Alert
             v-if="organizersQuery.error.value && !organizers.length"
-            tone="err"
-            title="Couldn't load the team"
-            :description="getApiErrorMessage(organizersQuery.error.value, 'Refresh the page to try again.')"
-          />
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Couldn't load the team</AlertTitle>
+            <AlertDescription>{{ getApiErrorMessage(organizersQuery.error.value, 'Refresh the page to try again.') }}</AlertDescription>
+          </Alert>
 
           <div
             v-if="organizersQuery.isLoading.value"
             class="ot-list ot-list--loading"
             aria-busy="true"
           >
-            <GSkeleton
+            <Skeleton
               v-for="i in 3"
               :key="i"
               class="ot-skeleton"
@@ -317,21 +322,23 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                     {{ organizer.email }}
                   </p>
                 </div>
-                <GBadge
-                  size="sm"
+                <Badge
                   variant="outline"
-                  :icon="organizer.type === 'Admin' ? 'material-symbols:shield-person-rounded' : undefined"
-                  :label="organizer.type || 'Organizer'"
-                />
-                <GButton
+                  size="sm"
+                >
+                  <Icon v-if="organizer.type === 'Admin' ? 'material-symbols:shield-person-rounded' : undefined" :name="organizer.type === 'Admin' ? 'material-symbols:shield-person-rounded' : undefined" aria-hidden="true" />
+                  {{ organizer.type || 'Organizer' }}
+                </Badge>
+                <Button
                   v-if="amAdmin && !isMe(organizer) && confirmingRemoval !== organizer.userId"
                   variant="ghost"
                   size="sm"
-                  icon="material-symbols:person-remove-rounded"
-                  label="Remove"
                   :aria-label="`Remove ${organizer.name || 'organizer'}`"
                   @click="askRemove(organizer)"
-                />
+                >
+                  <Icon name="material-symbols:person-remove-rounded" aria-hidden="true" />
+                  Remove
+                </Button>
               </div>
 
               <div
@@ -344,21 +351,23 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                   Remove <strong>{{ organizer.name || 'this organizer' }}</strong>? They lose access to this {{ eventNoun }}'s dashboard.
                 </p>
                 <div class="ot-confirm__actions">
-                  <GButton
+                  <Button
                     variant="ghost"
                     size="sm"
-                    label="Keep"
                     :disabled="deleteMutation.isPending.value"
                     @click="confirmingRemoval = null"
-                  />
-                  <GButton
-                    variant="danger"
+                  >
+                    Keep
+                  </Button>
+                  <Button
+                    variant="destructive"
                     size="sm"
-                    label="Remove"
-                    :loading="deleteMutation.isPending.value"
-                    loading-label="Removing"
+                    :disabled="deleteMutation.isPending.value"
                     @click="remove(organizer)"
-                  />
+                  >
+                    <Spinner v-if="deleteMutation.isPending.value" aria-label="Removing" />
+                    Remove
+                  </Button>
                 </div>
               </div>
               <p
@@ -389,42 +398,48 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
             </p>
           </div>
 
-          <GAlert
+          <Alert
             v-if="invitesQuery.error.value && !invites.length"
-            tone="err"
-            title="Couldn't load invite links"
-            :description="getApiErrorMessage(invitesQuery.error.value, 'Refresh the page to try again.')"
-          />
+            variant="destructive"
+          >
+            <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+            <AlertTitle>Couldn't load invite links</AlertTitle>
+            <AlertDescription>{{ getApiErrorMessage(invitesQuery.error.value, 'Refresh the page to try again.') }}</AlertDescription>
+          </Alert>
 
           <div
             v-if="invitesQuery.isLoading.value"
             class="ot-list ot-list--loading"
             aria-busy="true"
           >
-            <GSkeleton
+            <Skeleton
               v-for="i in 2"
               :key="i"
               class="ot-skeleton"
             />
           </div>
 
-          <GEmptyState
+          <Empty
             v-else-if="!liveInvites.length && !invitesQuery.error.value"
-            size="sm"
-            bordered
-            icon="material-symbols:link-rounded"
-            :title="endedInvites.length ? 'No working links' : 'No invite links yet'"
-            :description="`Make a link and send it to the people helping you run this ${eventNoun}.`"
+            class="border-dashed gap-2 px-4 py-6"
           >
-            <template #actions>
-              <GButton
-                variant="secondary"
-                icon="material-symbols:add-link-rounded"
-                label="Make an invite link"
-                @click="openInvite"
-              />
-            </template>
-          </GEmptyState>
+            <EmptyHeader>
+              <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+                <Icon name="material-symbols:link-rounded" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle class="text-[15px]">{{ endedInvites.length ? 'No working links' : 'No invite links yet' }}</EmptyTitle>
+              <EmptyDescription>{{ `Make a link and send it to the people helping you run this ${eventNoun}.` }}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+                <Button
+                  variant="secondary"
+                  @click="openInvite"
+                >
+                  <Icon name="material-symbols:add-link-rounded" aria-hidden="true" />
+                  Make an invite link
+                </Button>
+            </EmptyContent>
+          </Empty>
 
           <ul
             v-else-if="liveInvites.length"
@@ -440,34 +455,37 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                 <div class="ot-row__who">
                   <p class="ot-row__name">
                     <code class="ot-code">{{ invite.code }}</code>
-                    <GBadge
-                      size="sm"
+                    <Badge
                       variant="outline"
-                      :label="invite.type || 'Volunteer'"
-                    />
+                      size="sm"
+                    >
+                      {{ invite.type || 'Volunteer' }}
+                    </Badge>
                   </p>
                   <p class="ot-row__meta">
                     {{ usesText(invite) }} · {{ expiryText(invite) }}
                   </p>
                 </div>
-                <GButton
+                <Button
                   v-if="canCopy"
                   variant="secondary"
                   size="sm"
-                  icon="material-symbols:content-copy-rounded"
-                  label="Copy link"
                   :aria-label="`Copy invite link ${invite.code}`"
                   @click="copyLink(invite.code)"
-                />
-                <GButton
+                >
+                  <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+                  Copy link
+                </Button>
+                <Button
                   v-if="confirmingRevoke !== invite.id"
                   variant="ghost"
                   size="sm"
-                  icon="material-symbols:link-off-rounded"
-                  label="Turn off"
                   :aria-label="`Turn off invite link ${invite.code}`"
                   @click="askRevoke(invite)"
-                />
+                >
+                  <Icon name="material-symbols:link-off-rounded" aria-hidden="true" />
+                  Turn off
+                </Button>
               </div>
               <div
                 v-if="!canCopy"
@@ -485,21 +503,23 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                   Turn off <strong>{{ invite.code }}</strong>? It stops working straight away. People who already joined stay on the team.
                 </p>
                 <div class="ot-confirm__actions">
-                  <GButton
+                  <Button
                     variant="ghost"
                     size="sm"
-                    label="Keep it"
                     :disabled="revokeMutation.isPending.value"
                     @click="confirmingRevoke = null"
-                  />
-                  <GButton
-                    variant="danger"
+                  >
+                    Keep it
+                  </Button>
+                  <Button
+                    variant="destructive"
                     size="sm"
-                    label="Turn off"
-                    :loading="revokeMutation.isPending.value"
-                    loading-label="Turning off"
+                    :disabled="revokeMutation.isPending.value"
                     @click="revoke(invite)"
-                  />
+                  >
+                    <Spinner v-if="revokeMutation.isPending.value" aria-label="Turning off" />
+                    Turn off
+                  </Button>
                 </div>
               </div>
               <p
@@ -543,134 +563,148 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
       </div>
 
       <!-- new invite link -->
-      <GModal
-        v-model:open="isInviteOpen"
-        :title="created ? 'Your invite link' : 'Invite organizers'"
-        :description="created ? 'Send it to the people you want on the team. Anyone with the link can join until it stops working.' : 'You\'ll get a link to send. It works for 7 days.'"
-      >
-        <div
-          v-if="created"
-          class="ot-created"
-        >
-          <code class="ot-created__link">{{ inviteLink(created.code) }}</code>
-          <GButton
-            v-if="canCopy"
-            variant="secondary"
-            icon="material-symbols:content-copy-rounded"
-            label="Copy link"
-            @click="copyLink(created.code)"
-          />
-          <dl class="ot-facts">
-            <div>
-              <dt>Joins as</dt>
-              <dd>{{ created.role }}</dd>
-            </div>
-            <div>
-              <dt>Uses</dt>
-              <dd>{{ created.maxUses ? `Up to ${created.maxUses}` : 'No limit' }}</dd>
-            </div>
-            <div>
-              <dt>Stops working</dt>
-              <dd>{{ created.expiresAt ? formatOrganizerDateTime(created.expiresAt) : 'Never' }}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <form
-          v-else
-          id="ot-invite-form"
-          class="ot-form"
-          novalidate
-          @submit.prevent="createInvite"
-        >
-          <fieldset class="ot-choice">
-            <legend class="ot-choice__legend">
-              They join as
-            </legend>
-            <label
-              v-for="choice in roleChoices"
-              :key="choice.value"
-              class="ot-choice__option"
-              :class="{ 'is-on': inviteForm.role === choice.value }"
-            >
-              <input
-                v-model="inviteForm.role"
-                type="radio"
-                name="ot-role"
-                :value="choice.value"
-              >
-              <Icon
-                :name="choice.icon"
-                aria-hidden="true"
-              />
-              <span>
-                <span class="ot-choice__label">{{ choice.label }}</span>
-                <span class="ot-choice__desc">{{ choice.description }}</span>
-              </span>
-            </label>
-          </fieldset>
-
-          <GCheckbox
-            v-model="inviteForm.limitUses"
-            label="Limit how many people can use it"
-            description="Otherwise anyone with the link can join until it expires."
-          />
-          <GFormField
-            v-if="inviteForm.limitUses"
-            label="Number of people"
-            required
-            :error="maxUsesError"
+      <Dialog v-model:open="isInviteOpen">
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{{ created ? 'Your invite link' : 'Invite organizers' }}</DialogTitle>
+            <DialogDescription>{{ created ? 'Send it to the people you want on the team. Anyone with the link can join until it stops working.' : 'You\'ll get a link to send. It works for 7 days.' }}</DialogDescription>
+          </DialogHeader>
+          <div
+            v-if="created"
+            class="ot-created"
           >
-            <GInput
-              v-model.number="inviteForm.maxUses"
-              type="number"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              class="ot-number"
-            />
-          </GFormField>
+            <code class="ot-created__link">{{ inviteLink(created.code) }}</code>
+            <Button
+              v-if="canCopy"
+              variant="secondary"
+              @click="copyLink(created.code)"
+            >
+              <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+              Copy link
+            </Button>
+            <dl class="ot-facts">
+              <div>
+                <dt>Joins as</dt>
+                <dd>{{ created.role }}</dd>
+              </div>
+              <div>
+                <dt>Uses</dt>
+                <dd>{{ created.maxUses ? `Up to ${created.maxUses}` : 'No limit' }}</dd>
+              </div>
+              <div>
+                <dt>Stops working</dt>
+                <dd>{{ created.expiresAt ? formatOrganizerDateTime(created.expiresAt) : 'Never' }}</dd>
+              </div>
+            </dl>
+          </div>
 
-          <GAlert
-            v-if="inviteError"
-            tone="err"
-            title="No link made"
-            :description="inviteError"
-          />
-        </form>
+          <form
+            v-else
+            id="ot-invite-form"
+            class="ot-form"
+            novalidate
+            @submit.prevent="createInvite"
+          >
+            <fieldset class="ot-choice">
+              <legend class="ot-choice__legend">
+                They join as
+              </legend>
+              <label
+                v-for="choice in roleChoices"
+                :key="choice.value"
+                class="ot-choice__option"
+                :class="{ 'is-on': inviteForm.role === choice.value }"
+              >
+                <input
+                  v-model="inviteForm.role"
+                  type="radio"
+                  name="ot-role"
+                  :value="choice.value"
+                >
+                <Icon
+                  :name="choice.icon"
+                  aria-hidden="true"
+                />
+                <span>
+                  <span class="ot-choice__label">{{ choice.label }}</span>
+                  <span class="ot-choice__desc">{{ choice.description }}</span>
+                </span>
+              </label>
+            </fieldset>
 
-        <template #footer>
-          <template v-if="created">
-            <GButton
-              variant="ghost"
-              label="Make another"
-              @click="openInvite"
-            />
-            <GButton
-              variant="primary"
-              label="Done"
-              @click="isInviteOpen = false"
-            />
-          </template>
-          <template v-else>
-            <GButton
-              variant="ghost"
-              label="Cancel"
-              :disabled="inviteMutation.isPending.value"
-              @click="isInviteOpen = false"
-            />
-            <GButton
-              variant="primary"
-              type="submit"
-              form="ot-invite-form"
-              icon="material-symbols:add-link-rounded"
-              label="Make link"
-              :loading="inviteMutation.isPending.value"
-              loading-label="Making link"
-            />
-          </template>
-        </template>
-      </GModal>
+            <Label class="items-start gap-2.5 text-[15px] font-normal">
+              <Checkbox v-model="inviteForm.limitUses" />
+              <span class="grid gap-0.5">
+                <span>Limit how many people can use it</span>
+                <span class="text-[13px] text-gh-muted">Otherwise anyone with the link can join until it expires.</span>
+              </span>
+            </Label>
+            <Field
+              v-if="inviteForm.limitUses"
+              :data-invalid="!!maxUsesError || undefined"
+            >
+              <FieldLabel :for="`${uid}-number-of-people`">Number of people<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <Input
+                v-model.number="inviteForm.maxUses"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                class="ot-number"
+                :id="`${uid}-number-of-people`"
+                :aria-describedby="describedBy(maxUsesError && `${uid}-number-of-people-error`)"
+                required
+                :aria-invalid="!!maxUsesError || undefined"
+              />
+              <FieldError v-if="maxUsesError" :id="`${uid}-number-of-people-error`">{{ maxUsesError }}</FieldError>
+            </Field>
+
+            <Alert
+              v-if="inviteError"
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>No link made</AlertTitle>
+              <AlertDescription>{{ inviteError }}</AlertDescription>
+            </Alert>
+          </form>
+
+
+          <DialogFooter>
+            <template v-if="created">
+              <Button
+                variant="ghost"
+                @click="openInvite"
+              >
+                Make another
+              </Button>
+              <Button
+                @click="isInviteOpen = false"
+              >
+                Done
+              </Button>
+            </template>
+            <template v-else>
+              <Button
+                variant="ghost"
+                :disabled="inviteMutation.isPending.value"
+                @click="isInviteOpen = false"
+              >
+                Cancel
+              </Button>
+              <Button
+                :disabled="inviteMutation.isPending.value"
+                type="submit"
+                form="ot-invite-form"
+              >
+                <Spinner v-if="inviteMutation.isPending.value" aria-label="Making link" />
+                <Icon v-else name="material-symbols:add-link-rounded" aria-hidden="true" />
+                Make link
+              </Button>
+            </template>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

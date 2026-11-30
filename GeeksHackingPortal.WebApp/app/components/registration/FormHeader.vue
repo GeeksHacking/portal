@@ -29,15 +29,18 @@ const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackath
           <span class="reg-header__event">{{ hackathon?.name ? `Registration · ${hackathon.name}` : 'Registration' }}</span>
         </span>
       </span>
-      <GButton
-        to="/"
+      <Button
+        as-child
         variant="ghost"
         size="sm"
-        icon="material-symbols:close-rounded"
-        label="Exit"
         aria-label="Exit registration"
         class="flex-none"
-      />
+      >
+        <NuxtLink to="/">
+          <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+          Exit
+        </NuxtLink>
+      </Button>
     </div>
   </header>
 </template>

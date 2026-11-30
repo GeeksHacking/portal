@@ -94,18 +94,26 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
     class="schedule"
     aria-label="Event schedule"
   >
-    <GLoading
+    <Empty
       v-if="isLoading"
-      label="Loading the schedule…"
-    />
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading the schedule…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <template v-else>
-      <GAlert
+      <Alert
         v-if="error"
-        tone="attention"
-        title="We couldn't load the latest schedule"
-        description="This is the standard timetable. Refresh to try again."
-      />
+        variant="attention"
+      >
+        <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't load the latest schedule</AlertTitle>
+        <AlertDescription>This is the standard timetable. Refresh to try again.</AlertDescription>
+      </Alert>
       <p class="schedule__note">
         All times are {{ HACKATHON_TIME_ZONE_LABEL }} (Singapore time).
       </p>

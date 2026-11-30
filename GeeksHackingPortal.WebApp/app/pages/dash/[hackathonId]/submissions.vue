@@ -141,43 +141,56 @@ function exportToExcel() {
     <template #header>
       <GPanelHeader title="Submissions">
         <template #right>
-          <GButton
+          <Button
             variant="secondary"
-            icon="material-symbols:download-rounded"
-            :label="visibleSubmissions.length === submissions.length ? 'Export to Excel' : `Export ${visibleSubmissions.length} to Excel`"
-            :disabled="!visibleSubmissions.length"
-            :loading="detailsLoading"
-            loading-label="Loading details"
+            :disabled="!visibleSubmissions.length || detailsLoading"
             @click="exportToExcel"
-          />
+          >
+            <Spinner v-if="detailsLoading" aria-label="Loading details" />
+            <Icon v-else name="material-symbols:download-rounded" aria-hidden="true" />
+            {{ visibleSubmissions.length === submissions.length ? 'Export to Excel' : `Export ${visibleSubmissions.length} to Excel` }}
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="sb">
-        <GAlert
+        <Alert
           v-if="loadError && !list.length"
-          tone="err"
-          title="Couldn't load submissions"
-          :description="getApiErrorMessage(loadError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load submissions</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div class="sb-toolbar">
-          <GSelect
-            v-model="challengeFilter"
-            :items="challengeOptions"
-            aria-label="Challenge"
-            class="sb-toolbar__select"
-          />
-          <GInput
-            v-model="searchQuery"
-            type="search"
-            icon="material-symbols:search-rounded"
-            placeholder="Search titles, teams, descriptions"
-            aria-label="Search submissions"
-            class="sb-toolbar__search"
-          />
+          <Select v-model="challengeFilter">
+            <SelectTrigger aria-label="Challenge" class="sb-toolbar__select">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in challengeOptions"
+                :key="String(item.value)"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <InputGroup class="sb-toolbar__search">
+            <InputGroupInput
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search titles, teams, descriptions"
+              aria-label="Search submissions"
+            />
+            <InputGroupAddon>
+              <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
         <p
           v-if="submissions.length"
@@ -199,32 +212,44 @@ function exportToExcel() {
               class="sb-box sb-box--loading"
               aria-busy="true"
             >
-              <GSkeleton
+              <Skeleton
                 v-for="i in 5"
                 :key="i"
                 class="sb-skeleton"
               />
             </div>
-            <GEmptyState
+            <Empty
               v-else-if="!list.length && !loadError"
-              icon="material-symbols:description-rounded"
-              title="No submissions yet"
-              description="Teams submit from their event page once submissions open."
-            />
-            <GEmptyState
-              v-else-if="!visibleSubmissions.length && list.length"
-              icon="material-symbols:search-off-rounded"
-              title="No submissions match"
-              description="Try another search or challenge."
+              class="border-dashed"
             >
-              <template #actions>
-                <GButton
-                  variant="secondary"
-                  label="Show all submissions"
-                  @click="clearFilters"
-                />
-              </template>
-            </GEmptyState>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:description-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No submissions yet</EmptyTitle>
+                <EmptyDescription>Teams submit from their event page once submissions open.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+            <Empty
+              v-else-if="!visibleSubmissions.length && list.length"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No submissions match</EmptyTitle>
+                <EmptyDescription>Try another search or challenge.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                  <Button
+                    variant="secondary"
+                    @click="clearFilters"
+                  >
+                    Show all submissions
+                  </Button>
+              </EmptyContent>
+            </Empty>
             <ul
               v-else-if="visibleSubmissions.length"
               class="sb-box sb-list"
@@ -256,10 +281,10 @@ function exportToExcel() {
               @close="close"
             >
               <template #meta>
-                <GBadge
-                  :label="selected.challengeTitle || 'No challenge'"
-                  icon="material-symbols:trophy-rounded"
-                />
+                <Badge>
+                  <Icon name="material-symbols:trophy-rounded" aria-hidden="true" />
+                  {{ selected.challengeTitle || 'No challenge' }}
+                </Badge>
               </template>
 
               <dl class="sb-facts">
@@ -284,7 +309,7 @@ function exportToExcel() {
                 </div>
               </dl>
 
-              <GSkeleton
+              <Skeleton
                 v-if="!selected.detailsLoaded"
                 class="sb-skeleton"
               />
@@ -352,12 +377,15 @@ function exportToExcel() {
           </template>
 
           <template #placeholder>
-            <GEmptyState
-              icon="material-symbols:description-rounded"
-              title="Pick a submission"
-              description="Its summary and links show here."
-              :bordered="false"
-            />
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:description-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Pick a submission</EmptyTitle>
+                <EmptyDescription>Its summary and links show here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </template>
         </OrganizersListDetail>
       </div>

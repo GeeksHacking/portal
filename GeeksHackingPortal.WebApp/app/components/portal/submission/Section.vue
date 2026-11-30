@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
@@ -13,6 +14,9 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, reactive, ref } from 'vue'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * The event's Submission page. One submission per team, final once sent, so the form ends in a
  * review step. States: event not started / no team / submitted (read-only) / not submitted
@@ -23,7 +27,6 @@ const routeHackathonId = computed(() => (route.params.hackathonId as string) ?? 
 const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: routeHackathonId.value })) })
 const hackathonId = computed(() => hackathon.value?.id ?? '')
 const shortCode = computed(() => hackathon.value?.shortCode ?? routeHackathonId.value)
-const toast = useGToast()
 const queryClient = useQueryClient()
 
 const { data: statusData, isLoading: isLoadingStatus } = useGeeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value) } })
@@ -161,7 +164,7 @@ async function confirmSubmit() {
     })
     await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpointQueryKey({ path: submissionsPath }) })
     showReview.value = false
-    toast.add({ title: 'Project submitted', description: `${teamData.value?.name ?? 'Your team'}'s submission is in. Good luck!`, tone: 'ok' })
+    toast.success('Project submitted', { description: `${teamData.value?.name ?? 'Your team'}'s submission is in. Good luck!` })
   }
   catch (error) {
     // field problems (e.g. the repository check) go back to the form, next to the field
@@ -211,41 +214,62 @@ const submittedLinks = computed(() => {
     class="sub"
     aria-label="Submission"
   >
-    <GLoading
+    <Empty
       v-if="isLoading"
-      label="Loading your submission…"
-    />
-
-    <GEmptyState
-      v-else-if="!hasHackathonStarted"
-      icon="material-symbols:schedule-rounded"
-      title="Submissions open once the hackathon begins"
-      :description="eventStart ? `The event starts ${formatWhen(eventStart)}.` : undefined"
-    />
-
-    <GEmptyState
-      v-else-if="!isParticipant || !hasTeam"
-      icon="material-symbols:group-rounded"
-      title="You need a team to submit"
-      description="Projects are submitted per team. Start or join one first."
+      role="status"
+      aria-live="polite"
     >
-      <template #actions>
-        <GButton
-          :to="`/${shortCode}/team`"
-          variant="primary"
-          icon="material-symbols:group-add-rounded"
-          label="Go to your team"
-        />
-      </template>
-    </GEmptyState>
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">Loading your submission…</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+
+    <Empty
+      v-else-if="!hasHackathonStarted"
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:schedule-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Submissions open once the hackathon begins</EmptyTitle>
+        <EmptyDescription>{{ eventStart ? `The event starts ${formatWhen(eventStart)}.` : undefined }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+
+    <Empty
+      v-else-if="!isParticipant || !hasTeam"
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:group-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>You need a team to submit</EmptyTitle>
+        <EmptyDescription>Projects are submitted per team. Start or join one first.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+          <Button
+            as-child
+          >
+            <NuxtLink :to="`/${shortCode}/team`">
+              <Icon name="material-symbols:group-add-rounded" aria-hidden="true" />
+              Go to your team
+            </NuxtLink>
+          </Button>
+      </EmptyContent>
+    </Empty>
 
     <!-- submitted -->
     <template v-else-if="submission">
-      <GAlert
-        tone="ok"
-        title="Your team has submitted"
-        :description="`Sent ${formatWhen(toDate(submission.submittedAt))}. Submissions can't be changed; talk to the organisers if something is wrong.`"
-      />
+      <Alert
+        variant="success"
+      >
+        <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+        <AlertTitle>Your team has submitted</AlertTitle>
+        <AlertDescription>{{ `Sent ${formatWhen(toDate(submission.submittedAt))}. Submissions can't be changed; talk to the organisers if something is wrong.` }}</AlertDescription>
+      </Alert>
 
       <article class="sub__card">
         <div class="flex flex-col gap-1">
@@ -309,12 +333,18 @@ const submittedLinks = computed(() => {
     </template>
 
     <!-- closed without a submission -->
-    <GEmptyState
+    <Empty
       v-else-if="windowState === 'closed'"
-      icon="material-symbols:lock-rounded"
-      title="Submissions have closed"
-      :description="`${teamData?.name ?? 'Your team'} didn't submit a project${closesAt ? ` before ${formatWhen(closesAt)}` : ''}. Talk to the organisers if you think this is wrong.`"
-    />
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Submissions have closed</EmptyTitle>
+        <EmptyDescription>{{ `${teamData?.name ?? 'Your team'} didn't submit a project${closesAt ? ` before ${formatWhen(closesAt)}` : ''}. Talk to the organisers if you think this is wrong.` }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <!-- form -->
     <template v-else>
@@ -330,28 +360,34 @@ const submittedLinks = computed(() => {
         </p>
       </div>
 
-      <GAlert
+      <Alert
         v-if="windowState === 'upcoming'"
-        tone="neutral"
-        title="Submissions aren't open yet"
-        :description="opensAt ? `You can submit from ${formatWhen(opensAt)}.` : 'The organisers will open submissions during the event.'"
-      />
-
-      <GAlert
-        v-if="!challengeId"
-        tone="attention"
-        title="Pick a challenge first"
-        description="Your submission is judged under your team's challenge statement. Choose one on the Team page."
       >
-        <template #actions>
-          <GButton
-            :to="`/${shortCode}/team`"
-            size="sm"
-            label="Choose a challenge"
-            trailing-icon="material-symbols:arrow-forward-rounded"
-          />
-        </template>
-      </GAlert>
+        <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+        <AlertTitle>Submissions aren't open yet</AlertTitle>
+        <AlertDescription>{{ opensAt ? `You can submit from ${formatWhen(opensAt)}.` : 'The organisers will open submissions during the event.' }}</AlertDescription>
+      </Alert>
+
+      <Alert
+        v-if="!challengeId"
+        variant="attention"
+      >
+        <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+        <AlertTitle>Pick a challenge first</AlertTitle>
+        <AlertDescription>Your submission is judged under your team's challenge statement. Choose one on the Team page.</AlertDescription>
+        <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
+            <Button
+              as-child
+              variant="secondary"
+              size="sm"
+            >
+              <NuxtLink :to="`/${shortCode}/team`">
+                Choose a challenge
+                <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+        </div>
+      </Alert>
 
       <form
         ref="formEl"
@@ -371,162 +407,191 @@ const submittedLinks = computed(() => {
           <span><span class="sr-only">Challenge: </span>{{ teamChallenge }}</span>
         </p>
 
-        <GFormField
-          label="Project title"
-          required
-          :disabled="!isOpen"
-          :error="errors.title"
+        <Field
+          :data-invalid="!!errors.title || undefined"
+          :data-disabled="!isOpen || undefined"
         >
-          <GInput
+          <FieldLabel :for="`${uid}-project-title`">Project title<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="form.title"
             autocomplete="off"
-          />
-        </GFormField>
-
-        <GFormField
-          label="Summary"
-          required
-          :disabled="!isOpen"
-          :error="errors.summary"
-          hint="What it does, who it's for and how you built it."
-        >
-          <GTextarea
-            v-model="form.summary"
-            :rows="4"
-            autoresize
-            :max-rows="12"
-          />
-        </GFormField>
-
-        <div class="sub__grid">
-          <GFormField
-            label="Repository link"
+            :id="`${uid}-project-title`"
+            :aria-describedby="describedBy(errors.title && `${uid}-project-title-error`)"
             required
             :disabled="!isOpen"
-            :error="errors.repoUri"
-            hint="GitHub or another public repository."
+            :aria-invalid="!!errors.title || undefined"
+          />
+          <FieldError v-if="errors.title" :id="`${uid}-project-title-error`">{{ errors.title }}</FieldError>
+        </Field>
+
+        <Field
+          :data-invalid="!!errors.summary || undefined"
+          :data-disabled="!isOpen || undefined"
+        >
+          <FieldLabel :for="`${uid}-summary`">Summary<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Textarea
+            class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
+            v-model="form.summary"
+            :id="`${uid}-summary`"
+            :aria-describedby="describedBy(`${uid}-summary-hint`, errors.summary && `${uid}-summary-error`)"
+            required
+            :disabled="!isOpen"
+            :aria-invalid="!!errors.summary || undefined"
+          />
+          <FieldDescription :id="`${uid}-summary-hint`">What it does, who it's for and how you built it.</FieldDescription>
+          <FieldError v-if="errors.summary" :id="`${uid}-summary-error`">{{ errors.summary }}</FieldError>
+        </Field>
+
+        <div class="sub__grid">
+          <Field
+            :data-invalid="!!errors.repoUri || undefined"
+            :data-disabled="!isOpen || undefined"
           >
-            <GInput
+            <FieldLabel :for="`${uid}-repository-link`">Repository link<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <Input
               v-model="form.repoUri"
               type="url"
               inputmode="url"
               autocomplete="url"
               spellcheck="false"
               placeholder="https://github.com/…"
+              :id="`${uid}-repository-link`"
+              :aria-describedby="describedBy(`${uid}-repository-link-hint`, errors.repoUri && `${uid}-repository-link-error`)"
+              required
+              :disabled="!isOpen"
+              :aria-invalid="!!errors.repoUri || undefined"
             />
-          </GFormField>
+            <FieldDescription :id="`${uid}-repository-link-hint`">GitHub or another public repository.</FieldDescription>
+            <FieldError v-if="errors.repoUri" :id="`${uid}-repository-link-error`">{{ errors.repoUri }}</FieldError>
+          </Field>
 
-          <GFormField
-            label="Slides link"
-            required
-            :disabled="!isOpen"
-            :error="errors.slidesUri"
-            hint="Make sure anyone with the link can view it."
+          <Field
+            :data-invalid="!!errors.slidesUri || undefined"
+            :data-disabled="!isOpen || undefined"
           >
-            <GInput
+            <FieldLabel :for="`${uid}-slides-link`">Slides link<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <Input
               v-model="form.slidesUri"
               type="url"
               inputmode="url"
               autocomplete="url"
               spellcheck="false"
               placeholder="https://"
+              :id="`${uid}-slides-link`"
+              :aria-describedby="describedBy(`${uid}-slides-link-hint`, errors.slidesUri && `${uid}-slides-link-error`)"
+              required
+              :disabled="!isOpen"
+              :aria-invalid="!!errors.slidesUri || undefined"
             />
-          </GFormField>
+            <FieldDescription :id="`${uid}-slides-link-hint`">Make sure anyone with the link can view it.</FieldDescription>
+            <FieldError v-if="errors.slidesUri" :id="`${uid}-slides-link-error`">{{ errors.slidesUri }}</FieldError>
+          </Field>
         </div>
 
-        <GFormField
-          label="Demo link"
-          :disabled="!isOpen"
-          :error="errors.demoUri"
-          hint="Optional. A live site or a video walkthrough."
+        <Field
+          :data-invalid="!!errors.demoUri || undefined"
+          :data-disabled="!isOpen || undefined"
         >
-          <GInput
+          <FieldLabel :for="`${uid}-demo-link`">Demo link</FieldLabel>
+          <Input
             v-model="form.demoUri"
             type="url"
             inputmode="url"
             autocomplete="url"
             spellcheck="false"
             placeholder="https://"
+            :id="`${uid}-demo-link`"
+            :aria-describedby="describedBy(`${uid}-demo-link-hint`, errors.demoUri && `${uid}-demo-link-error`)"
+            :disabled="!isOpen"
+            :aria-invalid="!!errors.demoUri || undefined"
           />
-        </GFormField>
+          <FieldDescription :id="`${uid}-demo-link-hint`">Optional. A live site or a video walkthrough.</FieldDescription>
+          <FieldError v-if="errors.demoUri" :id="`${uid}-demo-link-error`">{{ errors.demoUri }}</FieldError>
+        </Field>
 
-        <GButton
-          type="submit"
-          variant="primary"
-          icon="material-symbols:fact-check-rounded"
-          label="Review and submit"
+        <Button
           :disabled="!isOpen || !challengeId"
+          type="submit"
           class="self-start"
-        />
+        >
+          <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+          Review and submit
+        </Button>
       </form>
     </template>
 
     <!-- review -->
-    <GModal
-      v-model:open="showReview"
-      title="Submit this project?"
-      description="Check everything carefully. You can't edit the submission after it's sent."
-    >
-      <dl class="sub__review">
-        <div>
-          <dt>Team</dt>
-          <dd>{{ teamData?.name }}</dd>
-        </div>
-        <div v-if="teamChallenge">
-          <dt>Challenge</dt>
-          <dd>{{ teamChallenge }}</dd>
-        </div>
-        <div>
-          <dt>Title</dt>
-          <dd>{{ form.title.trim() }}</dd>
-        </div>
-        <div>
-          <dt>Summary</dt>
-          <dd class="whitespace-pre-line">
-            {{ form.summary.trim() }}
-          </dd>
-        </div>
-        <div>
-          <dt>Repository</dt>
-          <dd class="sub__review-url">
-            {{ form.repoUri.trim() }}
-          </dd>
-        </div>
-        <div>
-          <dt>Slides</dt>
-          <dd class="sub__review-url">
-            {{ form.slidesUri.trim() }}
-          </dd>
-        </div>
-        <div>
-          <dt>Demo</dt>
-          <dd :class="form.demoUri.trim() ? 'sub__review-url' : 'sub__review-none'">
-            {{ form.demoUri.trim() || 'None' }}
-          </dd>
-        </div>
-      </dl>
-      <GAlert
-        v-if="submitError"
-        tone="err"
-        title="Not submitted"
-        :description="submitError"
-        class="mt-4"
-      />
-      <template #footer>
-        <GButton
-          variant="ghost"
-          label="Keep editing"
-          @click="showReview = false"
-        />
-        <GButton
-          variant="primary"
-          label="Submit project"
-          :loading="createSubmission.isPending.value"
-          loading-label="Submitting"
-          @click="confirmSubmit"
-        />
-      </template>
-    </GModal>
+    <Dialog v-model:open="showReview">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Submit this project?</DialogTitle>
+          <DialogDescription>Check everything carefully. You can't edit the submission after it's sent.</DialogDescription>
+        </DialogHeader>
+        <dl class="sub__review">
+          <div>
+            <dt>Team</dt>
+            <dd>{{ teamData?.name }}</dd>
+          </div>
+          <div v-if="teamChallenge">
+            <dt>Challenge</dt>
+            <dd>{{ teamChallenge }}</dd>
+          </div>
+          <div>
+            <dt>Title</dt>
+            <dd>{{ form.title.trim() }}</dd>
+          </div>
+          <div>
+            <dt>Summary</dt>
+            <dd class="whitespace-pre-line">
+              {{ form.summary.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Repository</dt>
+            <dd class="sub__review-url">
+              {{ form.repoUri.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Slides</dt>
+            <dd class="sub__review-url">
+              {{ form.slidesUri.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Demo</dt>
+            <dd :class="form.demoUri.trim() ? 'sub__review-url' : 'sub__review-none'">
+              {{ form.demoUri.trim() || 'None' }}
+            </dd>
+          </div>
+        </dl>
+        <Alert
+          v-if="submitError"
+          variant="destructive"
+          class="mt-4"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not submitted</AlertTitle>
+          <AlertDescription>{{ submitError }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            @click="showReview = false"
+          >
+            Keep editing
+          </Button>
+          <Button
+            :disabled="createSubmission.isPending.value"
+            @click="confirmSubmit"
+          >
+            <Spinner v-if="createSubmission.isPending.value" aria-label="Submitting" />
+            Submit project
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>
 

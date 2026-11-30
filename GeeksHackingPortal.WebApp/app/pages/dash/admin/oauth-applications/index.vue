@@ -4,6 +4,9 @@ import {
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Every OAuth app on the portal, from all admins (read-only; owners change their own apps from
  * My OAuth apps). The API lists them most recently signed-in first.
@@ -47,41 +50,61 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
 
     <template #body>
       <div class="ad">
-        <GLoading
+        <Empty
           v-if="isLoadingUser || (isAdmin && directoryQuery.isLoading.value)"
-          label="Loading apps…"
-        />
-
-        <GEmptyState
-          v-else-if="!isAdmin"
-          icon="material-symbols:lock-rounded"
-          title="Only admins can do this"
-          description="The list of OAuth apps is for portal admins."
-          bordered
-        />
-
-        <GAlert
-          v-else-if="directoryQuery.error.value && !apps.length"
-          tone="err"
-          title="Couldn't load apps"
-          :description="getApiErrorMessage(directoryQuery.error.value, 'Refresh to try again.')"
-        />
-
-        <GEmptyState
-          v-else-if="!apps.length"
-          icon="material-symbols:apps-rounded"
-          title="No OAuth apps yet"
-          description="Apps added by any admin show here."
-          bordered
+          role="status"
+          aria-live="polite"
         >
-          <template #actions>
-            <GButton
-              variant="secondary"
-              label="Go to My OAuth apps"
-              to="/dash/oauth-applications"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading apps…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Empty
+          v-else-if="!isAdmin"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Only admins can do this</EmptyTitle>
+            <EmptyDescription>The list of OAuth apps is for portal admins.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Alert
+          v-else-if="directoryQuery.error.value && !apps.length"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load apps</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(directoryQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+        </Alert>
+
+        <Empty
+          v-else-if="!apps.length"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:apps-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No OAuth apps yet</EmptyTitle>
+            <EmptyDescription>Apps added by any admin show here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                as-child
+                variant="secondary"
+              >
+                <NuxtLink to="/dash/oauth-applications">
+                  Go to My OAuth apps
+                </NuxtLink>
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <template v-else>
           <p class="ad-intro">
@@ -114,25 +137,33 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
           </div>
 
           <div class="ad-controls">
-            <GTabs
-              v-model="kind"
-              :items="kindTabs"
-              :content="false"
-              size="sm"
-              aria-label="Kind of app"
-            />
-            <GFormField
-              label="Find an app"
-              hide-label
-              class="ad-search"
-            >
-              <GInput
-                v-model="search"
-                type="search"
-                icon="material-symbols:search-rounded"
-                placeholder="Find by name, client ID or owner"
-              />
-            </GFormField>
+            <Tabs v-model="kind" :unmount-on-hide="false">
+              <TabsList size="sm" aria-label="Kind of app">
+                <TabsTrigger
+                  v-for="item in kindTabs"
+                  :key="item.value"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                >
+                  <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                  {{ item.label }}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Field class="ad-search">
+              <FieldLabel :for="`${uid}-find-an-app`" class="sr-only">Find an app</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  v-model="search"
+                  type="search"
+                  placeholder="Find by name, client ID or owner"
+                  :id="`${uid}-find-an-app`"
+                />
+                <InputGroupAddon>
+                  <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
           </div>
 
           <p
@@ -188,12 +219,13 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                       >
                         {{ app.displayName || 'Untitled app' }}
                       </NuxtLink>
-                      <GBadge
+                      <Badge
                         variant="outline"
                         size="sm"
-                        :icon="app.platform === 'Native' ? 'material-symbols:devices-rounded' : 'material-symbols:dns-rounded'"
-                        :label="app.platform ?? 'Web'"
-                      />
+                      >
+                        <Icon :name="app.platform === 'Native' ? 'material-symbols:devices-rounded' : 'material-symbols:dns-rounded'" aria-hidden="true" />
+                        {{ app.platform ?? 'Web' }}
+                      </Badge>
                     </div>
                     <code class="ad-app__id">{{ app.clientId }}</code>
                   </th>
@@ -201,11 +233,12 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                     <template v-if="app.ownerName || app.ownerEmail">
                       <span class="ad-owner">
                         {{ app.ownerName }}
-                        <GBadge
+                        <Badge
                           v-if="isMine(app.ownerUserId)"
                           size="sm"
-                          label="You"
-                        />
+                        >
+                          You
+                        </Badge>
                       </span>
                       <span class="ad-sub">{{ app.ownerEmail }}</span>
                     </template>

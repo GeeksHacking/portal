@@ -22,6 +22,9 @@ import {
   waitedFor,
 } from '~/utils/participant-review'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * One hackathon application in the review queue: who they are, their answers, earlier
  * decisions and emails, with the approve / reject form pinned at the bottom. Applications
@@ -150,33 +153,45 @@ async function submit() {
     @close="emit('close')"
   >
     <template #meta>
-      <GBadge
-        :tone="badge.tone"
-        :variant="badge.tone === 'pending' ? 'solid' : 'soft'"
-        :icon="badge.icon"
-        :label="badge.label"
-      />
-      <GBadge
+      <Badge
+        :variant="badgeVariant(badge.tone, badge.tone === 'pending' ? 'solid' : 'soft')"
+      >
+        <Icon v-if="badge.icon" :name="badge.icon" aria-hidden="true" />
+        {{ badge.label }}
+      </Badge>
+      <Badge
         v-if="overdue"
-        tone="err"
-        icon="material-symbols:schedule-rounded"
-        :label="`Waiting ${REVIEW_OVERDUE_DAYS}+ days`"
-      />
-      <GBadge
+        variant="destructive"
+      >
+        <Icon name="material-symbols:schedule-rounded" aria-hidden="true" />
+        {{ `Waiting ${REVIEW_OVERDUE_DAYS}+ days` }}
+      </Badge>
+      <Badge
         v-if="participant.isWithdrawn"
-        icon="material-symbols:person-off-rounded"
-        label="Withdrew"
-      />
+      >
+        <Icon name="material-symbols:person-off-rounded" aria-hidden="true" />
+        Withdrew
+      </Badge>
     </template>
 
-    <GAlert
+    <Alert
       v-if="conflictNotice"
-      tone="attention"
-      title="Already reviewed"
-      :description="conflictNotice"
-      dismissible
-      @close="conflictNotice = ''"
-    />
+      variant="attention"
+      class="pr-12"
+    >
+      <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+      <AlertTitle>Already reviewed</AlertTitle>
+      <AlertDescription>{{ conflictNotice }}</AlertDescription>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class="absolute top-2 right-2"
+        aria-label="Dismiss"
+        @click="conflictNotice = ''"
+      >
+        <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+      </Button>
+    </Alert>
 
     <dl class="opr-facts">
       <div>
@@ -245,11 +260,12 @@ async function submit() {
           :key="review.id ?? index"
         >
           <div class="opr-history__head">
-            <GBadge
-              :tone="review.status === 'Accepted' ? 'ok' : review.status === 'Rejected' ? 'err' : 'neutral'"
+            <Badge
+              :variant="badgeVariant(review.status === 'Accepted' ? 'ok' : review.status === 'Rejected' ? 'err' : 'neutral')"
               size="sm"
-              :label="reviewDecisionLabel(review.status)"
-            />
+            >
+              {{ reviewDecisionLabel(review.status) }}
+            </Badge>
             <span class="opr-muted">{{ formatOrganizerDateTime(review.createdAt) }}</span>
             <span
               v-if="index === 0 && reviews.length > 1"
@@ -274,7 +290,7 @@ async function submit() {
       >
         Emails sent
       </h3>
-      <GSkeleton
+      <Skeleton
         v-if="loadingEmails && !emailsSorted.length"
         class="opr-skeleton"
       />
@@ -288,12 +304,13 @@ async function submit() {
         >
           <span class="opr-emails__what">{{ email.eventKey || 'Email' }}</span>
           <span class="opr-muted">{{ formatOrganizerDateTime(email.sentAt) }}</span>
-          <GBadge
+          <Badge
             v-if="email.status"
-            :tone="email.errorMessage || /fail|error|bounce/i.test(email.status) ? 'err' : 'neutral'"
+            :variant="badgeVariant(email.errorMessage || /fail|error|bounce/i.test(email.status) ? 'err' : 'neutral')"
             size="sm"
-            :label="email.status"
-          />
+          >
+            {{ email.status }}
+          </Badge>
           <span
             v-if="email.errorMessage"
             class="opr-emails__error"
@@ -318,19 +335,21 @@ async function submit() {
           </template>
         </p>
         <div class="opr-decided__actions">
-          <GButton
+          <Button
             v-if="nextName"
             variant="ghost"
-            icon="material-symbols:arrow-forward-rounded"
-            :label="`Next: ${nextName}`"
             @click="emit('next')"
-          />
-          <GButton
+          >
+            <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            {{ `Next: ${nextName}` }}
+          </Button>
+          <Button
             variant="secondary"
-            icon="material-symbols:edit-rounded"
-            label="Change decision"
             @click="isChanging = true"
-          />
+          >
+            <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+            Change decision
+          </Button>
         </div>
       </div>
 
@@ -379,49 +398,55 @@ async function submit() {
           </label>
         </fieldset>
 
-        <GFormField
+        <Field
           v-if="decision"
-          :label="`Note for ${firstName}`"
-          :hint="decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.'"
-          :error="reasonError"
-          :required="decision === 'reject'"
+          :data-invalid="!!reasonError || undefined"
         >
-          <GTextarea
+          <FieldLabel :for="`${uid}-field`">{{ `Note for ${firstName}` }}<span v-if="decision === 'reject'" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Textarea
             ref="reasonField"
+            class="min-h-[calc(2*1.5em+22px)] max-h-[calc(6*1.5em+22px)]"
             v-model="reason"
-            :rows="2"
-            autoresize
-            :max-rows="6"
             :placeholder="decision === 'reject' ? 'Say briefly and kindly why' : 'e.g. See you on the day!'"
+            :id="`${uid}-field`"
+            :aria-describedby="describedBy((decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.') && `${uid}-field-hint`, reasonError && `${uid}-field-error`)"
+            :required="decision === 'reject'"
+            :aria-invalid="!!reasonError || undefined"
           />
-        </GFormField>
+          <FieldDescription v-if="decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.'" :id="`${uid}-field-hint`">{{ decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.' }}</FieldDescription>
+          <FieldError v-if="reasonError" :id="`${uid}-field-error`">{{ reasonError }}</FieldError>
+        </Field>
 
-        <GAlert
+        <Alert
           v-if="submitError"
-          tone="err"
-          title="Not saved"
-          :description="submitError"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not saved</AlertTitle>
+          <AlertDescription>{{ submitError }}</AlertDescription>
+        </Alert>
 
         <div
           v-if="decision || isChanging"
           class="opr-form__actions"
         >
-          <GButton
+          <Button
             v-if="isChanging"
             variant="ghost"
-            label="Cancel"
             :disabled="reviewMutation.isPending.value"
             @click="resetForm"
-          />
-          <GButton
-            type="submit"
-            :variant="decision === 'reject' ? 'danger' : 'primary'"
+          >
+            Cancel
+          </Button>
+          <Button
             v-if="decision"
-            :label="submitLabel"
-            :loading="reviewMutation.isPending.value"
-            loading-label="Saving decision"
-          />
+            :variant="decision === 'reject' ? 'destructive' : 'default'"
+            :disabled="reviewMutation.isPending.value"
+            type="submit"
+          >
+            <Spinner v-if="reviewMutation.isPending.value" aria-label="Saving decision" />
+            {{ submitLabel }}
+          </Button>
         </div>
       </form>
     </template>

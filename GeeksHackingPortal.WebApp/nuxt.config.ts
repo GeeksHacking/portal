@@ -1,7 +1,16 @@
 /* eslint-disable node/prefer-global/process */
+import { createRequire } from 'node:module'
+import tailwindcss from '@tailwindcss/vite'
+import * as vueCompiler from 'vue/compiler-sfc'
+
+// shadcn/vue components declare props with types imported from reka-ui. Vue's SFC compiler
+// resolves those through TypeScript's JS API, which TypeScript 7 doesn't ship yet, so hand it
+// TypeScript 5 for that job only (the project itself still builds and checks with 7).
+vueCompiler.registerTS(() => createRequire(import.meta.url)('typescript-5'))
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/hints', '@nuxt/image', '@nuxt/scripts', '@nuxt/test-utils', '@nuxt/ui', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/hints', '@nuxt/fonts', '@nuxt/icon', '@nuxt/image', '@nuxt/scripts', '@nuxt/test-utils', '@nuxtjs/color-mode', '@vite-pwa/nuxt', 'shadcn-nuxt'],
 
   ssr: false,
 
@@ -23,6 +32,19 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  vite: {
+    plugins: [tailwindcss()],
+    vue: {
+      compiler: vueCompiler,
+    },
+  },
+
+  // shadcn/vue primitives live in app/components/ui and are used unprefixed (<Button>, <Dialog>…)
+  shadcn: {
+    prefix: '',
+    componentDir: '@/components/ui',
+  },
+
   // Redesign fonts (see app/assets/css/tokens.css). Libre Franklin stands in for Franklin Gothic.
   fonts: {
     families: [
@@ -36,6 +58,7 @@ export default defineNuxtConfig({
     // Light / Dark / System is chosen in the sidebar (GThemeSwitch); System follows the device
     preference: 'system',
     fallback: 'light',
+    classSuffix: '',
   },
 
   runtimeConfig: {

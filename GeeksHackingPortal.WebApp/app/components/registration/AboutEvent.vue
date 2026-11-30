@@ -58,17 +58,18 @@ onBeforeUnmount(() => observer?.disconnect())
         :heading-level="3"
       />
     </div>
-    <GButton
+    <Button
       v-if="overflowing"
       variant="ghost"
       size="sm"
-      :icon="expanded ? 'material-symbols:keyboard-arrow-up-rounded' : 'material-symbols:keyboard-arrow-down-rounded'"
-      :label="expanded ? 'Show less' : 'Show more'"
       :aria-expanded="expanded"
       :aria-controls="`${id}-body`"
       class="self-start"
       @click="expanded = !expanded"
-    />
+    >
+      <Icon :name="expanded ? 'material-symbols:keyboard-arrow-up-rounded' : 'material-symbols:keyboard-arrow-down-rounded'" aria-hidden="true" />
+      {{ expanded ? 'Show less' : 'Show more' }}
+    </Button>
   </section>
 </template>
 

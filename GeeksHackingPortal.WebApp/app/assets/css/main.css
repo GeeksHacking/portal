@@ -1,7 +1,19 @@
 @import "tailwindcss";
-@import "@nuxt/ui";
+@import "tw-animate-css";
 @import "./tokens.css";
 @import "./prose.css";
+
+/* Nuxt color-mode puts .dark on <html>; data-gh-theme="dark" scopes it to one element */
+@custom-variant dark (&:is(.dark *, [data-gh-theme='dark'] *));
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
 
 @theme {
     --font-sans: ui-sans-serif, system-ui, sans-serif;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import QRCode from 'qrcode'
 
 /**
@@ -12,8 +13,8 @@ const props = withDefaults(defineProps<{
   registrationId?: string | null
   workshopTitle?: string | null
   label?: string
-  variant?: 'primary' | 'secondary'
-  size?: 'sm' | 'md' | 'lg'
+  variant?: 'default' | 'secondary'
+  size?: 'sm' | 'default' | 'lg'
   block?: boolean
 }>(), {
   label: 'My QR code',
@@ -21,7 +22,6 @@ const props = withDefaults(defineProps<{
   size: 'sm',
 })
 
-const toast = useGToast()
 const open = ref(false)
 const dataUrl = ref('')
 
@@ -43,40 +43,42 @@ async function show() {
   }
   catch (error) {
     console.error('Failed to generate participant QR code', error)
-    toast.add({ title: 'Couldn\'t show your QR code', description: 'Try again in a moment.', tone: 'err' })
+    toast.error('Couldn\'t show your QR code', { description: 'Try again in a moment.', duration: 8000 })
   }
 }
 </script>
 
 <template>
-  <GButton
+  <Button
     :variant="variant"
     :size="size"
-    :block="block"
-    icon="material-symbols:qr-code-2-rounded"
-    :label="label"
     :disabled="!userId"
     @click="show"
-  />
-  <GModal
-    v-model:open="open"
-    title="Your QR code"
-    description="Show this to an organiser when they check you in."
-    size="sm"
+    :class="{ 'w-full': block }"
   >
-    <div class="flex flex-col items-center gap-3">
-      <img
-        v-if="dataUrl"
-        :src="dataUrl"
-        alt="Your workshop check-in QR code"
-        class="h-auto w-full max-w-[280px] rounded-gh border-[1.5px] border-gh-line bg-white"
-      >
-      <p
-        v-if="workshopTitle"
-        class="gh-small text-gh-muted"
-      >
-        {{ workshopTitle }}
-      </p>
-    </div>
-  </GModal>
+    <Icon name="material-symbols:qr-code-2-rounded" aria-hidden="true" />
+    {{ label }}
+  </Button>
+  <Dialog v-model:open="open">
+    <DialogContent class="max-w-[420px]">
+      <DialogHeader>
+        <DialogTitle>Your QR code</DialogTitle>
+        <DialogDescription>Show this to an organiser when they check you in.</DialogDescription>
+      </DialogHeader>
+      <div class="flex flex-col items-center gap-3">
+        <img
+          v-if="dataUrl"
+          :src="dataUrl"
+          alt="Your workshop check-in QR code"
+          class="h-auto w-full max-w-[280px] rounded-gh border-[1.5px] border-gh-line bg-white"
+        >
+        <p
+          v-if="workshopTitle"
+          class="gh-small text-gh-muted"
+        >
+          {{ workshopTitle }}
+        </p>
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>

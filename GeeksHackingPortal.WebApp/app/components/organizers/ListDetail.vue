@@ -71,18 +71,15 @@ defineExpose({ docked })
     </aside>
   </div>
 
-  <GModal
-    v-model:open="dialogOpen"
-    :title="label"
-    size="lg"
-  >
-    <template #content>
+  <Dialog v-model:open="dialogOpen">
+    <DialogContent class="max-w-[760px] gap-0 p-0">
+      <DialogTitle class="sr-only">{{ label }}</DialogTitle>
       <slot
         name="detail"
         :close="close"
       />
-    </template>
-  </GModal>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>

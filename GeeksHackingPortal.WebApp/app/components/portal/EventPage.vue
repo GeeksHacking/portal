@@ -38,10 +38,16 @@ useHead({
           class="self-start"
         />
         <slot v-if="ready" />
-        <GLoading
+        <Empty
           v-else
-          label="Checking your session…"
-        />
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     </template>
   </GPanel>

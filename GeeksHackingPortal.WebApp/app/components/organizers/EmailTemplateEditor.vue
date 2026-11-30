@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * Which Postmark template to send for each email the portal triggers for this event.
  * `v-model` is `{ [eventKey]: templateAliasOrId }`; rows missing either half are left out.
@@ -111,38 +114,36 @@ function hasKey(key: string) {
         :key="row.id"
         class="et-row"
       >
-        <GFormField
-          label="Email"
-          :hide-label="index > 0"
-          class="et-row__key"
-        >
-          <GInput
+        <Field class="et-row__key">
+          <FieldLabel :for="`${uid}-email-${row.id}`" class="sr-only">Email</FieldLabel>
+          <Input
             v-model="row.key"
             placeholder="participant.review.accepted"
             spellcheck="false"
             autocapitalize="off"
+            :id="`${uid}-email-${row.id}`"
           />
-        </GFormField>
-        <GFormField
-          label="Postmark template alias or ID"
-          :hide-label="index > 0"
-          class="et-row__template"
-        >
-          <GInput
+        </Field>
+        <Field class="et-row__template">
+          <FieldLabel :for="`${uid}-postmark-template-alias-${row.id}`" class="sr-only">Postmark template alias or ID</FieldLabel>
+          <Input
             v-model="row.templateId"
             placeholder="participant-accepted"
             spellcheck="false"
             autocapitalize="off"
+            :id="`${uid}-postmark-template-alias-${row.id}`"
           />
-        </GFormField>
-        <GButton
+        </Field>
+        <Button
           variant="ghost"
-          icon="material-symbols:delete-rounded"
+          size="icon"
           :aria-label="`Remove ${row.key || `email ${index + 1}`}`"
           title="Remove"
           class="et-row__remove"
           @click="removeTemplate(row.id)"
-        />
+        >
+          <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+        </Button>
       </li>
     </ul>
     <p
@@ -152,14 +153,15 @@ function hasKey(key: string) {
       No templates yet. Without one, an email isn't sent.
     </p>
 
-    <GButton
+    <Button
       variant="secondary"
       size="sm"
-      icon="material-symbols:add-rounded"
-      label="Add template"
       class="self-start"
       @click="addTemplate()"
-    />
+    >
+      <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+      Add template
+    </Button>
 
     <div class="et-help">
       <div class="et-help__col">
@@ -184,15 +186,16 @@ function hasKey(key: string) {
               </p>
               <code class="et-code">{{ item.key }}</code>
             </div>
-            <GButton
+            <Button
               variant="ghost"
               size="sm"
-              :icon="hasKey(item.key) ? 'material-symbols:check-rounded' : 'material-symbols:add-rounded'"
-              :label="hasKey(item.key) ? 'Added' : 'Add'"
-              :aria-label="hasKey(item.key) ? `${item.label} added` : `Add ${item.label}`"
               :disabled="hasKey(item.key)"
+              :aria-label="hasKey(item.key) ? `${item.label} added` : `Add ${item.label}`"
               @click="addTemplate(item.key)"
-            />
+            >
+              <Icon :name="hasKey(item.key) ? 'material-symbols:check-rounded' : 'material-symbols:add-rounded'" aria-hidden="true" />
+              {{ hasKey(item.key) ? 'Added' : 'Add' }}
+            </Button>
           </li>
         </ul>
         <p

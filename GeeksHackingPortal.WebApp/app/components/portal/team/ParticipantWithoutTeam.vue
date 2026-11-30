@@ -5,6 +5,9 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, nextTick, onMounted, ref } from 'vue'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * No team yet: start one or join one with an invite code. An invite link's code arrives
  * prefilled, and then the join form comes first and gets focus.
@@ -102,34 +105,39 @@ onMounted(async () => {
         >
           Start a team
         </h3>
-        <GFormField
-          label="Team name"
-          required
-          :error="createError"
-        >
-          <GInput
+        <Field :data-invalid="!!createError || undefined">
+          <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <Input
             v-model="newTeamName"
             autocomplete="off"
+            :id="`${uid}-team-name`"
+            :aria-describedby="describedBy(createError && `${uid}-team-name-error`)"
+            required
+            :aria-invalid="!!createError || undefined"
           />
-        </GFormField>
-        <GFormField
-          label="Description"
-          hint="Optional. What you're hoping to build, or who you're looking for."
-        >
-          <GTextarea
+          <FieldError v-if="createError" :id="`${uid}-team-name-error`">{{ createError }}</FieldError>
+        </Field>
+        <Field>
+          <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+          <Textarea
+            class="field-sizing-fixed min-h-0"
             v-model="newTeamDescription"
+            :id="`${uid}-description`"
+            :aria-describedby="describedBy(`${uid}-description-hint`)"
             :rows="3"
           />
-        </GFormField>
-        <GButton
+          <FieldDescription :id="`${uid}-description-hint`">Optional. What you're hoping to build, or who you're looking for.</FieldDescription>
+        </Field>
+        <Button
+          :variant="fromInvite ? 'secondary' : 'default'"
+          :disabled="createTeamMutation.isPending.value"
           type="submit"
-          :variant="fromInvite ? 'secondary' : 'primary'"
-          icon="material-symbols:group-add-rounded"
-          label="Create team"
-          :loading="createTeamMutation.isPending.value"
-          loading-label="Creating team"
           class="self-start"
-        />
+        >
+          <Spinner v-if="createTeamMutation.isPending.value" aria-label="Creating team" />
+          <Icon v-else name="material-symbols:group-add-rounded" aria-hidden="true" />
+          Create team
+        </Button>
       </form>
 
       <!-- join a team -->
@@ -152,29 +160,32 @@ onMounted(async () => {
           You opened an invite link, so its code is filled in for you.
         </p>
         <div ref="joinInput">
-          <GFormField
-            label="Invite code"
-            required
-            :error="joinError"
-            hint="Ask a teammate for their team's invite link or code."
-          >
-            <GInput
+          <Field :data-invalid="!!joinError || undefined">
+            <FieldLabel :for="`${uid}-invite-code`">Invite code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <Input
               v-model="joinCode"
               autocomplete="off"
               spellcheck="false"
               class="no-team__code"
+              :id="`${uid}-invite-code`"
+              :aria-describedby="describedBy(`${uid}-invite-code-hint`, joinError && `${uid}-invite-code-error`)"
+              required
+              :aria-invalid="!!joinError || undefined"
             />
-          </GFormField>
+            <FieldDescription :id="`${uid}-invite-code-hint`">Ask a teammate for their team's invite link or code.</FieldDescription>
+            <FieldError v-if="joinError" :id="`${uid}-invite-code-error`">{{ joinError }}</FieldError>
+          </Field>
         </div>
-        <GButton
+        <Button
+          :variant="fromInvite ? 'default' : 'secondary'"
+          :disabled="joinTeamMutation.isPending.value"
           type="submit"
-          :variant="fromInvite ? 'primary' : 'secondary'"
-          icon="material-symbols:login-rounded"
-          label="Join team"
-          :loading="joinTeamMutation.isPending.value"
-          loading-label="Joining team"
           class="self-start"
-        />
+        >
+          <Spinner v-if="joinTeamMutation.isPending.value" aria-label="Joining team" />
+          <Icon v-else name="material-symbols:login-rounded" aria-hidden="true" />
+          Join team
+        </Button>
       </form>
     </div>
   </div>

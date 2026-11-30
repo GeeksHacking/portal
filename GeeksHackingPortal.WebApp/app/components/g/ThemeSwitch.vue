@@ -38,15 +38,16 @@ function cycle() {
 </script>
 
 <template>
-  <GButton
+  <Button
     v-if="compact"
     variant="ghost"
-    size="sm"
-    :icon="current.icon"
+    size="icon-sm"
     :aria-label="`Theme: ${current.label}. Change theme`"
     :title="`Theme: ${current.label}`"
     @click="cycle"
-  />
+  >
+    <Icon v-if="current.icon" :name="current.icon" aria-hidden="true" />
+  </Button>
   <fieldset
     v-else
     class="g-theme"

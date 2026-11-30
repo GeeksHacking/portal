@@ -42,11 +42,20 @@ watchEffect(() => {
 
 <template>
   <!-- Show loading while checking auth or if authenticated (redirecting) -->
-  <GLoading
+  <Empty
     v-if="isLoading || user"
-    page
-    label="Checking your session…"
-  />
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <!-- signed out: sign up first, then the form -->
   <AuthFrame v-else>
@@ -69,25 +78,32 @@ watchEffect(() => {
       :collapsed-height="200"
     />
 
-    <GAlert
-      tone="attention"
-      title="You'll join the waiting list"
-      description="We've had a large number of registrations, so every new registration goes on a waiting list. We'll let you know as soon as a slot opens."
-    />
+    <Alert
+      variant="attention"
+    >
+      <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+      <AlertTitle>You'll join the waiting list</AlertTitle>
+      <AlertDescription>We've had a large number of registrations, so every new registration goes on a waiting list. We'll let you know as soon as a slot opens.</AlertDescription>
+    </Alert>
 
-    <GButton
-      :href="loginUrl"
-      variant="primary"
+    <Button
+      as-child
       size="lg"
-      block
-      icon="fa6-brands:github"
-      label="Sign up with GitHub"
-    />
-    <GButton
-      to="/"
+      class="w-full"
+    >
+      <NuxtLink :to="loginUrl" external>
+        <Icon name="fa6-brands:github" aria-hidden="true" />
+        Sign up with GitHub
+      </NuxtLink>
+    </Button>
+    <Button
+      as-child
       variant="ghost"
-      label="Exit registration"
       class="self-center"
-    />
+    >
+      <NuxtLink to="/">
+        Exit registration
+      </NuxtLink>
+    </Button>
   </AuthFrame>
 </template>

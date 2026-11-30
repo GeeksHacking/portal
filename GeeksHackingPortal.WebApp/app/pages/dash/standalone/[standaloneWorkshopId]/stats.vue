@@ -66,26 +66,29 @@ async function refresh() {
             v-if="analyticsQuery.dataUpdatedAt.value"
             class="ws-updated"
           >Updated {{ new Date(analyticsQuery.dataUpdatedAt.value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }}</span>
-          <GButton
+          <Button
             variant="secondary"
-            icon="material-symbols:refresh-rounded"
-            label="Refresh"
-            :loading="isRefreshing"
-            loading-label="Refreshing"
+            :disabled="isRefreshing"
             @click="refresh"
-          />
+          >
+            <Spinner v-if="isRefreshing" aria-label="Refreshing" />
+            <Icon v-else name="material-symbols:refresh-rounded" aria-hidden="true" />
+            Refresh
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="ws">
-        <GAlert
+        <Alert
           v-if="analyticsQuery.error.value && !a"
-          tone="err"
-          title="Couldn't load stats"
-          :description="getApiErrorMessage(analyticsQuery.error.value, 'Refresh to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load stats</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(analyticsQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+        </Alert>
 
         <div class="ws-tiles">
           <GStatTile

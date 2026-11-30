@@ -147,11 +147,20 @@ watchEffect(() => {
 
 <template>
   <!-- Show loading while checking auth -->
-  <GLoading
+  <Empty
     v-if="isLoading || !showPage"
-    page
-    label="Checking your registration…"
-  />
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">Checking your registration…</EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 
   <AuthFrame v-else>
     <GLabelStrip
@@ -174,28 +183,35 @@ watchEffect(() => {
     />
 
     <!-- the organiser's note with the decision -->
-    <GAlert
+    <Alert
       v-if="(registrationState === 'approved' || registrationState === 'rejected') && statusData?.reviewReason"
-      :tone="stateContent.tone ?? 'neutral'"
-      title="Message from the organisers"
-      :description="statusData.reviewReason"
-    />
+      :variant="alertVariant(stateContent.tone ?? 'neutral')"
+    >
+      <Icon :name="alertIcon[stateContent.tone ?? 'neutral']" aria-hidden="true" />
+      <AlertTitle>Message from the organisers</AlertTitle>
+      <AlertDescription>{{ statusData.reviewReason }}</AlertDescription>
+    </Alert>
 
     <div class="flex flex-col gap-3">
-      <GButton
+      <Button
         v-if="stateContent.primary"
-        :to="stateContent.primary.to"
-        variant="primary"
+        as-child
         size="lg"
-        block
-        :label="stateContent.primary.label"
-      />
-      <GButton
-        to="/dash"
+        class="w-full"
+      >
+        <NuxtLink :to="stateContent.primary.to">
+          {{ stateContent.primary.label }}
+        </NuxtLink>
+      </Button>
+      <Button
+        as-child
         :variant="stateContent.primary ? 'ghost' : 'secondary'"
-        block
-        label="Go to the portal"
-      />
+        class="w-full"
+      >
+        <NuxtLink to="/dash">
+          Go to the portal
+        </NuxtLink>
+      </Button>
     </div>
   </AuthFrame>
 </template>

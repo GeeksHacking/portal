@@ -3,7 +3,7 @@ import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListParticipantItem,
   GeeksHackingPortalApiEndpointsOrganizersHackathonTeamsListTeamItem,
 } from '@geekshacking/portal-sdk'
-import type { GTabItem } from '~/components/g/Tabs.vue'
+import type { TabItem } from '~/utils/tabs'
 import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListEndpoint,
   useGeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListEndpoint,
@@ -70,7 +70,7 @@ const counts = computed(() => ({
   unpicked: teams.value.filter(t => !t.challengeId).length,
   submitted: teams.value.filter(t => submissionByTeamId.value.has(t.id ?? '')).length,
 }))
-const filterTabs = computed<GTabItem[]>(() => [
+const filterTabs = computed<TabItem[]>(() => [
   { value: 'all', label: `All · ${counts.value.all}` },
   { value: 'unpicked', label: `No challenge · ${counts.value.unpicked}` },
   { value: 'picked', label: `Picked a challenge · ${counts.value.picked}` },
@@ -134,30 +134,44 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
 
     <template #body>
       <div class="tm">
-        <GAlert
+        <Alert
           v-if="loadError && !teams.length"
-          tone="err"
-          title="Couldn't load teams"
-          :description="getApiErrorMessage(loadError, 'Refresh the page to try again.')"
-        />
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load teams</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
 
         <div class="tm-toolbar">
-          <GTabs
-            v-model="filterModel"
-            :items="filterTabs"
-            :content="false"
-            size="sm"
-            aria-label="Show teams"
-            class="tm-toolbar__filters"
-          />
-          <GInput
-            v-model="searchQuery"
-            type="search"
-            icon="material-symbols:search-rounded"
-            placeholder="Search teams, members, challenges"
-            aria-label="Search teams"
-            class="tm-toolbar__search"
-          />
+          <Tabs v-model="filterModel" :unmount-on-hide="false">
+            <TabsList
+              size="sm"
+              aria-label="Show teams"
+              class="tm-toolbar__filters"
+            >
+              <TabsTrigger
+                v-for="item in filterTabs"
+                :key="item.value"
+                :value="item.value"
+                :disabled="item.disabled"
+              >
+                <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                {{ item.label }}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <InputGroup class="tm-toolbar__search">
+            <InputGroupInput
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search teams, members, challenges"
+              aria-label="Search teams"
+            />
+            <InputGroupAddon>
+              <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
 
         <OrganizersListDetail
@@ -170,32 +184,44 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
               class="tm-box tm-box--loading"
               aria-busy="true"
             >
-              <GSkeleton
+              <Skeleton
                 v-for="i in 5"
                 :key="i"
                 class="tm-skeleton"
               />
             </div>
-            <GEmptyState
+            <Empty
               v-else-if="!teams.length && !loadError"
-              icon="material-symbols:groups-rounded"
-              title="No teams yet"
-              description="Participants form teams on their event page. They show up here."
-            />
-            <GEmptyState
-              v-else-if="!visibleTeams.length && teams.length"
-              icon="material-symbols:search-off-rounded"
-              title="No teams match"
-              description="Try another search or filter."
+              class="border-dashed"
             >
-              <template #actions>
-                <GButton
-                  variant="secondary"
-                  label="Show all teams"
-                  @click="searchQuery = ''; activeFilter = 'all'"
-                />
-              </template>
-            </GEmptyState>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:groups-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No teams yet</EmptyTitle>
+                <EmptyDescription>Participants form teams on their event page. They show up here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+            <Empty
+              v-else-if="!visibleTeams.length && teams.length"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No teams match</EmptyTitle>
+                <EmptyDescription>Try another search or filter.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                  <Button
+                    variant="secondary"
+                    @click="searchQuery = ''; activeFilter = 'all'"
+                  >
+                    Show all teams
+                  </Button>
+              </EmptyContent>
+            </Empty>
             <ul
               v-else-if="visibleTeams.length"
               class="tm-box tm-list"
@@ -218,13 +244,14 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
                       {{ memberLabel(team.memberCount) }} · {{ challengeOf(team) || 'No challenge yet' }}
                     </span>
                   </span>
-                  <GBadge
+                  <Badge
                     v-if="submissionByTeamId.has(team.id ?? '')"
-                    tone="ok"
+                    variant="success"
                     size="sm"
-                    icon="material-symbols:check-circle-rounded"
-                    label="Submitted"
-                  />
+                  >
+                    <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+                    Submitted
+                  </Badge>
                 </button>
               </li>
             </ul>
@@ -238,13 +265,14 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
               @close="close"
             >
               <template #meta>
-                <GBadge :label="memberLabel(selected.memberCount)" />
-                <GBadge
+                <Badge>{{ memberLabel(selected.memberCount) }}</Badge>
+                <Badge
                   v-if="selectedSubmission"
-                  tone="ok"
-                  icon="material-symbols:check-circle-rounded"
-                  label="Submitted"
-                />
+                  variant="success"
+                >
+                  <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+                  Submitted
+                </Badge>
               </template>
 
               <p
@@ -289,12 +317,12 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
                     >
                       {{ member.name || 'Unnamed participant' }}
                     </NuxtLink>
-                    <GBadge
-                      :tone="reviewStateBadge[reviewStateOf(member)].tone"
-                      :variant="reviewStateOf(member) === 'pending' ? 'solid' : 'soft'"
+                    <Badge
+                      :variant="badgeVariant(reviewStateBadge[reviewStateOf(member)].tone, reviewStateOf(member) === 'pending' ? 'solid' : 'soft')"
                       size="sm"
-                      :label="reviewStateBadge[reviewStateOf(member)].label"
-                    />
+                    >
+                      {{ reviewStateBadge[reviewStateOf(member)].label }}
+                    </Badge>
                   </li>
                 </ul>
                 <p
@@ -338,12 +366,15 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
           </template>
 
           <template #placeholder>
-            <GEmptyState
-              icon="material-symbols:groups-rounded"
-              title="Pick a team"
-              description="Its members, challenge and submission show here."
-              :bordered="false"
-            />
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:groups-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Pick a team</EmptyTitle>
+                <EmptyDescription>Its members, challenge and submission show here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </template>
         </OrganizersListDetail>
       </div>

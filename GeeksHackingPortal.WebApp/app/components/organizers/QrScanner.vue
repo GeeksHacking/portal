@@ -102,30 +102,34 @@ onBeforeUnmount(() => {
       :id="elementId"
       class="qs__view"
     />
-    <GAlert
+    <Alert
       v-if="cameraError"
-      tone="err"
-      title="Camera unavailable"
-      :description="cameraError"
-    />
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>Camera unavailable</AlertTitle>
+      <AlertDescription>{{ cameraError }}</AlertDescription>
+    </Alert>
     <div
       v-if="cameraError || (isCameraOn && cameraCount > 1)"
       class="flex flex-wrap justify-center gap-2"
     >
-      <GButton
+      <Button
         v-if="cameraError"
         variant="secondary"
-        icon="material-symbols:refresh-rounded"
-        label="Try again"
         @click="start"
-      />
-      <GButton
+      >
+        <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
+        Try again
+      </Button>
+      <Button
         v-if="isCameraOn && cameraCount > 1"
         variant="ghost"
-        icon="material-symbols:cameraswitch-rounded"
-        label="Switch camera"
         @click="switchCamera"
-      />
+      >
+        <Icon name="material-symbols:cameraswitch-rounded" aria-hidden="true" />
+        Switch camera
+      </Button>
     </div>
   </div>
 </template>

@@ -11,6 +11,9 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useProfileName } from '~/composables/useProfileName'
 import { githubLoginUrl } from '~/utils/login-url'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * A workshop's public page, inside the portal shell (signed out, the sidebar offers "Sign in").
  * Details and the description on the left; the registration card on the right walks through
@@ -172,47 +175,64 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
 
     <template #body>
       <div class="ws">
-        <GLoading
+        <Empty
           v-if="isLoadingWorkshop"
-          label="Loading the workshop…"
-        />
-
-        <GEmptyState
-          v-else-if="workshopError || !workshop"
-          icon="material-symbols:search-off-rounded"
-          title="Workshop not found"
-          description="It may no longer be public, or the link may be wrong."
+          role="status"
+          aria-live="polite"
         >
-          <template #actions>
-            <GButton
-              to="/dash"
-              variant="secondary"
-              icon="material-symbols:explore-rounded"
-              label="Explore events"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading the workshop…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Empty
+          v-else-if="workshopError || !workshop"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Workshop not found</EmptyTitle>
+            <EmptyDescription>It may no longer be public, or the link may be wrong.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                as-child
+                variant="secondary"
+              >
+                <NuxtLink to="/dash">
+                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                  Explore events
+                </NuxtLink>
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <template v-else>
           <!-- header -->
           <header class="ws-head">
             <div class="ws-head__tags">
               <GLabelStrip label="Workshop" />
-              <GBadge
+              <Badge
                 v-if="registrationState === 'registered'"
-                tone="ok"
-                icon="material-symbols:check-circle-rounded"
-                label="You're registered"
-              />
-              <GBadge
+                variant="success"
+              >
+                <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+                You're registered
+              </Badge>
+              <Badge
                 v-else-if="registrationState === 'incomplete'"
-                tone="pending"
-                label="Registration incomplete"
-              />
-              <GBadge
+                variant="pending"
+              >
+                Registration incomplete
+              </Badge>
+              <Badge
                 v-if="hasEnded"
-                label="Ended"
-              />
+              >
+                Ended
+              </Badge>
             </div>
             <h1 class="ws-head__title">
               {{ workshop.title }}
@@ -273,14 +293,18 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   :workshop-title="workshop.title"
                   :questions="questionsData"
                 />
-                <GEmptyState
+                <Empty
                   v-else
-                  size="sm"
-                  :bordered="false"
-                  icon="material-symbols:help-rounded"
-                  title="No questions yet"
-                  description="The organisers haven't set up the registration questions. Check back soon."
-                />
+                  class="gap-2 px-4 py-6"
+                >
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
+                      <Icon name="material-symbols:help-rounded" aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle class="text-[15px]">No questions yet</EmptyTitle>
+                    <EmptyDescription>The organisers haven't set up the registration questions. Check back soon.</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </section>
 
               <section
@@ -341,25 +365,36 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   :steps="registrationSteps"
                 />
 
-                <GAlert
+                <Alert
                   v-if="hasEnded && registrationState !== 'registered'"
-                  title="This workshop has ended"
-                  description="Registration is closed."
                 >
-                  <template #actions>
-                    <GButton
-                      to="/dash"
-                      size="sm"
-                      label="Explore events"
-                      trailing-icon="material-symbols:arrow-forward-rounded"
-                    />
-                  </template>
-                </GAlert>
+                  <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+                  <AlertTitle>This workshop has ended</AlertTitle>
+                  <AlertDescription>Registration is closed.</AlertDescription>
+                  <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
+                      <Button
+                        as-child
+                        variant="secondary"
+                        size="sm"
+                      >
+                        <NuxtLink to="/dash">
+                          Explore events
+                          <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+                        </NuxtLink>
+                      </Button>
+                  </div>
+                </Alert>
 
-                <GLoading
+                <Empty
                   v-if="isBusy"
-                  label="Loading your registration…"
-                />
+                  role="status"
+                  aria-live="polite"
+                >
+                  <EmptyHeader>
+                    <Spinner class="size-6" aria-hidden="true" />
+                    <EmptyDescription class="font-semibold">Loading your registration…</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
 
                 <!-- registered -->
                 <template v-else-if="registrationState === 'registered'">
@@ -382,17 +417,20 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                     :registration-id="registrationId"
                     :workshop-title="workshop.title"
                     label="Show my QR code"
-                    variant="primary"
-                    size="md"
+                    variant="default"
+                    size="default"
                     block
                   />
-                  <GButton
-                    :to="`/workshops/${slug}/registered`"
+                  <Button
+                    as-child
                     variant="ghost"
-                    icon="material-symbols:edit-calendar-rounded"
-                    label="Manage registration"
-                    block
-                  />
+                    class="w-full"
+                  >
+                    <NuxtLink :to="`/workshops/${slug}/registered`">
+                      <Icon name="material-symbols:edit-calendar-rounded" aria-hidden="true" />
+                      Manage registration
+                    </NuxtLink>
+                  </Button>
                 </template>
 
                 <template v-else-if="hasEnded" />
@@ -402,14 +440,16 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   <p class="ws-reg__lead">
                     Sign in with GitHub to register. We'll bring you straight back here.
                   </p>
-                  <GButton
-                    :href="loginUrl"
-                    variant="primary"
+                  <Button
+                    as-child
                     size="lg"
-                    icon="fa6-brands:github"
-                    label="Sign in to register"
-                    block
-                  />
+                    class="w-full"
+                  >
+                    <NuxtLink :to="loginUrl" external>
+                      <Icon name="fa6-brands:github" aria-hidden="true" />
+                      Sign in to register
+                    </NuxtLink>
+                  </Button>
                 </template>
 
                 <!-- step 2: confirm name -->
@@ -419,42 +459,44 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   novalidate
                   @submit.prevent="startRegistration"
                 >
-                  <GFormField
-                    label="First name"
-                    required
-                  >
-                    <GInput
+                  <Field>
+                    <FieldLabel :for="`${uid}-first-name`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <Input
                       v-model="profileName.firstName"
                       autocomplete="given-name"
+                      :id="`${uid}-first-name`"
+                      required
                     />
-                  </GFormField>
-                  <GFormField
-                    label="Last name"
-                    required
-                    hint="Your GeeksHacking profile name. Organisers of every event you join see it, and changing it here updates it everywhere."
-                  >
-                    <GInput
+                  </Field>
+                  <Field>
+                    <FieldLabel :for="`${uid}-last-name`">Last name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <Input
                       v-model="profileName.lastName"
                       autocomplete="family-name"
+                      :id="`${uid}-last-name`"
+                      :aria-describedby="describedBy(`${uid}-last-name-hint`)"
+                      required
                     />
-                  </GFormField>
-                  <GAlert
+                    <FieldDescription :id="`${uid}-last-name-hint`">Your GeeksHacking profile name. Organisers of every event you join see it, and changing it here updates it everywhere.</FieldDescription>
+                  </Field>
+                  <Alert
                     v-if="joinError"
-                    tone="err"
-                    title="Not started"
-                    :description="joinError"
-                  />
-                  <GButton
-                    type="submit"
-                    variant="primary"
+                    variant="destructive"
+                  >
+                    <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                    <AlertTitle>Not started</AlertTitle>
+                    <AlertDescription>{{ joinError }}</AlertDescription>
+                  </Alert>
+                  <Button
                     size="lg"
-                    label="Continue to questions"
-                    trailing-icon="material-symbols:arrow-forward-rounded"
-                    :disabled="!isProfileNameValid"
-                    :loading="joinMutation.isPending.value || isSavingProfileName"
-                    loading-label="Starting"
-                    block
-                  />
+                    :disabled="!isProfileNameValid || joinMutation.isPending.value || isSavingProfileName"
+                    class="w-full"
+                    type="submit"
+                  >
+                    <Spinner v-if="joinMutation.isPending.value || isSavingProfileName" aria-label="Starting" />
+                    Continue to questions
+                    <Icon v-if="!(joinMutation.isPending.value || isSavingProfileName)" name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+                  </Button>
                 </form>
 
                 <!-- step 3: questions are in the main column -->

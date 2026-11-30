@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsAdminOAuthApplicationsSharedOAuthApplicationPlatformKey,
   GeeksHackingPortalApiEndpointsAdminOAuthApplicationsSharedOAuthApplicationResponse,
@@ -16,6 +17,9 @@ import {
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
 
+// ids for label/control wiring
+const uid = useId()
+
 /**
  * The OAuth apps the signed-in admin owns (apps that let people sign in with their portal
  * account). What the API does (Endpoints/Admin/OAuthApplications):
@@ -29,7 +33,6 @@ type Platform = GeeksHackingPortalApiEndpointsAdminOAuthApplicationsSharedOAuthA
 
 useHead({ title: 'My OAuth apps' })
 
-const toast = useGToast()
 const queryClient = useQueryClient()
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 
@@ -55,10 +58,10 @@ async function copyText(text: string | null | undefined, what: string) {
     return
   try {
     await copy(text)
-    toast.add({ tone: 'ok', title: `Copied ${what}` })
+    toast.success(`Copied ${what}`)
   }
   catch {
-    toast.add({ tone: 'err', title: 'Couldn\'t copy', description: 'Select it and copy it by hand.' })
+    toast.error('Couldn\'t copy', { description: 'Select it and copy it by hand.', duration: 8000 })
   }
 }
 
@@ -240,7 +243,7 @@ async function save() {
     }
     else {
       isFormOpen.value = false
-      toast.add({ tone: 'ok', title: isNew ? 'App added' : 'App saved', description: body.displayName })
+      toast.success(isNew ? 'App added' : 'App saved', { description: body.displayName })
     }
   }
   catch (error) {
@@ -266,7 +269,7 @@ async function confirmDelete(app: App) {
     await deleteMutation.mutateAsync({ path: { id: app.id } })
     confirmingId.value = null
     await refreshLists()
-    toast.add({ tone: 'ok', title: 'App deleted', description: app.displayName ?? undefined })
+    toast.success('App deleted', { description: app.displayName ?? undefined })
   }
   catch (error) {
     deleteError.value = getApiErrorMessage(error, 'It wasn\'t deleted. Try again.')
@@ -290,55 +293,72 @@ function toggleUris(id: string) {
     <template #header>
       <GPanelHeader title="My OAuth apps">
         <template #right>
-          <GButton
+          <Button
             v-if="isAdmin && apps.length"
-            variant="primary"
-            icon="material-symbols:add-rounded"
-            label="Add app"
             @click="openAdd"
-          />
+          >
+            <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+            Add app
+          </Button>
         </template>
       </GPanelHeader>
     </template>
 
     <template #body>
       <div class="oa">
-        <GLoading
+        <Empty
           v-if="isLoadingUser || (isAdmin && listQuery.isLoading.value)"
-          label="Loading your apps…"
-        />
-
-        <GEmptyState
-          v-else-if="!isAdmin"
-          icon="material-symbols:lock-rounded"
-          title="Only admins can do this"
-          description="OAuth apps are managed by portal admins."
-          bordered
-        />
-
-        <GAlert
-          v-else-if="listQuery.error.value && !apps.length"
-          tone="err"
-          title="Couldn't load your apps"
-          :description="getApiErrorMessage(listQuery.error.value, 'Refresh to try again.')"
-        />
-
-        <GEmptyState
-          v-else-if="!apps.length"
-          icon="material-symbols:key-rounded"
-          title="No apps yet"
-          description="Add an app to let people sign in to it with their GeeksHacking account."
-          bordered
+          role="status"
+          aria-live="polite"
         >
-          <template #actions>
-            <GButton
-              variant="primary"
-              icon="material-symbols:add-rounded"
-              label="Add app"
-              @click="openAdd"
-            />
-          </template>
-        </GEmptyState>
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">Loading your apps…</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Empty
+          v-else-if="!isAdmin"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>Only admins can do this</EmptyTitle>
+            <EmptyDescription>OAuth apps are managed by portal admins.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <Alert
+          v-else-if="listQuery.error.value && !apps.length"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load your apps</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(listQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
+        </Alert>
+
+        <Empty
+          v-else-if="!apps.length"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:key-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No apps yet</EmptyTitle>
+            <EmptyDescription>Add an app to let people sign in to it with their GeeksHacking account.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+              <Button
+                @click="openAdd"
+              >
+                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+                Add app
+              </Button>
+          </EmptyContent>
+        </Empty>
 
         <template v-else>
           <p class="oa-intro">
@@ -359,28 +379,30 @@ function toggleUris(id: string) {
                   <div class="oa-app__id">
                     <span class="oa-muted">Client ID</span>
                     <code>{{ app.clientId }}</code>
-                    <GButton
+                    <Button
                       v-if="canCopy"
                       variant="ghost"
-                      size="sm"
-                      icon="material-symbols:content-copy-rounded"
+                      size="icon-sm"
                       :aria-label="`Copy ${app.displayName}'s client ID`"
                       @click="copyText(app.clientId, 'the client ID')"
-                    />
+                    >
+                      <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
-                <GBadge
+                <Badge
                   variant="outline"
-                  :icon="platformOf(app.platform).icon"
-                  :label="platformOf(app.platform).label"
-                />
+                >
+                  <Icon v-if="platformOf(app.platform).icon" :name="platformOf(app.platform).icon" aria-hidden="true" />
+                  {{ platformOf(app.platform).label }}
+                </Badge>
               </div>
 
               <dl class="oa-facts">
                 <div>
                   <dt>Sign-ins</dt>
                   <dd>
-                    <GSkeleton
+                    <Skeleton
                       v-if="analyticsQuery.isLoading.value"
                       class="oa-fact-skel"
                     />
@@ -392,7 +414,7 @@ function toggleUris(id: string) {
                 <div>
                   <dt>People</dt>
                   <dd>
-                    <GSkeleton
+                    <Skeleton
                       v-if="analyticsQuery.isLoading.value"
                       class="oa-fact-skel"
                     />
@@ -428,15 +450,16 @@ function toggleUris(id: string) {
                     </li>
                   </ul>
                 </template>
-                <GButton
+                <Button
                   v-if="(app.redirectUris?.length ?? 0) > URIS_SHOWN || app.postLogoutRedirectUris?.length"
                   variant="ghost"
                   size="sm"
                   class="oa-fit"
                   :aria-expanded="expanded.has(app.id ?? '')"
-                  :label="expanded.has(app.id ?? '') ? 'Show fewer' : `Show all addresses (${(app.redirectUris?.length ?? 0) + (app.postLogoutRedirectUris?.length ?? 0)})`"
                   @click="toggleUris(app.id ?? '')"
-                />
+                >
+                  {{ expanded.has(app.id ?? '') ? 'Show fewer' : `Show all addresses (${(app.redirectUris?.length ?? 0) + (app.postLogoutRedirectUris?.length ?? 0)})` }}
+                </Button>
               </div>
 
               <div
@@ -457,230 +480,258 @@ function toggleUris(id: string) {
                   {{ deleteError }}
                 </p>
                 <div class="oa-actions">
-                  <GButton
+                  <Button
                     variant="ghost"
                     size="sm"
-                    label="Keep it"
                     :disabled="deleteMutation.isPending.value"
                     @click="confirmingId = null"
-                  />
-                  <GButton
-                    variant="danger"
+                  >
+                    Keep it
+                  </Button>
+                  <Button
+                    variant="destructive"
                     size="sm"
-                    icon="material-symbols:delete-rounded"
-                    label="Delete app"
-                    :loading="deleteMutation.isPending.value"
-                    loading-label="Deleting"
+                    :disabled="deleteMutation.isPending.value"
                     @click="confirmDelete(app)"
-                  />
+                  >
+                    <Spinner v-if="deleteMutation.isPending.value" aria-label="Deleting" />
+                    <Icon v-else name="material-symbols:delete-rounded" aria-hidden="true" />
+                    Delete app
+                  </Button>
                 </div>
               </div>
               <div
                 v-else
                 class="oa-actions"
               >
-                <GButton
+                <Button
+                  as-child
                   variant="ghost"
                   size="sm"
-                  icon="material-symbols:history-rounded"
-                  label="Sign-in history"
-                  :to="`/dash/oauth-applications/${app.id}`"
-                />
-                <GButton
+                >
+                  <NuxtLink :to="`/dash/oauth-applications/${app.id}`">
+                    <Icon name="material-symbols:history-rounded" aria-hidden="true" />
+                    Sign-in history
+                  </NuxtLink>
+                </Button>
+                <Button
                   variant="secondary"
                   size="sm"
-                  icon="material-symbols:edit-rounded"
-                  label="Edit"
                   @click="openEdit(app)"
-                />
-                <GButton
+                >
+                  <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+                  Edit
+                </Button>
+                <Button
                   variant="ghost"
-                  size="sm"
-                  icon="material-symbols:delete-rounded"
+                  size="icon-sm"
                   :aria-label="`Delete ${app.displayName}`"
                   @click="askDelete(app)"
-                />
+                >
+                  <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+                </Button>
               </div>
             </li>
           </ul>
         </template>
       </div>
 
-      <GModal
-        v-model:open="isFormOpen"
-        :title="dialogTitle"
-        :description="issued ? 'Copy the client secret now and keep it somewhere safe. It won\'t be shown again.' : undefined"
-        :dismissible="!issued && !isSaving"
-        size="lg"
-      >
-        <!-- the secret, shown once -->
-        <div
-          v-if="issued"
-          class="oa-issued"
+      <Dialog v-model:open="isFormOpen">
+        <DialogContent
+          class="max-w-[760px]"
+          :show-close-button="!issued && !isSaving"
+          @interact-outside="(e) => { if (!(!issued && !isSaving)) e.preventDefault() }"
+          @escape-key-down="(e) => { if (!(!issued && !isSaving)) e.preventDefault() }"
         >
-          <dl class="oa-issued__pairs">
-            <div>
-              <dt>Client ID</dt>
-              <dd><code>{{ issued.clientId }}</code></dd>
-            </div>
-            <div>
-              <dt>Client secret</dt>
-              <dd><code class="oa-issued__secret">{{ issued.secret }}</code></dd>
-            </div>
-          </dl>
-          <GButton
-            v-if="canCopy"
-            variant="secondary"
-            icon="material-symbols:content-copy-rounded"
-            label="Copy secret"
-            @click="copyText(issued.secret, 'the client secret')"
-          />
-          <GAlert
-            v-if="!issued.isNew"
-            tone="attention"
-            description="The old secret has stopped working. Update the app with the new one."
-          />
-        </div>
-
-        <form
-          v-else
-          id="oa-form"
-          class="oa-form"
-          novalidate
-          @submit.prevent="save"
-        >
-          <div class="oa-pair">
-            <GFormField
-              label="Name"
-              required
-              :error="errors.displayName"
+          <DialogHeader>
+            <DialogTitle>{{ dialogTitle }}</DialogTitle>
+            <DialogDescription>{{ issued ? 'Copy the client secret now and keep it somewhere safe. It won\'t be shown again.' : undefined }}</DialogDescription>
+          </DialogHeader>
+          <!-- the secret, shown once -->
+          <div
+            v-if="issued"
+            class="oa-issued"
+          >
+            <dl class="oa-issued__pairs">
+              <div>
+                <dt>Client ID</dt>
+                <dd><code>{{ issued.clientId }}</code></dd>
+              </div>
+              <div>
+                <dt>Client secret</dt>
+                <dd><code class="oa-issued__secret">{{ issued.secret }}</code></dd>
+              </div>
+            </dl>
+            <Button
+              v-if="canCopy"
+              variant="secondary"
+              @click="copyText(issued.secret, 'the client secret')"
             >
-              <GInput
-                v-model="form.displayName"
-                autocomplete="off"
-                placeholder="Hackathon judging app"
-                autofocus
-              />
-            </GFormField>
-            <GFormField
-              label="Client ID"
-              required
-              hint="What the app sends when it signs people in. Letters, numbers, dots, underscores, colons or hyphens."
-              :error="errors.clientId"
+              <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
+              Copy secret
+            </Button>
+            <Alert
+              v-if="!issued.isNew"
+              variant="attention"
             >
-              <GInput
-                v-model="form.clientId"
-                autocomplete="off"
-                spellcheck="false"
-                autocapitalize="off"
-                placeholder="judging-app"
-              />
-            </GFormField>
+              <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+              <AlertDescription>The old secret has stopped working. Update the app with the new one.</AlertDescription>
+            </Alert>
           </div>
 
-          <fieldset class="oa-platform">
-            <legend class="oa-platform__legend">
-              Kind of app
-            </legend>
-            <div class="oa-platform__options">
-              <label
-                v-for="option in PLATFORMS"
-                :key="option.value"
-                class="oa-option"
-                :class="{ 'is-on': form.platform === option.value }"
-              >
-                <input
-                  v-model="form.platform"
-                  type="radio"
-                  name="oa-platform"
-                  :value="option.value"
-                  class="sr-only"
-                >
-                <Icon
-                  :name="option.icon"
-                  class="oa-option__icon"
-                  aria-hidden="true"
+          <form
+            v-else
+            id="oa-form"
+            class="oa-form"
+            novalidate
+            @submit.prevent="save"
+          >
+            <div class="oa-pair">
+              <Field :data-invalid="!!errors.displayName || undefined">
+                <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Input
+                  v-model="form.displayName"
+                  autocomplete="off"
+                  placeholder="Hackathon judging app"
+                  autofocus
+                  :id="`${uid}-name`"
+                  :aria-describedby="describedBy(errors.displayName && `${uid}-name-error`)"
+                  required
+                  :aria-invalid="!!errors.displayName || undefined"
                 />
-                <span>
-                  <span class="oa-option__label">{{ option.label }}</span>
-                  <span class="oa-option__text">{{ option.description }}</span>
-                </span>
-              </label>
+                <FieldError v-if="errors.displayName" :id="`${uid}-name-error`">{{ errors.displayName }}</FieldError>
+              </Field>
+              <Field :data-invalid="!!errors.clientId || undefined">
+                <FieldLabel :for="`${uid}-client-id`">Client ID<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <Input
+                  v-model="form.clientId"
+                  autocomplete="off"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  placeholder="judging-app"
+                  :id="`${uid}-client-id`"
+                  :aria-describedby="describedBy(`${uid}-client-id-hint`, errors.clientId && `${uid}-client-id-error`)"
+                  required
+                  :aria-invalid="!!errors.clientId || undefined"
+                />
+                <FieldDescription :id="`${uid}-client-id-hint`">What the app sends when it signs people in. Letters, numbers, dots, underscores, colons or hyphens.</FieldDescription>
+                <FieldError v-if="errors.clientId" :id="`${uid}-client-id-error`">{{ errors.clientId }}</FieldError>
+              </Field>
             </div>
-          </fieldset>
 
-          <OauthUriListField
-            v-model="form.redirectUris"
-            label="Redirect URIs"
-            item-label="redirect URI"
-            hint="Where people are sent back after signing in. The app must use one of these exactly."
-            placeholder="https://app.example.com/callback"
-            required
-            :error="errors.redirectUris"
-            :row-errors="redirectRowErrors"
-          />
-          <OauthUriListField
-            v-model="form.postLogoutRedirectUris"
-            label="After sign-out"
-            item-label="sign-out address"
-            hint="Optional. Where people can be sent after signing out."
-            placeholder="https://app.example.com/signed-out"
-            :error="errors.postLogoutRedirectUris"
-            :row-errors="logoutRowErrors"
-          />
+            <fieldset class="oa-platform">
+              <legend class="oa-platform__legend">
+                Kind of app
+              </legend>
+              <div class="oa-platform__options">
+                <label
+                  v-for="option in PLATFORMS"
+                  :key="option.value"
+                  class="oa-option"
+                  :class="{ 'is-on': form.platform === option.value }"
+                >
+                  <input
+                    v-model="form.platform"
+                    type="radio"
+                    name="oa-platform"
+                    :value="option.value"
+                    class="sr-only"
+                  >
+                  <Icon
+                    :name="option.icon"
+                    class="oa-option__icon"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span class="oa-option__label">{{ option.label }}</span>
+                    <span class="oa-option__text">{{ option.description }}</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
 
-          <template v-if="editing && form.platform === 'Web'">
-            <GAlert
-              v-if="getsSecretAnyway"
-              tone="attention"
-              description="Switching to Web gives the app a client secret. You'll see it after saving."
+            <OauthUriListField
+              v-model="form.redirectUris"
+              label="Redirect URIs"
+              item-label="redirect URI"
+              hint="Where people are sent back after signing in. The app must use one of these exactly."
+              placeholder="https://app.example.com/callback"
+              required
+              :error="errors.redirectUris"
+              :row-errors="redirectRowErrors"
             />
-            <GCheckbox
-              v-else
-              v-model="form.rotateSecret"
-              label="Issue a new client secret"
-              description="The current secret stops working as soon as you save. You'll see the new one once."
+            <OauthUriListField
+              v-model="form.postLogoutRedirectUris"
+              label="After sign-out"
+              item-label="sign-out address"
+              hint="Optional. Where people can be sent after signing out."
+              placeholder="https://app.example.com/signed-out"
+              :error="errors.postLogoutRedirectUris"
+              :row-errors="logoutRowErrors"
             />
-          </template>
-          <GAlert
-            v-if="editing && editing.platform === 'Web' && form.platform === 'Native'"
-            tone="attention"
-            description="Native apps have no client secret: the current one stops working when you save."
-          />
 
-          <GAlert
-            v-if="formError"
-            tone="err"
-            title="Not saved"
-            :description="formError"
-          />
-        </form>
+            <template v-if="editing && form.platform === 'Web'">
+              <Alert
+                v-if="getsSecretAnyway"
+                variant="attention"
+              >
+                <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+                <AlertDescription>Switching to Web gives the app a client secret. You'll see it after saving.</AlertDescription>
+              </Alert>
+              <Label v-else class="items-start gap-2.5 text-[15px] font-normal">
+                <Checkbox v-model="form.rotateSecret" />
+                <span class="grid gap-0.5">
+                  <span>Issue a new client secret</span>
+                  <span class="text-[13px] text-gh-muted">The current secret stops working as soon as you save. You'll see the new one once.</span>
+                </span>
+              </Label>
+            </template>
+            <Alert
+              v-if="editing && editing.platform === 'Web' && form.platform === 'Native'"
+              variant="attention"
+            >
+              <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+              <AlertDescription>Native apps have no client secret: the current one stops working when you save.</AlertDescription>
+            </Alert>
 
-        <template #footer>
-          <GButton
-            v-if="issued"
-            variant="primary"
-            label="I've copied it"
-            @click="isFormOpen = false"
-          />
-          <template v-else>
-            <GButton
-              variant="ghost"
-              label="Cancel"
-              :disabled="isSaving"
+            <Alert
+              v-if="formError"
+              variant="destructive"
+            >
+              <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+              <AlertTitle>Not saved</AlertTitle>
+              <AlertDescription>{{ formError }}</AlertDescription>
+            </Alert>
+          </form>
+
+
+          <DialogFooter>
+            <Button
+              v-if="issued"
               @click="isFormOpen = false"
-            />
-            <GButton
-              type="submit"
-              form="oa-form"
-              variant="primary"
-              :label="editing ? 'Save changes' : 'Add app'"
-              :loading="isSaving"
-              loading-label="Saving"
-            />
-          </template>
-        </template>
-      </GModal>
+            >
+              I've copied it
+            </Button>
+            <template v-else>
+              <Button
+                variant="ghost"
+                :disabled="isSaving"
+                @click="isFormOpen = false"
+              >
+                Cancel
+              </Button>
+              <Button
+                :disabled="isSaving"
+                type="submit"
+                form="oa-form"
+              >
+                <Spinner v-if="isSaving" aria-label="Saving" />
+                {{ editing ? 'Save changes' : 'Add app' }}
+              </Button>
+            </template>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
   </GPanel>
 </template>

@@ -390,9 +390,9 @@ watch(() => detailsRoute.fullPath, () => {
   detailsKey.value = null
 })
 
-// the public workshop page 404s once a workshop has ended, so don't link to it then
+// no View page once an event has ended (the public workshop page 404s by then)
 function hasViewPage(row: EventRow) {
-  return !!row.shortCode && !(row.kind === 'workshop' && row.lifecycle === 'past')
+  return !!row.shortCode && row.lifecycle !== 'past'
 }
 
 // the card's actions, shared by the card and the details dialog

@@ -390,6 +390,11 @@ watch(() => detailsRoute.fullPath, () => {
   detailsKey.value = null
 })
 
+// the public workshop page 404s once a workshop has ended, so don't link to it then
+function hasViewPage(row: EventRow) {
+  return !!row.shortCode && !(row.kind === 'workshop' && row.lifecycle === 'past')
+}
+
 // the card's actions, shared by the card and the details dialog
 // `details`: also show the Details button (not inside the Details dialog itself)
 const [DefineActions, ReuseActions] = createReusableTemplate<{ row: EventRow, details?: boolean }>()
@@ -500,12 +505,12 @@ useHead({ title: 'Workspace' })
 
       <!-- quieter links, stacked: View page (or Website) above Details -->
       <span
-        v-if="((row.kind === 'workshop' || row.isOrganizing) && (row.shortCode || row.homepageUri)) || (details && row.hasMoreDetails)"
+        v-if="((row.kind === 'workshop' || row.isOrganizing) && (hasViewPage(row) || row.homepageUri)) || (details && row.hasMoreDetails)"
         class="ws-links"
       >
         <template v-if="row.kind === 'workshop' || row.isOrganizing">
           <Button
-            v-if="row.shortCode"
+            v-if="hasViewPage(row)"
             as-child
             variant="ghost"
             size="sm"

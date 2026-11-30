@@ -37,6 +37,34 @@ export default defineNuxtConfig({
     vue: {
       compiler: vueCompiler,
     },
+    // Pre-bundle these when nuxt dev starts. Otherwise Vite discovers them the first time a
+    // page uses one, re-bundles, and reloads the page (a few seconds of blank page in dev).
+    // Keep in sync when adding a package that only some pages import.
+    optimizeDeps: {
+      include: [
+        // shadcn/vue components (components/ui)
+        'reka-ui',
+        'reka-ui/date',
+        '@internationalized/date',
+        '@vueuse/core',
+        'class-variance-authority',
+        'clsx',
+        'tailwind-merge',
+        'vue-sonner',
+        // used by only some pages
+        '@tanstack/vue-query',
+        'qrcode',
+        'xlsx',
+        '@tiptap/vue-3',
+        '@tiptap/starter-kit',
+        '@tiptap/markdown',
+        '@tiptap/extension-placeholder',
+        '@comark/vue',
+        '@comark/vue/plugins/breaks',
+        '@comark/vue/plugins/html',
+        '@comark/vue/plugins/security',
+      ],
+    },
   },
 
   // shadcn/vue primitives live in app/components/ui and are used unprefixed (<Button>, <Dialog>…)

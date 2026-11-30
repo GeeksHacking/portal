@@ -299,6 +299,12 @@ const detailsOpen = computed({
       detailsKey.value = null
   },
 })
+// The dialog fades out after detailsRow clears, so keep showing the last event until it's gone.
+const shownDetailsRow = ref<EventRow>()
+watch(detailsRow, (row) => {
+  if (row)
+    shownDetailsRow.value = row
+}, { immediate: true })
 // close the dialog when one of its actions leaves the page
 const route = useRoute()
 watch(() => route.fullPath, () => {
@@ -672,18 +678,18 @@ function eventDateRange(start?: string | null, end?: string | null) {
       <Dialog v-model:open="detailsOpen">
         <DialogContent class="max-w-[760px]">
           <DialogHeader>
-            <DialogTitle>{{ detailsRow?.name || 'Event details' }}</DialogTitle>
+            <DialogTitle>{{ shownDetailsRow?.name || 'Event details' }}</DialogTitle>
           </DialogHeader>
           <div
-            v-if="detailsRow"
+            v-if="shownDetailsRow"
             class="ex-details"
           >
             <p class="ex-event__kind">
               <Icon
-                :name="detailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
+                :name="shownDetailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
                 aria-hidden="true"
               />
-              {{ detailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
+              {{ shownDetailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
             </p>
             <dl class="ex-event__meta">
               <div>
@@ -695,10 +701,10 @@ function eventDateRange(start?: string | null, end?: string | null) {
                     name="material-symbols:calendar-today-rounded"
                     aria-hidden="true"
                   />
-                  <span>{{ eventDateRange(detailsRow.start, detailsRow.end) }}</span>
+                  <span>{{ eventDateRange(shownDetailsRow.start, shownDetailsRow.end) }}</span>
                 </dd>
               </div>
-              <div v-if="detailsRow.location">
+              <div v-if="shownDetailsRow.location">
                 <dt class="sr-only">
                   Where
                 </dt>
@@ -707,20 +713,20 @@ function eventDateRange(start?: string | null, end?: string | null) {
                     name="material-symbols:location-on-rounded"
                     aria-hidden="true"
                   />
-                  <span>{{ detailsRow.location }}</span>
+                  <span>{{ shownDetailsRow.location }}</span>
                 </dd>
               </div>
             </dl>
             <GMarkdown
-              :value="detailsRow.descriptionMarkdown"
+              :value="shownDetailsRow.descriptionMarkdown"
               :heading-level="3"
               class="ex-details__desc"
             />
           </div>
 
-          <DialogFooter>
+          <DialogFooter v-if="shownDetailsRow">
             <div class="ex-details__actions">
-              <ReuseActions :row="detailsRow" />
+              <ReuseActions :row="shownDetailsRow" />
             </div>
           </DialogFooter>
         </DialogContent>

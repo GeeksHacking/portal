@@ -119,7 +119,10 @@ const stateContent = computed(() => {
   }
 })
 
-useHead({ title: computed(() => `Registration status`) })
+useHead({
+  title: 'Registration status',
+  titleTemplate: title => (title ? `${title} - GeeksHacking Portal` : 'GeeksHacking Portal'),
+})
 
 // Handle auth state changes
 watchEffect(() => {

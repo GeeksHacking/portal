@@ -12,6 +12,7 @@ definePageMeta({
 
 useHead({
   title: 'Registration complete',
+  titleTemplate: title => (title ? `${title} - GeeksHacking Portal` : 'GeeksHacking Portal'),
 })
 
 const route = useRoute()

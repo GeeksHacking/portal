@@ -46,6 +46,13 @@
 
   --ease-gh: cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  /* body-size text keeps the body's 1.5 line-height (Tailwind's defaults are tighter:
+     text-xs 16px, text-sm 20px, text-lg 28px). Headings set their own leading-*. */
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-lg--line-height: 1.5;
+
   /* off-scale sizes from the type scale (Tailwind's text-xs/sm/base/lg/xl cover 12/14/16/18/20px).
      No paired line-height, so they keep whatever line-height the element already has. */
   --text-gh-sm: 13px;

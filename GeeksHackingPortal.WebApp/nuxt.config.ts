@@ -14,6 +14,12 @@ export default defineNuxtConfig({
 
   ssr: false,
 
+  // Icon's runtime CSS (width/height 1em) is unlayered by default, which beats every Tailwind
+  // utility, so `size-*` on an <Icon> did nothing. In the base layer, utilities win.
+  icon: {
+    cssLayer: 'base',
+  },
+
   // allows auto-import for constants
   imports: {
     dirs: ['composables/constants'],

@@ -2,7 +2,7 @@ import type { VariantProps } from "class-variance-authority"
 import { cva } from "class-variance-authority"
 
 export const fieldVariants = cva(
-  "group/field flex w-full gap-1.5 font-body tracking-(--gh-tracking)",
+  "group/field flex w-full gap-1.5 font-body tracking-gh",
   {
     variants: {
       orientation: {

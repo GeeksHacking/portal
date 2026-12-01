@@ -1505,7 +1505,7 @@ const logoBackgrounds = [
                 </Card>
               </button>
               <Card
-                class="cursor-not-allowed border-(--gh-line-disabled) bg-gh-sunken text-gh-muted"
+                class="cursor-not-allowed border-gh-line-disabled bg-gh-sunken text-gh-muted"
                 aria-disabled="true"
               >
                 <CardContent>

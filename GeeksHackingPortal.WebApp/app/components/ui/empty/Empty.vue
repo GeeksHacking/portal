@@ -11,7 +11,7 @@ const props = defineProps<{
   <div
     data-slot="empty"
     :class="cn(
-      'flex min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-gh px-6 py-10 text-center font-body tracking-(--gh-tracking) text-gh-text [&.border-dashed]:border-(length:--gh-border-width) [&.border-dashed]:border-gh-subtle',
+      'flex min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-gh px-6 py-10 text-center font-body tracking-gh text-gh-text [&.border-dashed]:border-gh [&.border-dashed]:border-gh-subtle',
       props.class,
     )"
   >

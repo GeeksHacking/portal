@@ -14,7 +14,7 @@ export const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "size-[52px] rounded-full border-(length:--gh-border-width) border-gh-line bg-gh-sunken text-gh-muted [&_.iconify]:size-6",
+        icon: "size-[52px] rounded-full border-gh border-gh-line bg-gh-sunken text-gh-muted [&_.iconify]:size-6",
       },
     },
     defaultVariants: {

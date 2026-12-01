@@ -4,7 +4,7 @@ import { cva } from "class-variance-authority"
 export { default as Toggle } from "./Toggle.vue"
 
 export const toggleVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-gh-sm border-(length:--gh-border-width) border-transparent text-sm font-semibold whitespace-nowrap text-gh-text transition-colors duration-(--gh-dur-fast) gh-focus-visible hover:not-disabled:data-[state=off]:bg-(--gh-ghost-hover) data-[state=on]:border-gh-on-accent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground disabled:cursor-not-allowed disabled:text-gh-disabled [&_.iconify]:size-[1.15em] [&_.iconify]:shrink-0",
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-gh-sm border-gh border-transparent text-sm font-semibold whitespace-nowrap text-gh-text transition-colors duration-(--gh-dur-fast) gh-focus-visible hover:not-disabled:data-[state=off]:bg-gh-ghost-hover data-[state=on]:border-gh-on-accent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground disabled:cursor-not-allowed disabled:text-gh-disabled [&_.iconify]:size-[1.15em] [&_.iconify]:shrink-0",
   {
     variants: {
       variant: {

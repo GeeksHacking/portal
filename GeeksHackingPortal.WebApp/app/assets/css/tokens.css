@@ -4,7 +4,9 @@
  * Three layers:
  *   1. Brand palette   raw colours from the brand guide (never use directly in components)
  *   2. Semantic tokens --gh-* custom properties that switch between light and dark
- *   3. Tailwind theme  utilities such as bg-gh-surface, text-gh-muted, shadow-gh-md, rounded-gh
+ *   3. Tailwind theme  utilities such as bg-gh-surface, text-gh-muted, shadow-gh-md, rounded-gh,
+ *                      border-gh, tracking-gh, text-gh-sm, animate-gh-pulse.
+ *                      Components style themselves with these, not with var(--gh-*) in <style>.
  *
  * Colour rules (agreed in review, see /design-lab):
  *   - Neutrals carry the page. Yellow is only a solid fill with dark text on top.
@@ -29,6 +31,9 @@
   --color-gh-grey: #a09fa0;
   --color-gh-grey-light: #cfcfcf;
   --color-gh-orange: #f79400;
+  /* logo only (GLogo's forced on-light / on-yellow versions, brand guide slides 1-1 and 1-3) */
+  --color-gh-logo-black: #1f1f1f;
+  --color-gh-logo-grey: #656565;
 
   --font-display: 'Libre Franklin', 'Franklin Gothic Medium', 'Franklin Gothic', ui-sans-serif, sans-serif;
   --font-body: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
@@ -40,6 +45,30 @@
   --radius-gh-pill: 999px;
 
   --ease-gh: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* off-scale sizes from the type scale (Tailwind's text-xs/sm/base/lg/xl cover 12/14/16/18/20px).
+     No paired line-height, so they keep whatever line-height the element already has. */
+  --text-gh-sm: 13px;
+  --text-gh-md: 15px;
+  --text-gh-h3: 22px;
+  --text-gh-h2: 32px;
+  --text-gh-stat: 40px;
+  --text-gh-h1: 45px;
+  --text-gh-display: 56px;
+  --text-gh-numeral: 72px;
+
+  /* uppercase label tracking: tracking-gh-caps (table heads, small caps), tracking-gh-label (gh-label) */
+  --tracking-gh-caps: 0.08em;
+  --tracking-gh-label: 0.12em;
+
+  /* live/busy indicator dots */
+  --animate-gh-pulse: gh-pulse 1s ease-in-out infinite;
+
+  @keyframes gh-pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
 }
 
 /* ---------- 2. Semantic tokens: light ---------- */
@@ -212,6 +241,16 @@
   --color-gh-viz-3: var(--gh-viz-3);
   --color-gh-viz-edge: var(--gh-viz-edge);
   --color-gh-viz-track: var(--gh-viz-track);
+  --color-gh-line-disabled: var(--gh-line-disabled);
+  --color-gh-on-ok: var(--gh-on-ok);
+  --color-gh-on-err: var(--gh-on-err);
+  --color-gh-ghost-hover: var(--gh-ghost-hover);
+  --color-gh-option-hover: var(--gh-option-hover);
+  --color-gh-scrim: var(--gh-scrim);
+  --color-gh-shadow: var(--gh-shadow-color);
+
+  /* tracking-gh: the brand's 0.5px letter-spacing for body text */
+  --tracking-gh: var(--gh-tracking);
 
   --shadow-gh-sm: 3px 3px 0 var(--gh-shadow-color);
   --shadow-gh-md: 4px 4px 0 var(--gh-shadow-color);
@@ -285,6 +324,29 @@
 
 @utility gh-border {
   border: var(--gh-border-width) solid var(--gh-line);
+}
+
+/* The brand's 1.5px outline width. Pair with a colour: `border-gh border-gh-line`. */
+@utility border-gh {
+  border-width: var(--gh-border-width);
+}
+@utility border-gh-x {
+  border-inline-width: var(--gh-border-width);
+}
+@utility border-gh-y {
+  border-block-width: var(--gh-border-width);
+}
+@utility border-gh-t {
+  border-top-width: var(--gh-border-width);
+}
+@utility border-gh-r {
+  border-right-width: var(--gh-border-width);
+}
+@utility border-gh-b {
+  border-bottom-width: var(--gh-border-width);
+}
+@utility border-gh-l {
+  border-left-width: var(--gh-border-width);
 }
 
 @utility gh-focus-ring {

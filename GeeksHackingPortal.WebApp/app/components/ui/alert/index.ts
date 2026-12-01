@@ -10,7 +10,7 @@ export { default as AlertTitle } from "./AlertTitle.vue"
  * destructive announces itself (role=alert); the others are polite (role=status).
  */
 export const alertVariants = cva(
-  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-gh border-(length:--gh-border-width) border-l-6 px-4 py-3.5 font-body text-sm leading-normal tracking-(--gh-tracking) text-gh-text has-[>.iconify]:grid-cols-[20px_1fr] has-[>.iconify]:gap-x-3 [&>.iconify]:mt-px [&>.iconify]:size-5",
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-gh border-gh border-l-6 px-4 py-3.5 font-body text-sm leading-normal tracking-gh text-gh-text has-[>.iconify]:grid-cols-[20px_1fr] has-[>.iconify]:gap-x-3 [&>.iconify]:mt-px [&>.iconify]:size-5",
   {
     variants: {
       variant: {

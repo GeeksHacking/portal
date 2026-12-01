@@ -29,9 +29,9 @@ const delegatedProps = reactiveOmit(props, "class", "variant", "size")
     :data-size="size"
     v-bind="delegatedProps"
     :class="cn(
-      'group/tabs-list flex items-stretch font-body tracking-(--gh-tracking)',
-      variant === 'segmented' && 'inline-flex w-fit gap-0.5 rounded-gh border-(length:--gh-border-width) border-gh-line bg-gh-surface p-[3px]',
-      variant === 'underline' && 'gap-1 overflow-x-auto border-b-(length:--gh-border-width) border-gh-line-soft',
+      'group/tabs-list flex items-stretch font-body tracking-gh',
+      variant === 'segmented' && 'inline-flex w-fit gap-0.5 rounded-gh border-gh border-gh-line bg-gh-surface p-[3px]',
+      variant === 'underline' && 'gap-1 overflow-x-auto border-gh-b border-gh-line-soft',
       props.class,
     )"
   >

@@ -96,7 +96,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-bind="forwarded"
     v-model:placeholder="placeholder"
     data-slot="calendar"
-    :class="cn('p-3 font-body tracking-(--gh-tracking)', props.class)"
+    :class="cn('p-3 font-body tracking-gh', props.class)"
   >
     <CalendarHeader class="pt-0">
       <slot name="calendar-heading" :date="date" :month="ReuseMonthTemplate" :year="ReuseYearTemplate">

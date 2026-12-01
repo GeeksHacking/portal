@@ -54,7 +54,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
       <DialogClose
         v-if="showCloseButton"
-        class="absolute top-4 right-4 inline-flex cursor-pointer items-center justify-center rounded-gh p-1.5 text-gh-text transition-colors duration-(--gh-dur-fast) hover:bg-(--gh-ghost-hover) gh-focus-visible [&_.iconify]:size-5"
+        class="absolute top-4 right-4 inline-flex cursor-pointer items-center justify-center rounded-gh p-1.5 text-gh-text transition-colors duration-(--gh-dur-fast) hover:bg-gh-ghost-hover gh-focus-visible [&_.iconify]:size-5"
       >
         <Icon name="material-symbols:close-rounded" class="size-4" />
         <span class="sr-only">Close</span>

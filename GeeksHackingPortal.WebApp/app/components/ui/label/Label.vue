@@ -16,7 +16,7 @@ const delegatedProps = reactiveOmit(props, "class")
     v-bind="delegatedProps"
     :class="
       cn(
-        'flex items-center gap-2 font-body text-sm leading-snug font-semibold tracking-(--gh-tracking) text-gh-text select-none group-data-[disabled=true]:text-gh-muted peer-disabled:cursor-not-allowed peer-disabled:text-gh-muted',
+        'flex items-center gap-2 font-body text-sm leading-snug font-semibold tracking-gh text-gh-text select-none group-data-[disabled=true]:text-gh-muted peer-disabled:cursor-not-allowed peer-disabled:text-gh-muted',
         props.class,
       )
     "

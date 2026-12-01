@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<{
 <template>
   <div
     data-slot="dialog-footer"
-    :class="cn('-mx-6 -mb-6 mt-2 flex flex-col-reverse gap-3 border-t-(length:--gh-border-width) border-gh-line-soft px-6 pt-4 pb-5 sm:flex-row sm:flex-wrap sm:justify-end', props.class)"
+    :class="cn('-mx-6 -mb-6 mt-2 flex flex-col-reverse gap-3 border-gh-t border-gh-line-soft px-6 pt-4 pb-5 sm:flex-row sm:flex-wrap sm:justify-end', props.class)"
   >
     <slot />
     <DialogClose v-if="showCloseButton" as-child>

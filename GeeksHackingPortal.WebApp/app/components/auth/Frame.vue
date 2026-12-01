@@ -8,9 +8,9 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col bg-gh-bg font-body tracking-(--gh-tracking) text-gh-text lg:flex-row">
+  <div class="flex min-h-dvh flex-col bg-gh-bg font-body tracking-gh text-gh-text lg:flex-row">
     <aside
-      class="flex flex-col items-center justify-center gap-4 border-b-(length:--gh-border-width) border-gh-ink bg-gh-yellow px-6 py-8 text-gh-ink lg:flex-[0_0_44%] lg:gap-6 lg:border-r-(length:--gh-border-width) lg:border-b-0"
+      class="flex flex-col items-center justify-center gap-4 border-gh-b border-gh-ink bg-gh-yellow px-6 py-8 text-gh-ink lg:flex-[0_0_44%] lg:gap-6 lg:border-gh-r lg:border-b-0"
       aria-label="GeeksHacking"
     >
       <GLogo
@@ -18,7 +18,7 @@ withDefaults(defineProps<{
         size="xl"
         class="[--g-logo-height:clamp(88px,22vw,120px)]! lg:[--g-logo-height:clamp(150px,15vw,210px)]!"
       />
-      <p class="m-0 font-display text-[13px] font-bold tracking-[0.18em] uppercase lg:text-[15px]">
+      <p class="m-0 font-display text-gh-sm font-bold tracking-[0.18em] uppercase lg:text-gh-md">
         {{ tagline }}
       </p>
     </aside>

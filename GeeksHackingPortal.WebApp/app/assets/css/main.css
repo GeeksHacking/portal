@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./tokens.css";
-@import "./prose.css";
 
 /*
  * Tailwind's `dark:` variant follows the OS (prefers-color-scheme) by default, so it would

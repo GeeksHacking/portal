@@ -657,7 +657,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
   gap: 16px;
 }
 
-/* workshop description: the prose styles come from GMarkdown (.g-prose) */
+/* workshop description: the prose styles come from GMarkdown (<GProse>) */
 .ws-md {
   max-width: 70ch;
 }

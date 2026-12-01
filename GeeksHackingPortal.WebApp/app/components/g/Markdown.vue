@@ -7,7 +7,7 @@ import security from '@comark/vue/plugins/security'
 
 /**
  * GMarkdown: renders an event description (Markdown written with GMarkdownEditor) in the
- * portal's prose style (`.g-prose`, assets/css/prose.css).
+ * portal's prose style (<GProse>).
  *
  * Safe for text anyone with organiser access typed:
  * - Markdown plus a short allow-list of HTML formatting tags (<em>, <strong>, <s>, <code>…).
@@ -48,11 +48,15 @@ const SafeLink = defineComponent({
   },
 })
 
+// Every setup below has a { } body: in dev, @nuxt/hints inserts a statement at the start of
+// each setup in a file that uses other components (<GProse> here), which breaks `() => () => …`.
 function heading(level: number): Component {
   const tag = `h${Math.min(level, 6)}`
   return defineComponent({
     inheritAttrs: false,
-    setup: (_, { slots }) => () => h(tag, slots.default?.()),
+    setup(_, { slots }) {
+      return () => h(tag, slots.default?.())
+    },
   })
 }
 
@@ -60,11 +64,21 @@ function heading(level: number): Component {
 function flat(className?: string): Component {
   return defineComponent({
     inheritAttrs: false,
-    setup: (_, { slots }) => () => [h('span', className ? { class: className } : {}, slots.default?.()), ' '],
+    setup(_, { slots }) {
+      return () => [h('span', className ? { class: className } : {}, slots.default?.()), ' ']
+    },
   })
 }
-const Space = defineComponent({ setup: () => () => ' ' })
-const Nothing = defineComponent({ setup: () => () => null })
+const Space = defineComponent({
+  setup() {
+    return () => ' '
+  },
+})
+const Nothing = defineComponent({
+  setup() {
+    return () => null
+  },
+})
 
 const inlineComponents = (() => {
   const block = flat()
@@ -150,10 +164,7 @@ type ParserPlugins = NonNullable<InstanceType<typeof Markdown>['$props']['plugin
 </script>
 
 <template>
-  <div
-    class="g-prose"
-    :class="{ 'g-prose--inline': inline }"
-  >
+  <GProse :class="{ 'g-prose--inline': inline }">
     <Suspense>
       <Markdown
         :value="value ?? ''"
@@ -162,5 +173,23 @@ type ParserPlugins = NonNullable<InstanceType<typeof Markdown>['$props']['plugin
         :components="components"
       />
     </Suspense>
-  </div>
+  </GProse>
 </template>
+
+<style>
+/* GMarkdown inline: one run of text, clamped by the card */
+.g-prose--inline {
+  line-height: inherit;
+}
+.g-prose--inline > *,
+.g-prose--inline .comark-content {
+  display: inline;
+}
+.g-prose--inline .g-prose__heading {
+  font-weight: 700;
+  color: var(--gh-text);
+}
+.g-prose--inline code {
+  padding: 0 0.3rem;
+}
+</style>

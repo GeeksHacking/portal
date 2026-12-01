@@ -1,8 +1,23 @@
-/*
- * .g-prose: rendered Markdown (event descriptions), shared by <GMarkdown> and the
- * description editor so what organisers write looks the same as what participants read.
+<script setup lang="ts">
+/**
+ * GProse: the portal's style for rendered Markdown (event descriptions). <GMarkdown> renders
+ * into it and <GMarkdownEditor> wraps its writing area in it, so what organisers write looks the
+ * same as what participants read.
+ *
+ * Tailwind's base styles strip lists, headings, quotes and code back to plain text; these rules
+ * put them back. They aren't scoped because the elements come from Comark and ProseMirror, not
+ * this template, so every rule would need :deep(); the `.g-prose` prefix keeps them contained.
  * Spacing goes between siblings, because renderers wrap the content in their own elements.
  */
+</script>
+
+<template>
+  <div class="g-prose">
+    <slot />
+  </div>
+</template>
+
+<style>
 .g-prose {
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -88,19 +103,4 @@
   border: 0;
   border-top: var(--gh-border-width) solid var(--gh-line-soft);
 }
-
-/* GMarkdown inline: one run of text, clamped by the card */
-.g-prose--inline {
-  line-height: inherit;
-}
-.g-prose--inline > *,
-.g-prose--inline .comark-content {
-  display: inline;
-}
-.g-prose--inline .g-prose__heading {
-  font-weight: 700;
-  color: var(--gh-text);
-}
-.g-prose--inline code {
-  padding: 0 0.3rem;
-}
+</style>

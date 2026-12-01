@@ -22,7 +22,7 @@ const uid = useId()
  * - Only http(s) and mailto links. Pasted HTML is reduced to what the toolbar can make.
  * - Inside a <Field>, pass `id`, `invalid`, `required`, `disabled` and `aria-describedby` like any
  *   control; the editing area is named by the <label for="id">.
- * Render the result with <GMarkdown>; both use the `.g-prose` styles.
+ * Render the result with <GMarkdown>; both use <GProse> styles.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -118,7 +118,7 @@ onMounted(() => {
 const contentAttrs = computed(() => {
   const labelledBy = !attrs['aria-label'] && props.id ? `${props.id}-label` : undefined
   return {
-    'class': 'g-mde__content g-prose',
+    'class': 'g-mde__content',
     'role': 'textbox',
     'aria-multiline': 'true',
     ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),
@@ -356,12 +356,13 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
       </div>
     </div>
 
-    <EditorContent
-      v-show="mode === 'write'"
-      :editor="editor"
-      class="g-mde__body"
-      @keydown="onContentKeydown"
-    />
+    <GProse v-show="mode === 'write'">
+      <EditorContent
+        :editor="editor"
+        class="g-mde__body"
+        @keydown="onContentKeydown"
+      />
+    </GProse>
     <div
       v-if="mode === 'markdown'"
       class="g-mde__source"

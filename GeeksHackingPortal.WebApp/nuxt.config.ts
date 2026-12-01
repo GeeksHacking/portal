@@ -40,9 +40,6 @@ export default defineNuxtConfig({
 
   vite: {
     plugins: [tailwindcss()],
-    vue: {
-      compiler: vueCompiler,
-    },
     // Pre-bundle these when nuxt dev starts. Otherwise Vite discovers them the first time a
     // page uses one, re-bundles, and reloads the page (a few seconds of blank page in dev).
     // Keep in sync when adding a package that only some pages import.

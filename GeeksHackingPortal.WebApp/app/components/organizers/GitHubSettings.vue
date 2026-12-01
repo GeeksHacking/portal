@@ -216,23 +216,23 @@ const sections = [
         <AlertTitle>A failed check stops the submission</AlertTitle>
         <AlertDescription>The team sees GitHub's error on their repository link and can't submit until it works. After changing these settings, try a submission with a repository of your own.</AlertDescription>
       </Alert>
-      <Label class="items-start gap-2.5 text-[15px] font-normal">
+      <Label class="items-start gap-2.5 text-gh-md font-normal">
         <Switch v-model="form.checking" />
         <span class="grid gap-0.5">
           <span>Check the repository exists</span>
-          <span class="text-[13px] text-gh-muted">Looks the link up on GitHub. A private repository the token can't see counts as not found.</span>
+          <span class="text-gh-sm text-gh-muted">Looks the link up on GitHub. A private repository the token can't see counts as not found.</span>
         </span>
       </Label>
-      <Label class="items-start gap-2.5 text-[15px] font-normal">
+      <Label class="items-start gap-2.5 text-gh-md font-normal">
         <Switch v-model="form.copying" />
         <span class="grid gap-0.5">
           <span>Copy it into our GitHub organisation</span>
-          <span class="text-[13px] text-gh-muted">Forks the repository into your organisation and renames the copy. Includes the check above.</span>
+          <span class="text-gh-sm text-gh-muted">Forks the repository into your organisation and renames the copy. Includes the check above.</span>
         </span>
       </Label>
       <p
         v-if="form.copying && !form.checking"
-        class="gh-note"
+        class="m-0 text-sm text-gh-muted"
       >
         The repository is checked anyway while copying is on.
       </p>
@@ -243,7 +243,7 @@ const sections = [
       title="GitHub token"
       description="A GitHub token the portal uses for the checks. It needs to read the submitted repositories and, for copying, create repositories in your organisation. It's kept on the server and never shown again."
     >
-      <div class="gh-token">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Badge
           :variant="badgeVariant(tokenAfterSave ? 'ok' : (form.checking || form.copying) ? 'err' : 'neutral', 'outline')"
         >
@@ -303,7 +303,7 @@ const sections = [
       </Field>
       <p
         v-else-if="errors.token"
-        class="gh-error"
+        class="m-0 text-sm text-gh-err"
         role="alert"
       >
         {{ errors.token }}
@@ -315,7 +315,7 @@ const sections = [
       title="Copying"
       description="Where copies go and what they're called. Only used when copying is on."
     >
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.organizationId || undefined">
           <FieldLabel :for="`${uid}-organisation-id`">Organisation ID<span v-if="form.copying" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <Input
@@ -344,11 +344,11 @@ const sections = [
           <FieldDescription :id="`${uid}-name-prefix-hint`">Optional. Goes in front of every copy's name.</FieldDescription>
         </Field>
       </div>
-      <div class="gh-example">
-        <p class="gh-example__label">
+      <div class="flex flex-col gap-1.5 rounded-gh border-gh border-gh-line-soft px-4 py-3">
+        <p class="m-0 text-sm text-gh-muted">
           Example: team “Byte Me” submits a repository called “weather-app”. The copy is named
         </p>
-        <code class="gh-example__name">{{ exampleName }}</code>
+        <code class="w-fit max-w-full text-gh-md font-semibold wrap-anywhere">{{ exampleName }}</code>
       </div>
     </OrganizersFormSection>
 
@@ -361,7 +361,7 @@ const sections = [
         v-if="isAdmin"
         as-child
         variant="secondary"
-        class="gh-fit"
+        class="self-start"
       >
         <NuxtLink :to="`/dash/manage/hackathon/${hackathonId}/edit`">
           <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
@@ -370,7 +370,7 @@ const sections = [
       </Button>
       <p
         v-else
-        class="gh-note"
+        class="m-0 text-sm text-gh-muted"
       >
         Only portal admins can change these. Ask one if something needs updating.
       </p>
@@ -378,42 +378,3 @@ const sections = [
   </OrganizersEventFormShell>
 </template>
 
-<style scoped>
-.gh-note {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.gh-error {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-err);
-}
-.gh-token {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.gh-example {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 16px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-}
-.gh-example__label {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.gh-example__name {
-  width: fit-content;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 15px;
-  font-weight: 600;
-}
-.gh-fit { align-self: flex-start; }
-</style>

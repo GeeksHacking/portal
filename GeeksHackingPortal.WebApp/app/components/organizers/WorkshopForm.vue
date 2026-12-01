@@ -309,7 +309,7 @@ const sections = [
         />
         <FieldError v-if="errors.title" :id="`${uid}-title-error`">{{ errors.title }}</FieldError>
       </Field>
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.shortCode || undefined">
           <FieldLabel :for="`${uid}-short-code`">Short code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <Input
@@ -365,7 +365,7 @@ const sections = [
       id="wf-venue"
       title="Venue and places"
     >
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.location || undefined">
           <FieldLabel :for="`${uid}-location`">Location<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <Input
@@ -401,7 +401,7 @@ const sections = [
       title="Schedule"
       :description="`All times are ${HACKATHON_TIME_ZONE_LABEL} (UTC+8).`"
     >
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.startTime || undefined">
           <FieldLabel :for="`${uid}-starts`">Starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker

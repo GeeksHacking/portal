@@ -309,7 +309,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
     </template>
 
     <template #body>
-      <div class="qb">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-5">
         <Alert
           v-if="listQuery.error.value && !questions.length"
           variant="destructive"
@@ -321,13 +321,13 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
 
         <div
           v-if="listQuery.isLoading.value"
-          class="qb-loading"
+          class="flex flex-col gap-2"
           aria-busy="true"
         >
           <Skeleton
             v-for="i in 4"
             :key="i"
-            class="qb-skeleton"
+            class="block h-16"
           />
         </div>
 
@@ -370,7 +370,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
         </Alert>
 
         <template v-if="questions.length">
-          <p class="qb-muted">
+          <p class="m-0 text-gh-muted">
             {{ questions.length }} {{ questions.length === 1 ? 'question' : 'questions' }}, {{ requiredCount }} required.
             They're listed in the order people see them. Names and emails come from each person's account, so you don't need to ask for them.
           </p>
@@ -404,31 +404,31 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           <section
             v-for="group in groups"
             :key="group.id"
-            class="qb-group"
-            :class="{ 'qb-group--off': group.offForm }"
+            class="flex flex-col gap-4"
             :aria-labelledby="group.title ? `qb-${group.id}` : undefined"
             :aria-label="group.title ? undefined : 'Questions'"
           >
             <div
               v-if="group.title"
-              class="qb-group__head"
+              class="flex flex-col gap-1 border-gh-b pb-2"
+              :class="group.offForm ? 'border-gh-err' : 'border-gh-line'"
             >
               <h2
                 :id="`qb-${group.id}`"
-                class="qb-group__title"
+                class="m-0 text-lg font-bold"
               >
                 {{ group.title }}
               </h2>
               <p
                 v-if="group.note"
-                class="qb-muted"
+                class="m-0 text-gh-muted"
               >
                 {{ group.note }}
               </p>
             </div>
             <p
               v-if="!group.sections.length"
-              class="qb-muted qb-empty-page"
+              class="m-0 text-gh-muted text-sm"
             >
               No questions on this page.
             </p>
@@ -436,53 +436,53 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
             <div
               v-for="section in group.sections"
               :key="section.name"
-              class="qb-section"
+              class="flex flex-col gap-2"
             >
-              <h3 class="qb-section__title">
+              <h3 class="m-0 text-sm font-bold tracking-gh text-gh-muted uppercase">
                 {{ section.name }}
               </h3>
-              <ol class="qb-list">
+              <ol class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0">
                 <li
                   v-for="(q, index) in section.questions"
                   :key="q.id"
-                  class="qb-row"
+                  class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0 aria-busy:opacity-60"
                   :data-question="q.id"
                   :aria-busy="movingId === q.id"
                 >
-                  <div class="qb-row__main">
+                  <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
                     <span
-                      class="qb-row__num"
+                      class="w-7 flex-none pt-px font-mono font-bold text-gh-muted"
                       aria-hidden="true"
                     >{{ index + 1 }}</span>
-                    <div class="qb-row__body">
-                      <p class="qb-row__text">
+                    <div class="flex min-w-0 flex-[1_1_18rem] flex-col gap-1">
+                      <p class="m-0 font-bold wrap-anywhere">
                         {{ q.questionText || 'Untitled question' }}
                         <span
                           v-if="q.isRequired"
-                          class="qb-required"
+                          class="ml-2 rounded-gh-pill border-gh border-gh-err px-1.5 py-px align-[2px] text-xs font-semibold whitespace-nowrap text-gh-err"
                         >Required</span>
                       </p>
                       <p
                         v-if="q.helpText"
-                        class="qb-row__help"
+                        class="m-0 text-sm text-gh-muted"
                       >
                         {{ q.helpText }}
                       </p>
-                      <p class="qb-row__facts">
+                      <p class="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-gh-muted wrap-anywhere">
                         <span>{{ questionTypeLabel(q.type) }}</span>
-                        <code class="qb-key">{{ q.questionKey }}</code>
+                        <code class="font-mono text-gh-sm">{{ q.questionKey }}</code>
                         <span v-if="describeLimits(q.type, q.validationRules)">{{ describeLimits(q.type, q.validationRules) }}</span>
                       </p>
                       <p
                         v-if="optionSummary(q)"
-                        class="qb-row__facts"
+                        class="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-gh-muted wrap-anywhere"
                       >
-                        <span class="qb-row__label">Options</span> {{ optionSummary(q) }}
+                        <span class="font-semibold text-gh-text">Options</span> {{ optionSummary(q) }}
                       </p>
                       <p
                         v-if="conditionSummary(q)"
-                        class="qb-row__cond"
-                        :class="{ 'qb-row__cond--broken': conditionIsBroken(q) }"
+                        class="mt-0.5 mb-0 flex items-start gap-1.5 text-sm [&_:is(.iconify,svg)]:mt-px [&_:is(.iconify,svg)]:size-[18px] [&_:is(.iconify,svg)]:flex-none"
+                        :class="{ 'font-semibold text-gh-err': conditionIsBroken(q) }"
                       >
                         <Icon
                           :name="conditionIsBroken(q) ? 'material-symbols:warning-rounded' : 'material-symbols:call-split-rounded'"
@@ -493,7 +493,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                         </span>
                       </p>
                     </div>
-                    <div class="qb-row__tools">
+                    <div class="ml-auto flex flex-none items-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon-sm"
@@ -539,14 +539,14 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                   </div>
                   <div
                     v-if="confirmingDelete === q.id"
-                    class="qb-confirm"
+                    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-gh border-gh border-gh-err bg-gh-err-soft px-3 py-2.5"
                     role="group"
                     aria-label="Delete this question?"
                   >
-                    <p class="qb-confirm__text">
+                    <p class="m-0 flex-[1_1_16rem] text-sm">
                       Delete this question? <strong>Everyone's answers to it are deleted too.</strong>
                     </p>
-                    <div class="qb-confirm__actions">
+                    <div class="flex gap-2">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -568,7 +568,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                   </div>
                   <p
                     v-if="deleteError?.id === q.id"
-                    class="qb-error"
+                    class="m-0 text-sm font-semibold text-gh-err"
                     role="alert"
                   >
                     {{ deleteError.message }}
@@ -578,16 +578,16 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
             </div>
           </section>
 
-          <p class="qb-muted qb-tip">
+          <p class="m-0 text-gh-muted text-sm">
             To move a question to another section, edit it and change its section.
           </p>
 
-          <div class="qb-danger">
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-gh-lg border-gh border-gh-line-soft p-4">
             <div>
-              <p class="qb-danger__title">
+              <p class="m-0 font-bold">
                 Start over
               </p>
-              <p class="qb-muted">
+              <p class="m-0 text-gh-muted">
                 Delete every question and every answer to them.
               </p>
             </div>
@@ -623,7 +623,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           </DialogHeader>
           <p
             v-if="clearProgress"
-            class="qb-muted"
+            class="m-0 text-gh-muted"
             role="status"
           >
             Deleted {{ clearProgress.done }} of {{ clearProgress.total }}…
@@ -660,198 +660,3 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
   </GPanel>
 </template>
 
-<style scoped>
-.qb {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.qb-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.qb-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.qb-skeleton {
-  display: block;
-  height: 64px;
-}
-.qb-group {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.qb-group__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 8px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line);
-}
-.qb-group__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.qb-group--off .qb-group__head { border-bottom-color: var(--gh-err); }
-.qb-empty-page { font-size: 14px; }
-.qb-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.qb-section__title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: var(--gh-tracking);
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.qb-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.qb-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.qb-row:first-child { border-top: 0; }
-.qb-row[aria-busy='true'] { opacity: 0.6; }
-.qb-row__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 12px;
-}
-.qb-row__num {
-  flex: none;
-  width: 1.75rem;
-  padding-top: 1px;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--gh-text-muted);
-}
-.qb-row__body {
-  display: flex;
-  flex: 1 1 18rem;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.qb-row__text {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.qb-required {
-  margin-left: 8px;
-  padding: 1px 6px;
-  /* red in both themes (--gh-err is the readable red for each surface) */
-  border: var(--gh-border-width) solid var(--gh-err);
-  color: var(--gh-err);
-  border-radius: var(--radius-gh-pill);
-  font-size: 12px;
-  font-weight: 600;
-  vertical-align: 2px;
-  white-space: nowrap;
-}
-.qb-row__help {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.qb-row__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.qb-row__label { font-weight: 600; color: var(--gh-text); }
-.qb-key {
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-.qb-row__cond {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 2px 0 0;
-  font-size: 14px;
-}
-.qb-row__cond .iconify,
-.qb-row__cond :deep(svg) {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-}
-.qb-row__cond--broken { color: var(--gh-err); font-weight: 600; }
-.qb-row__tools {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-.qb-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 12px;
-  border: var(--gh-border-width) solid var(--gh-err);
-  border-radius: var(--radius-gh);
-  background: var(--gh-err-soft);
-}
-.qb-confirm__text {
-  flex: 1 1 16rem;
-  margin: 0;
-  font-size: 14px;
-}
-.qb-confirm__actions {
-  display: flex;
-  gap: 8px;
-}
-.qb-error {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-err);
-}
-.qb-tip { font-size: 14px; }
-.qb-danger {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin-top: 12px;
-  padding: 16px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-lg);
-}
-.qb-danger__title {
-  margin: 0;
-  font-weight: 700;
-}
-</style>

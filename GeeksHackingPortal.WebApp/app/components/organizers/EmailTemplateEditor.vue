@@ -104,17 +104,17 @@ function hasKey(key: string) {
 </script>
 
 <template>
-  <div class="et">
+  <div class="flex flex-col gap-3">
     <ul
       v-if="rows.length"
-      class="et-rows"
+      class="m-0 flex list-none flex-col gap-3 p-0"
     >
       <li
         v-for="(row, index) in rows"
         :key="row.id"
-        class="et-row"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
       >
-        <Field class="et-row__key">
+        <Field class="col-start-1">
           <FieldLabel :for="`${uid}-email-${row.id}`" class="sr-only">Email</FieldLabel>
           <Input
             v-model="row.key"
@@ -124,7 +124,7 @@ function hasKey(key: string) {
             :id="`${uid}-email-${row.id}`"
           />
         </Field>
-        <Field class="et-row__template">
+        <Field class="col-start-1 sm:col-start-2">
           <FieldLabel :for="`${uid}-postmark-template-alias-${row.id}`" class="sr-only">Postmark template alias or ID</FieldLabel>
           <Input
             v-model="row.templateId"
@@ -139,7 +139,7 @@ function hasKey(key: string) {
           size="icon"
           :aria-label="`Remove ${row.key || `email ${index + 1}`}`"
           title="Remove"
-          class="et-row__remove"
+          class="col-start-2 row-[1/span_2] self-center sm:col-start-3 sm:row-auto sm:self-end"
           @click="removeTemplate(row.id)"
         >
           <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
@@ -148,7 +148,7 @@ function hasKey(key: string) {
     </ul>
     <p
       v-else
-      class="et-muted"
+      class="m-0 text-sm text-gh-muted"
     >
       No templates yet. Without one, an email isn't sent.
     </p>
@@ -163,28 +163,28 @@ function hasKey(key: string) {
       Add template
     </Button>
 
-    <div class="et-help">
-      <div class="et-help__col">
-        <h3 class="et-help__title">
+    <div class="mt-1 grid grid-cols-1 gap-4 rounded-gh-sm border-gh border-gh-line-soft bg-gh-sunken p-4">
+      <div class="flex min-w-0 flex-col gap-2">
+        <h3 class="m-0 text-sm font-bold">
           Emails this event sends
         </h3>
         <ul
           v-if="availableTemplateKeys.length"
-          class="et-keys"
+          class="m-0 flex list-none flex-col gap-2 p-0"
         >
           <li
             v-for="item in availableTemplateKeys"
             :key="item.key"
-            class="et-key"
+            class="flex flex-wrap items-start justify-between gap-2 rounded-gh-sm border-gh border-gh-line-soft bg-gh-surface px-3 py-2.5"
           >
-            <div class="et-key__text">
-              <p class="et-key__label">
+            <div class="min-w-0 flex-[1_1_15rem]">
+              <p class="m-0 text-sm font-bold">
                 {{ item.label }}
               </p>
-              <p class="et-key__desc">
+              <p class="mt-0.5 mb-1 text-gh-sm text-gh-muted">
                 {{ item.description }}
               </p>
-              <code class="et-code">{{ item.key }}</code>
+              <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ item.key }}</code>
             </div>
             <Button
               variant="ghost"
@@ -200,24 +200,24 @@ function hasKey(key: string) {
         </ul>
         <p
           v-else
-          class="et-muted"
+          class="m-0 text-sm text-gh-muted"
         >
           Workshops don't send any template emails yet.
         </p>
       </div>
-      <div class="et-help__col">
-        <h3 class="et-help__title">
+      <div class="flex min-w-0 flex-col gap-2">
+        <h3 class="m-0 text-sm font-bold">
           Template variables
         </h3>
-        <p class="et-muted">
-          Use these in the Postmark template, e.g. <code class="et-code">{{ '{' }}{{ '{' }}participant_first_name}}</code>.
+        <p class="m-0 text-sm text-gh-muted">
+          Use these in the Postmark template, e.g. <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ '{' }}{{ '{' }}participant_first_name}}</code>.
         </p>
-        <ul class="et-vars">
+        <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
           <li
             v-for="variable in templateVariables"
             :key="variable"
           >
-            <code class="et-code">{{ variable }}</code>
+            <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ variable }}</code>
           </li>
         </ul>
       </div>
@@ -225,110 +225,3 @@ function hasKey(key: string) {
   </div>
 </template>
 
-<style scoped>
-.et {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.et-muted {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.et-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.et-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: end;
-}
-.et-row__key,
-.et-row__template { grid-column: 1; }
-.et-row__remove { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-@media (min-width: 640px) {
-  .et-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-  .et-row__key { grid-column: 1; }
-  .et-row__template { grid-column: 2; }
-  .et-row__remove { grid-column: 3; grid-row: auto; align-self: end; }
-}
-
-.et-help {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 4px;
-  padding: 16px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-surface-sunken);
-}
-.et-help__col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.et-help__title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-}
-.et-keys {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.et-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-surface);
-}
-.et-key__text {
-  flex: 1 1 15rem;
-  min-width: 0;
-}
-.et-key__label {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-}
-.et-key__desc {
-  margin: 2px 0 4px;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.et-vars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.et-code {
-  padding: 1px 6px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: 4px;
-  background: var(--gh-surface);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-</style>

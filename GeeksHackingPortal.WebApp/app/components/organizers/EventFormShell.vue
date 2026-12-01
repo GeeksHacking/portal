@@ -121,9 +121,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 <template>
   <div
     ref="root"
-    class="ef"
+    class="flex min-h-full w-full flex-col gap-6"
   >
-    <div class="ef-head">
+    <!-- the bar spans the panel; the content keeps a readable width -->
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-1.5">
       <Button
         v-if="!inPlace"
         as-child
@@ -138,37 +139,38 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </Button>
       <p
         v-if="eyebrow"
-        class="ef-head__eyebrow"
+        class="mt-2 mb-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase"
       >
         {{ eyebrow }}
       </p>
-      <h1 class="ef-head__title">
+      <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold wrap-anywhere">
         {{ title }}
       </h1>
       <p
         v-if="requiredNote"
-        class="ef-head__note"
+        class="mt-1 mb-0 text-sm text-gh-muted"
       >
         Fields marked <span
-          class="ef-head__req"
+          class="font-bold text-gh-err"
           aria-hidden="true"
         >*</span><span class="sr-only">with an asterisk</span> are required.
       </p>
     </div>
 
-    <div class="ef-body">
+    <div class="mx-auto grid w-full max-w-5xl flex-[1_1_auto] grid-cols-1 gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
       <nav
-        class="ef-nav"
+        class="hidden lg:block"
         aria-label="Form sections"
       >
-        <ol>
+        <ol class="sticky top-0 m-0 flex list-none flex-col gap-0.5 p-0">
           <li
             v-for="section in sections"
             :key="section.id"
           >
             <button
               type="button"
-              class="ef-nav__link"
+              class="w-full cursor-pointer rounded-gh-sm border-gh px-3 py-2 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+              :class="activeId === section.id ? 'border-gh-on-accent bg-gh-accent text-gh-on-accent' : 'border-transparent text-gh-muted hover:bg-gh-ghost-hover hover:text-gh-text'"
               :aria-current="activeId === section.id ? 'location' : undefined"
               @click="jumpTo(section.id)"
             >
@@ -180,7 +182,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 
       <form
         :id="formId"
-        class="ef-form"
+        class="flex min-w-0 flex-col gap-4"
         novalidate
         @submit.prevent="emit('submit')"
       >
@@ -188,27 +190,29 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
       </form>
     </div>
 
-    <!-- always in view: the way out and the way to save -->
-    <div class="ef-bar">
-      <div class="ef-bar__inner">
+    <!-- always in view: the way out and the way to save. It sticks to the bottom of the
+         scrolling panel; the negative offsets cancel the panel's padding. -->
+    <div class="sticky -bottom-4 z-5 -mx-4 -mb-4 border-gh-t border-gh-line bg-gh-bg px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-end gap-x-4 gap-y-2">
         <p
           v-if="error"
-          class="ef-bar__error"
+          class="m-0 flex min-w-0 flex-[1_1_16rem] items-start gap-2 text-sm font-semibold text-gh-err"
           role="alert"
         >
           <Icon
             name="material-symbols:error-rounded"
+            class="mt-px size-[18px] flex-none"
             aria-hidden="true"
           />
           <span>{{ error }}</span>
         </p>
         <p
           v-else-if="dirty"
-          class="ef-bar__note"
+          class="m-0 flex min-w-0 flex-[1_1_16rem] items-start gap-2 text-sm text-gh-muted"
         >
           Unsaved changes
         </p>
-        <div class="ef-bar__actions">
+        <div class="ml-auto flex gap-2">
           <Button
             v-if="inPlace"
             v-show="dirty"
@@ -265,154 +269,3 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
   </Dialog>
 </template>
 
-<style scoped>
-.ef {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  min-height: 100%;
-}
-/* the bar spans the panel; the content keeps a readable width */
-.ef-head,
-.ef-body {
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.ef-head {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ef-head__eyebrow {
-  margin: 8px 0 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ef-head__note {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.ef-head__req {
-  color: var(--gh-err);
-  font-weight: 700;
-}
-.ef-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.ef-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-  flex: 1 1 auto;
-}
-.ef-nav { display: none; }
-@media (min-width: 1024px) {
-  .ef-body { grid-template-columns: 11rem minmax(0, 1fr); }
-  .ef-nav { display: block; }
-}
-.ef-nav ol {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ef-nav__link {
-  width: 100%;
-  padding: 8px 12px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  background: none;
-  color: var(--gh-text-muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.ef-nav__link:hover {
-  background: var(--gh-ghost-hover);
-  color: var(--gh-text);
-}
-/* the section in view: the same yellow block as the sidebar's current page */
-.ef-nav__link[aria-current='location'] {
-  border-color: var(--gh-on-accent);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.ef-nav__link:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-
-.ef-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-/* sticks to the bottom of the scrolling panel; the offset cancels the panel's padding */
-.ef-bar {
-  position: sticky;
-  bottom: -16px;
-  z-index: 5;
-  margin: 0 -16px -16px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-bg);
-}
-@media (min-width: 640px) {
-  .ef-bar { bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; }
-}
-.ef-bar__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 16px;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.ef-bar__error,
-.ef-bar__note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  flex: 1 1 16rem;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-}
-.ef-bar__error {
-  color: var(--gh-err);
-  font-weight: 600;
-}
-.ef-bar__error > :first-child {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-}
-.ef-bar__note { color: var(--gh-text-muted); }
-.ef-bar__actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-</style>

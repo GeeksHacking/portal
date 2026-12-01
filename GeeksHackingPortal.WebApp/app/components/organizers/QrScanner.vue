@@ -97,10 +97,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="qs">
+  <div class="flex flex-col gap-3">
     <div
       :id="elementId"
-      class="qs__view"
+      class="min-h-60 w-full overflow-hidden rounded-gh-sm bg-black empty:aspect-square empty:min-h-0"
     />
     <Alert
       v-if="cameraError"
@@ -134,21 +134,3 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
-.qs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.qs__view {
-  width: 100%;
-  min-height: 240px;
-  overflow: hidden;
-  border-radius: var(--radius-gh-sm);
-  background: #000;
-}
-.qs__view:empty {
-  aspect-ratio: 1;
-  min-height: 0;
-}
-</style>

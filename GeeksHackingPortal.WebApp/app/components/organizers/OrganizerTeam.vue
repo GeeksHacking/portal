@@ -254,22 +254,22 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
     </template>
 
     <template #body>
-      <div class="ot">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-8">
         <!-- the team -->
         <section
-          class="ot-section"
+          class="flex flex-col gap-3"
           aria-labelledby="ot-team-title"
         >
-          <div class="ot-section__head">
+          <div class="flex flex-col gap-1">
             <h2
               id="ot-team-title"
-              class="ot-section__title"
+              class="m-0 text-lg font-bold"
             >
               Team
             </h2>
             <p
               v-if="organizers.length"
-              class="ot-muted"
+              class="m-0 text-gh-muted"
             >
               {{ organizers.length }} {{ organizers.length === 1 ? 'organizer' : 'organizers' }} · {{ adminCount }} {{ adminCount === 1 ? 'admin' : 'admins' }}.
               Everyone here can manage this {{ eventNoun }}; only admins can remove organizers.
@@ -287,37 +287,37 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
           <div
             v-if="organizersQuery.isLoading.value"
-            class="ot-list ot-list--loading"
+            class="m-0 flex list-none flex-col rounded-gh-lg border-gh gap-2 border-gh-line bg-gh-surface p-3"
             aria-busy="true"
           >
             <Skeleton
               v-for="i in 3"
               :key="i"
-              class="ot-skeleton"
+              class="block h-12"
             />
           </div>
 
           <ul
             v-else-if="organizers.length"
-            class="ot-list"
+            class="m-0 flex list-none flex-col rounded-gh-lg border-gh bg-gh-surface p-0 border-gh-line"
           >
             <li
               v-for="organizer in organizers"
               :key="organizer.userId"
-              class="ot-row"
+              class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
             >
-              <div class="ot-row__main">
-                <div class="ot-row__who">
-                  <p class="ot-row__name">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div class="min-w-0 flex-[1_1_14rem]">
+                  <p class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold wrap-anywhere">
                     {{ organizer.name || 'Unnamed organizer' }}
                     <span
                       v-if="isMe(organizer)"
-                      class="ot-you"
+                      class="font-normal text-gh-muted"
                     >(you)</span>
                   </p>
                   <p
                     v-if="organizer.email"
-                    class="ot-row__meta"
+                    class="mt-0.5 mb-0 text-sm font-normal text-gh-muted wrap-anywhere"
                   >
                     {{ organizer.email }}
                   </p>
@@ -343,14 +343,14 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
               <div
                 v-if="confirmingRemoval === organizer.userId"
-                class="ot-confirm"
+                class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-gh border-gh border-gh-err bg-gh-err-soft px-3 py-2.5"
                 role="group"
                 :aria-label="`Remove ${organizer.name}?`"
               >
-                <p class="ot-confirm__text">
+                <p class="m-0 flex-[1_1_16rem] text-sm">
                   Remove <strong>{{ organizer.name || 'this organizer' }}</strong>? They lose access to this {{ eventNoun }}'s dashboard.
                 </p>
-                <div class="ot-confirm__actions">
+                <div class="flex gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -372,7 +372,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               </div>
               <p
                 v-if="removalError?.userId === organizer.userId"
-                class="ot-error"
+                class="m-0 text-sm font-semibold text-gh-err"
                 role="alert"
               >
                 {{ removalError.message }}
@@ -383,17 +383,17 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
         <!-- invite links -->
         <section
-          class="ot-section"
+          class="flex flex-col gap-3"
           aria-labelledby="ot-links-title"
         >
-          <div class="ot-section__head">
+          <div class="flex flex-col gap-1">
             <h2
               id="ot-links-title"
-              class="ot-section__title"
+              class="m-0 text-lg font-bold"
             >
               Invite links
             </h2>
-            <p class="ot-muted">
+            <p class="m-0 text-gh-muted">
               Anyone who opens a working link while signed in joins the team with the link's role.
             </p>
           </div>
@@ -409,13 +409,13 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
           <div
             v-if="invitesQuery.isLoading.value"
-            class="ot-list ot-list--loading"
+            class="m-0 flex list-none flex-col rounded-gh-lg border-gh gap-2 border-gh-line bg-gh-surface p-3"
             aria-busy="true"
           >
             <Skeleton
               v-for="i in 2"
               :key="i"
-              class="ot-skeleton"
+              class="block h-12"
             />
           </div>
 
@@ -427,7 +427,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                 <Icon name="material-symbols:link-rounded" aria-hidden="true" />
               </EmptyMedia>
-              <EmptyTitle class="text-[15px]">{{ endedInvites.length ? 'No working links' : 'No invite links yet' }}</EmptyTitle>
+              <EmptyTitle class="text-gh-md">{{ endedInvites.length ? 'No working links' : 'No invite links yet' }}</EmptyTitle>
               <EmptyDescription>{{ `Make a link and send it to the people helping you run this ${eventNoun}.` }}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -443,18 +443,18 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
           <ul
             v-else-if="liveInvites.length"
-            class="ot-list"
+            class="m-0 flex list-none flex-col rounded-gh-lg border-gh bg-gh-surface p-0 border-gh-line"
             aria-label="Working links"
           >
             <li
               v-for="invite in liveInvites"
               :key="invite.id"
-              class="ot-row"
+              class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
             >
-              <div class="ot-row__main">
-                <div class="ot-row__who">
-                  <p class="ot-row__name">
-                    <code class="ot-code">{{ invite.code }}</code>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div class="min-w-0 flex-[1_1_14rem]">
+                  <p class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold wrap-anywhere">
+                    <code class="font-mono text-gh-md tracking-gh-label">{{ invite.code }}</code>
                     <Badge
                       variant="outline"
                       size="sm"
@@ -462,7 +462,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                       {{ invite.type || 'Volunteer' }}
                     </Badge>
                   </p>
-                  <p class="ot-row__meta">
+                  <p class="mt-0.5 mb-0 text-sm font-normal text-gh-muted wrap-anywhere">
                     {{ usesText(invite) }} · {{ expiryText(invite) }}
                   </p>
                 </div>
@@ -489,20 +489,20 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               </div>
               <div
                 v-if="!canCopy"
-                class="ot-row__link"
+                class="font-mono text-gh-sm wrap-anywhere select-all"
               >
                 {{ inviteLink(invite.code) }}
               </div>
               <div
                 v-if="confirmingRevoke === invite.id"
-                class="ot-confirm"
+                class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-gh border-gh border-gh-err bg-gh-err-soft px-3 py-2.5"
                 role="group"
                 :aria-label="`Turn off link ${invite.code}?`"
               >
-                <p class="ot-confirm__text">
+                <p class="m-0 flex-[1_1_16rem] text-sm">
                   Turn off <strong>{{ invite.code }}</strong>? It stops working straight away. People who already joined stay on the team.
                 </p>
-                <div class="ot-confirm__actions">
+                <div class="flex gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -524,7 +524,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               </div>
               <p
                 v-if="revokeError?.inviteId === invite.id"
-                class="ot-error"
+                class="m-0 text-sm font-semibold text-gh-err"
                 role="alert"
               >
                 {{ revokeError.message }}
@@ -534,24 +534,23 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
 
           <details
             v-if="endedInvites.length"
-            class="ot-ended"
           >
-            <summary class="ot-ended__summary">
+            <summary class="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">
               {{ endedInvites.length }} {{ endedInvites.length === 1 ? 'link has' : 'links have' }} stopped working
             </summary>
-            <ul class="ot-list ot-list--quiet">
+            <ul class="m-0 flex list-none flex-col rounded-gh-lg border-gh bg-gh-surface p-0 mt-2 border-gh-line-soft">
               <li
                 v-for="invite in endedInvites"
                 :key="invite.id"
-                class="ot-row"
+                class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
               >
-                <div class="ot-row__main">
-                  <div class="ot-row__who">
-                    <p class="ot-row__name">
-                      <code class="ot-code ot-code--ended">{{ invite.code }}</code>
-                      <span class="ot-row__meta">{{ invite.type }}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div class="min-w-0 flex-[1_1_14rem]">
+                    <p class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold wrap-anywhere">
+                      <code class="font-mono text-gh-md tracking-gh-label text-gh-muted line-through">{{ invite.code }}</code>
+                      <span class="mt-0.5 mb-0 text-sm font-normal text-gh-muted wrap-anywhere">{{ invite.type }}</span>
                     </p>
-                    <p class="ot-row__meta">
+                    <p class="mt-0.5 mb-0 text-sm font-normal text-gh-muted wrap-anywhere">
                       {{ usesText(invite) }} · {{ expiryText(invite) }}
                     </p>
                   </div>
@@ -571,9 +570,9 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
           </DialogHeader>
           <div
             v-if="created"
-            class="ot-created"
+            class="flex flex-col items-start gap-3"
           >
-            <code class="ot-created__link">{{ inviteLink(created.code) }}</code>
+            <code class="block w-full rounded-gh border-gh border-gh-line bg-gh-sunken p-3 font-mono text-sm wrap-anywhere select-all">{{ inviteLink(created.code) }}</code>
             <Button
               v-if="canCopy"
               variant="secondary"
@@ -582,7 +581,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
               Copy link
             </Button>
-            <dl class="ot-facts">
+            <dl class="mt-1 mb-0 grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-4 gap-y-2 [&_dd]:m-0 [&_dd]:font-semibold [&_dt]:text-gh-sm [&_dt]:text-gh-muted">
               <div>
                 <dt>Joins as</dt>
                 <dd>{{ created.role }}</dd>
@@ -601,21 +600,22 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
           <form
             v-else
             id="ot-invite-form"
-            class="ot-form"
+            class="flex flex-col gap-4"
             novalidate
             @submit.prevent="createInvite"
           >
-            <fieldset class="ot-choice">
-              <legend class="ot-choice__legend">
+            <fieldset class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 border-0 p-0">
+              <legend class="mb-2 p-0 text-sm font-semibold">
                 They join as
               </legend>
               <label
                 v-for="choice in roleChoices"
                 :key="choice.value"
-                class="ot-choice__option"
-                :class="{ 'is-on': inviteForm.role === choice.value }"
+                class="relative flex cursor-pointer items-start gap-2.5 rounded-gh border-gh border-gh-line p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gh-focus [&_:is(.iconify,svg)]:mt-px [&_:is(.iconify,svg)]:size-[22px] [&_:is(.iconify,svg)]:flex-none"
+                :class="inviteForm.role === choice.value ? 'bg-gh-accent text-gh-on-accent shadow-[3px_3px_0_var(--gh-line)]' : 'bg-gh-surface hover:bg-gh-ghost-hover'"
               >
                 <input
+                  class="pointer-events-none absolute opacity-0"
                   v-model="inviteForm.role"
                   type="radio"
                   name="ot-role"
@@ -626,17 +626,17 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                   aria-hidden="true"
                 />
                 <span>
-                  <span class="ot-choice__label">{{ choice.label }}</span>
-                  <span class="ot-choice__desc">{{ choice.description }}</span>
+                  <span class="block font-bold">{{ choice.label }}</span>
+                  <span class="block text-sm">{{ choice.description }}</span>
                 </span>
               </label>
             </fieldset>
 
-            <Label class="items-start gap-2.5 text-[15px] font-normal">
+            <Label class="items-start gap-2.5 text-gh-md font-normal">
               <Checkbox v-model="inviteForm.limitUses" />
               <span class="grid gap-0.5">
                 <span>Limit how many people can use it</span>
-                <span class="text-[13px] text-gh-muted">Otherwise anyone with the link can join until it expires.</span>
+                <span class="text-gh-sm text-gh-muted">Otherwise anyone with the link can join until it expires.</span>
               </span>
             </Label>
             <Field
@@ -650,7 +650,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                 min="1"
                 step="1"
                 inputmode="numeric"
-                class="ot-number"
+                class="max-w-40"
                 :id="`${uid}-number-of-people`"
                 :aria-describedby="describedBy(maxUsesError && `${uid}-number-of-people-error`)"
                 required
@@ -709,236 +709,3 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
   </GPanel>
 </template>
 
-<style scoped>
-.ot {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.ot-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ot-section__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ot-section__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.ot-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ot-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.ot-list--loading {
-  gap: 8px;
-  padding: 12px;
-}
-.ot-list--quiet {
-  margin-top: 8px;
-  border-color: var(--gh-line-soft);
-}
-.ot-skeleton {
-  display: block;
-  height: 48px;
-}
-.ot-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.ot-row:first-child { border-top: 0; }
-.ot-row__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.ot-row__who {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
-.ot-row__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.ot-row__meta {
-  margin: 2px 0 0;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.ot-row__link {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-.ot-you {
-  font-weight: 400;
-  color: var(--gh-text-muted);
-}
-.ot-code {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  letter-spacing: 0.12em;
-}
-.ot-code--ended {
-  color: var(--gh-text-muted);
-  text-decoration: line-through;
-}
-.ot-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 12px;
-  border: var(--gh-border-width) solid var(--gh-err);
-  border-radius: var(--radius-gh);
-  background: var(--gh-err-soft);
-}
-.ot-confirm__text {
-  flex: 1 1 16rem;
-  margin: 0;
-  font-size: 14px;
-}
-.ot-confirm__actions {
-  display: flex;
-  gap: 8px;
-}
-.ot-error {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-err);
-}
-.ot-ended__summary {
-  width: fit-content;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ot-ended__summary:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.ot-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ot-number { max-width: 10rem; }
-.ot-choice {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.ot-choice__legend {
-  margin-bottom: 8px;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ot-choice__option {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  cursor: pointer;
-}
-.ot-choice__option:hover { background: var(--gh-ghost-hover); }
-.ot-choice__option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.ot-choice__option:has(input:focus-visible) {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.ot-choice__option .iconify,
-.ot-choice__option :deep(svg) {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-}
-.ot-choice__option.is-on {
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-  box-shadow: 3px 3px 0 var(--gh-line);
-}
-.ot-choice__label {
-  display: block;
-  font-weight: 700;
-}
-.ot-choice__desc {
-  display: block;
-  font-size: 14px;
-}
-.ot-created {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.ot-created__link {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface-sunken);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-.ot-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 8px 16px;
-  width: 100%;
-  margin: 4px 0 0;
-}
-.ot-facts dt {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.ot-facts dd {
-  margin: 0;
-  font-weight: 600;
-}
-</style>

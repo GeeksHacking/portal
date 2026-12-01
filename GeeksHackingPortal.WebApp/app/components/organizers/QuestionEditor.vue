@@ -329,7 +329,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
       </DialogHeader>
       <form
         id="qe-form"
-        class="qe"
+        class="flex flex-col gap-[18px]"
         novalidate
         @submit.prevent="submit"
       >
@@ -358,7 +358,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           <FieldDescription :id="`${fieldUid}-help-text-hint`">Shown under the question. Optional.</FieldDescription>
         </Field>
 
-        <div class="qe-pair">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
           <Field>
             <FieldLabel :for="`${fieldUid}-answer-type`">Answer type</FieldLabel>
             <Select v-model="form.type">
@@ -439,7 +439,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           <FieldLabel :for="`${fieldUid}-answer-key`">Answer key<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <Input
             v-model="form.key"
-            class="qe-mono"
+            class="font-mono"
             autocomplete="off"
             spellcheck="false"
             @input="form.keyTouched = true"
@@ -453,31 +453,31 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
         </Field>
         <p
           v-else
-          class="qe-muted"
+          class="m-0 text-sm text-gh-muted"
         >
-          Answer key <code class="qe-code">{{ form.key }}</code> (can't be changed)
+          Answer key <code class="font-mono text-gh-text">{{ form.key }}</code> (can't be changed)
         </p>
 
         <!-- options -->
         <fieldset
           v-if="showsOptions"
-          class="qe-group"
+          class="m-0 flex flex-col gap-3 border-0 border-gh-t border-gh-line-soft px-0 pt-4 pb-0"
         >
-          <legend class="qe-group__title">
+          <legend class="float-left mt-0 mb-1 w-full p-0 text-base font-bold">
             Options
           </legend>
-          <p class="qe-muted">
+          <p class="m-0 text-sm text-gh-muted">
             Changing an option's wording keeps the answers people already gave.
           </p>
-          <ol class="qe-options">
+          <ol class="m-0 flex list-none flex-col gap-2.5 p-0">
             <li
               v-for="(row, index) in form.options"
               :key="row.uid"
-              class="qe-option"
+              class="flex flex-col gap-2 rounded-gh border-gh border-gh-line-soft px-3 py-2.5"
             >
-              <div class="qe-option__line">
+              <div class="flex items-start gap-2">
                 <Field
-                  class="qe-option__field"
+                  class="min-w-0 flex-1"
                   :data-invalid="!!(errors[`option-${row.uid}`]) || undefined"
                 >
                   <FieldLabel :for="`${fieldUid}-field-${row.uid}`" class="sr-only">{{ `Option ${index + 1}` }}</FieldLabel>
@@ -490,7 +490,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                   />
                   <FieldError v-if="errors[`option-${row.uid}`]" :id="`${fieldUid}-field-${row.uid}-error`">{{ errors[`option-${row.uid}`] }}</FieldError>
                 </Field>
-                <div class="qe-option__tools">
+                <div class="flex flex-none gap-0.5">
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -527,7 +527,6 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               </Label>
               <Field
                 v-if="row.hasFollowUp"
-                class="qe-option__detail"
               >
                 <FieldLabel :for="`${fieldUid}-detail-box-label-${row.uid}`">Detail box label</FieldLabel>
                 <Input
@@ -540,7 +539,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           </ol>
           <p
             v-if="errors.options"
-            class="qe-error"
+            class="m-0 text-sm font-semibold text-gh-err"
             role="alert"
           >
             {{ errors.options }}
@@ -548,7 +547,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           <Button
             variant="secondary"
             size="sm"
-            class="qe-fit"
+            class="self-start"
             @click="addOption"
           >
             <Icon name="material-symbols:add-rounded" aria-hidden="true" />
@@ -557,8 +556,8 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
         </fieldset>
 
         <!-- show only when -->
-        <fieldset class="qe-group">
-          <legend class="qe-group__title">
+        <fieldset class="m-0 flex flex-col gap-3 border-0 border-gh-t border-gh-line-soft px-0 pt-4 pb-0">
+          <legend class="float-left mt-0 mb-1 w-full p-0 text-base font-bold">
             Show only when
           </legend>
           <Label class="items-start gap-2.5 text-[15px] font-normal">
@@ -576,7 +575,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               <FieldLabel :for="`${fieldUid}-condition-json`">Condition (JSON)</FieldLabel>
               <Textarea
                 v-model="form.conditionsRaw"
-                class="qe-mono field-sizing-fixed min-h-0"
+                class="font-mono field-sizing-fixed min-h-0"
                 :id="`${fieldUid}-condition-json`"
                 :aria-describedby="describedBy(`${fieldUid}-condition-json-hint`, errors.conditionsRaw && `${fieldUid}-condition-json-error`)"
                 :aria-invalid="!!errors.conditionsRaw || undefined"
@@ -589,14 +588,13 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               <div
                 v-for="(condition, index) in form.conditions"
                 :key="index"
-                class="qe-cond"
+                class="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-start gap-2 max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:[&>:nth-child(3)]:col-start-1 max-sm:[&>:nth-child(4)]:col-start-2"
               >
                 <span
-                  class="qe-cond__word"
+                  class="pt-2.5 font-semibold whitespace-nowrap"
                   aria-hidden="true"
                 >{{ index === 0 ? 'When' : 'and' }}</span>
                 <Field
-                  class="qe-cond__field"
                   :data-invalid="!!(errors[`cond-${index}`]) || undefined"
                 >
                   <FieldLabel :for="`${fieldUid}-field-2-${index}`" class="sr-only">{{ `Condition ${index + 1}: question` }}</FieldLabel>
@@ -621,10 +619,10 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                   <FieldError v-if="errors[`cond-${index}`]" :id="`${fieldUid}-field-2-${index}-error`">{{ errors[`cond-${index}`] }}</FieldError>
                 </Field>
                 <span
-                  class="qe-cond__word"
+                  class="pt-2.5 font-semibold whitespace-nowrap"
                   aria-hidden="true"
                 >is</span>
-                <Field class="qe-cond__field">
+                <Field>
                   <FieldLabel :for="`${fieldUid}-field-3-${index}`" class="sr-only">{{ `Condition ${index + 1}: answer` }}</FieldLabel>
                   <Select
                     v-if="valueItemsFor(condition.key)"
@@ -663,7 +661,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               </div>
               <p
                 v-if="errors.conditions"
-                class="qe-error"
+                class="m-0 text-sm font-semibold text-gh-err"
                 role="alert"
               >
                 {{ errors.conditions }}
@@ -671,7 +669,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               <Button
                 variant="secondary"
                 size="sm"
-                class="qe-fit"
+                class="self-start"
                 @click="addCondition"
               >
                 <Icon name="material-symbols:add-rounded" aria-hidden="true" />
@@ -684,9 +682,9 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
         <!-- limits -->
         <fieldset
           v-if="limitKeys.length || form.limitsRaw !== null"
-          class="qe-group"
+          class="m-0 flex flex-col gap-3 border-0 border-gh-t border-gh-line-soft px-0 pt-4 pb-0"
         >
-          <legend class="qe-group__title">
+          <legend class="float-left mt-0 mb-1 w-full p-0 text-base font-bold">
             Answer limits
           </legend>
           <Field
@@ -696,7 +694,7 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
             <FieldLabel :for="`${fieldUid}-rules-json`">Rules (JSON)</FieldLabel>
             <Textarea
               v-model="form.limitsRaw"
-              class="qe-mono field-sizing-fixed min-h-0"
+              class="font-mono field-sizing-fixed min-h-0"
               :id="`${fieldUid}-rules-json`"
               :aria-describedby="describedBy(`${fieldUid}-rules-json-hint`, errors.limitsRaw && `${fieldUid}-rules-json-error`)"
               :aria-invalid="!!errors.limitsRaw || undefined"
@@ -706,10 +704,10 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
             <FieldError v-if="errors.limitsRaw" :id="`${fieldUid}-rules-json-error`">{{ errors.limitsRaw }}</FieldError>
           </Field>
           <template v-else>
-            <p class="qe-muted">
+            <p class="m-0 text-sm text-gh-muted">
               Optional. Leave blank for no limit.
             </p>
-            <div class="qe-pair">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
               <Field
                 v-for="key in rangeLimitKeys"
                 :key="key"
@@ -729,16 +727,15 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
             </div>
             <details
               v-if="limitKeys.includes('pattern')"
-              class="qe-advanced"
               :open="!!form.limits.pattern"
             >
-              <summary>Pattern</summary>
-              <div class="qe-advanced__body">
+              <summary class="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">Pattern</summary>
+              <div class="mt-3 flex flex-col gap-3">
                 <Field :data-invalid="!!limitErrors.pattern || undefined">
                   <FieldLabel :for="`${fieldUid}-field-5`">{{ limitLabels.pattern }}</FieldLabel>
                   <Input
                     v-model="limitModels.pattern.value"
-                    class="qe-mono"
+                    class="font-mono"
                     spellcheck="false"
                     :id="`${fieldUid}-field-5`"
                     :aria-describedby="describedBy(`${fieldUid}-field-5-hint`, limitErrors.pattern && `${fieldUid}-field-5-error`)"
@@ -792,111 +789,3 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
   </Dialog>
 </template>
 
-<style scoped>
-.qe {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.qe-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 16px;
-}
-.qe-muted {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.qe-code,
-.qe-mono :deep(input),
-.qe-mono :deep(textarea) {
-  font-family: var(--font-mono);
-}
-.qe-code { color: var(--gh-text); }
-.qe-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 16px 0 0;
-  border: 0;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.qe-group__title {
-  float: left;
-  width: 100%;
-  margin: 0 0 4px;
-  padding: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.qe-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.qe-option {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-}
-.qe-option__line {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.qe-option__field {
-  flex: 1;
-  min-width: 0;
-}
-.qe-option__tools {
-  display: flex;
-  flex: none;
-  gap: 2px;
-}
-.qe-cond {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-}
-.qe-cond__word {
-  padding-top: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-@media (max-width: 40rem) {
-  .qe-cond { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .qe-cond > :nth-child(3) { grid-column: 1; }
-  .qe-cond > :nth-child(4) { grid-column: 2; }
-}
-.qe-fit { align-self: flex-start; }
-.qe-error {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-err);
-}
-.qe-advanced summary {
-  width: fit-content;
-  font-weight: 600;
-  cursor: pointer;
-}
-.qe-advanced summary:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.qe-advanced__body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-}
-</style>

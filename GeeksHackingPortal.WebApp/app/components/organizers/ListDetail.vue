@@ -44,16 +44,15 @@ defineExpose({ docked })
 
 <template>
   <div
-    class="old"
-    :class="{ 'old--docked': docked }"
+    :class="docked ? 'grid grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)] items-start gap-6' : 'flex min-w-0 flex-col gap-4'"
   >
-    <div class="old__list">
+    <div class="flex min-w-0 flex-col gap-3">
       <slot name="list" />
     </div>
     <aside
       v-if="docked"
       ref="detailEl"
-      class="old__detail"
+      class="sticky top-0 flex min-h-80 flex-col overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface"
       :style="{ maxHeight: detailMaxHeight }"
       :aria-label="label"
     >
@@ -64,7 +63,7 @@ defineExpose({ docked })
       />
       <div
         v-else
-        class="old__placeholder"
+        class="flex flex-1 items-center justify-center p-6"
       >
         <slot name="placeholder" />
       </div>
@@ -82,41 +81,3 @@ defineExpose({ docked })
   </Dialog>
 </template>
 
-<style scoped>
-.old {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.old__list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.old--docked {
-  display: grid;
-  grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
-  align-items: start;
-  gap: 24px;
-}
-.old__detail {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 20rem;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-  overflow: hidden;
-}
-.old__placeholder {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-</style>

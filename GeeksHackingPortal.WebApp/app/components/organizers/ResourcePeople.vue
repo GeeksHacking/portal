@@ -8,32 +8,37 @@ defineProps<{
 }>()
 
 const when = (value: string | null | undefined) => (value ? formatOrganizerDateTime(value) : '–')
+
+const CELL = 'border-t border-gh-line-soft px-3 py-2 text-left align-top'
+const NUM = 'border-t border-gh-line-soft px-3 py-2 text-right align-top tabular-nums'
+const HEAD = 'border-t-0 text-xs font-semibold tracking-gh-caps text-gh-muted uppercase'
 </script>
 
 <template>
-  <div class="rp">
-    <table class="rp-table">
+  <div class="overflow-x-auto rounded-gh border-gh border-gh-line-soft">
+    <table class="w-full min-w-xl border-collapse text-sm">
       <thead>
         <tr>
-          <th scope="col">
+          <th scope="col" :class="[CELL, HEAD]">
             Name
           </th>
           <th
             scope="col"
-            class="rp-num"
+            :class="[NUM, HEAD]"
           >
             Redeemed
           </th>
           <th
             v-if="multiResource"
             scope="col"
+            :class="[CELL, HEAD]"
           >
             Resources
           </th>
-          <th scope="col">
+          <th scope="col" :class="[CELL, HEAD]">
             Latest
           </th>
-          <th scope="col">
+          <th scope="col" :class="[CELL, HEAD]">
             Every redemption
           </th>
         </tr>
@@ -43,20 +48,20 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
           v-for="person in people"
           :key="person.participantId ?? person.userId"
         >
-          <th scope="row">
+          <th scope="row" :class="[CELL, 'font-semibold']">
             {{ person.userName || 'Unknown' }}
           </th>
-          <td class="rp-num">
+          <td :class="NUM">
             {{ (person.redemptionCount ?? 0).toLocaleString() }}
           </td>
-          <td v-if="multiResource">
+          <td v-if="multiResource" :class="CELL">
             {{ [...new Set((person.redemptions ?? []).map(r => r.resourceName))].join(', ') }}
           </td>
-          <td>{{ when(person.lastRedeemedAt) }}</td>
-          <td>
-            <details class="rp-details">
-              <summary>{{ (person.redemptions ?? []).length === 1 ? '1 time' : `${(person.redemptions ?? []).length} times` }}</summary>
-              <ol class="rp-times">
+          <td :class="CELL">{{ when(person.lastRedeemedAt) }}</td>
+          <td :class="CELL">
+            <details>
+              <summary class="w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">{{ (person.redemptions ?? []).length === 1 ? '1 time' : `${(person.redemptions ?? []).length} times` }}</summary>
+              <ol class="mt-1.5 mb-0 pl-[18px] text-gh-muted">
                 <li
                   v-for="r in person.redemptions"
                   :key="r.redemptionId"
@@ -74,49 +79,3 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
   </div>
 </template>
 
-<style scoped>
-.rp {
-  overflow-x: auto;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-}
-.rp-table {
-  width: 100%;
-  min-width: 36rem;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.rp-table th,
-.rp-table td {
-  padding: 8px 12px;
-  border-top: 1px solid var(--gh-line-soft);
-  text-align: left;
-  vertical-align: top;
-}
-.rp-table thead th {
-  border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.rp-table tbody th { font-weight: 600; }
-.rp-num {
-  font-variant-numeric: tabular-nums;
-  text-align: right !important;
-}
-.rp-details summary {
-  width: fit-content;
-  cursor: pointer;
-}
-.rp-details summary:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.rp-times {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  color: var(--gh-text-muted);
-}
-</style>

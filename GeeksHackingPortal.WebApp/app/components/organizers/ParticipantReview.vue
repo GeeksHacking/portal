@@ -193,7 +193,7 @@ async function submit() {
       </Button>
     </Alert>
 
-    <dl class="opr-facts">
+    <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
       <div>
         <dt>Team</dt>
         <dd>{{ participant.teamName || 'No team yet' }}</dd>
@@ -204,7 +204,7 @@ async function submit() {
           <a
             v-if="participant.email"
             :href="`mailto:${participant.email}`"
-            class="opr-link"
+            class="text-inherit underline underline-offset-3"
           >{{ participant.email }}</a>
           <template v-else>
             —
@@ -217,7 +217,7 @@ async function submit() {
           {{ formatOrganizerDateTime(applied) }}
           <span
             v-if="applied"
-            class="opr-muted"
+            class="m-0 text-gh-muted"
           >· {{ waitedFor(applied) }}</span>
         </dd>
       </div>
@@ -228,12 +228,12 @@ async function submit() {
     </dl>
 
     <section
-      class="opr-section"
+      class="flex flex-col gap-3"
       aria-labelledby="opr-answers"
     >
       <h3
         id="opr-answers"
-        class="opr-section__title"
+        class="m-0 text-base font-bold"
       >
         Answers
       </h3>
@@ -245,34 +245,34 @@ async function submit() {
 
     <section
       v-if="reviews.length"
-      class="opr-section"
+      class="flex flex-col gap-3"
       aria-labelledby="opr-history"
     >
       <h3
         id="opr-history"
-        class="opr-section__title"
+        class="m-0 text-base font-bold"
       >
         Decisions
       </h3>
-      <ol class="opr-history">
+      <ol class="m-0 flex list-none flex-col gap-3 p-0 *:flex *:flex-col *:gap-1 *:border-l-3 *:border-gh-line-soft *:pl-3">
         <li
           v-for="(review, index) in reviews"
           :key="review.id ?? index"
         >
-          <div class="opr-history__head">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             <Badge
               :variant="badgeVariant(review.status === 'Accepted' ? 'ok' : review.status === 'Rejected' ? 'err' : 'neutral')"
               size="sm"
             >
               {{ reviewDecisionLabel(review.status) }}
             </Badge>
-            <span class="opr-muted">{{ formatOrganizerDateTime(review.createdAt) }}</span>
+            <span class="m-0 text-gh-muted">{{ formatOrganizerDateTime(review.createdAt) }}</span>
             <span
               v-if="index === 0 && reviews.length > 1"
-              class="opr-muted"
+              class="m-0 text-gh-muted"
             >· current</span>
           </div>
-          <p :class="review.reason ? 'opr-history__note' : 'opr-muted'">
+          <p :class="review.reason ? 'm-0 whitespace-pre-line wrap-anywhere' : 'm-0 text-gh-muted'">
             {{ review.reason || 'No note' }}
           </p>
         </li>
@@ -281,29 +281,29 @@ async function submit() {
 
     <section
       v-if="loadingEmails || emailsSorted.length"
-      class="opr-section"
+      class="flex flex-col gap-3"
       aria-labelledby="opr-emails"
     >
       <h3
         id="opr-emails"
-        class="opr-section__title"
+        class="m-0 text-base font-bold"
       >
         Emails sent
       </h3>
       <Skeleton
         v-if="loadingEmails && !emailsSorted.length"
-        class="opr-skeleton"
+        class="block h-10"
       />
       <ul
         v-else
-        class="opr-emails"
+        class="m-0 flex list-none flex-col gap-3 p-0 *:flex *:flex-wrap *:items-center *:gap-x-2 *:gap-y-1 *:text-sm"
       >
         <li
           v-for="(email, index) in emailsSorted"
           :key="email.id ?? index"
         >
-          <span class="opr-emails__what">{{ email.eventKey || 'Email' }}</span>
-          <span class="opr-muted">{{ formatOrganizerDateTime(email.sentAt) }}</span>
+          <span class="font-semibold">{{ email.eventKey || 'Email' }}</span>
+          <span class="m-0 text-gh-muted">{{ formatOrganizerDateTime(email.sentAt) }}</span>
           <Badge
             v-if="email.status"
             :variant="badgeVariant(email.errorMessage || /fail|error|bounce/i.test(email.status) ? 'err' : 'neutral')"
@@ -313,7 +313,7 @@ async function submit() {
           </Badge>
           <span
             v-if="email.errorMessage"
-            class="opr-emails__error"
+            class="basis-full text-gh-err"
           >{{ email.errorMessage }}</span>
         </li>
       </ul>
@@ -326,15 +326,15 @@ async function submit() {
       <!-- decided: show it, offer to change it -->
       <div
         v-if="!showForm"
-        class="opr-decided"
+        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
       >
-        <p class="opr-decided__text">
+        <p class="m-0">
           <strong>{{ badge.label }}</strong>
           <template v-if="latestReview?.createdAt">
             on {{ formatOrganizerDateTime(latestReview.createdAt) }}
           </template>
         </p>
-        <div class="opr-decided__actions">
+        <div class="flex flex-wrap gap-2">
           <Button
             v-if="nextName"
             variant="ghost"
@@ -356,19 +356,20 @@ async function submit() {
       <!-- the decision form -->
       <form
         v-else
-        class="opr-form"
+        class="flex flex-col gap-3"
         novalidate
         @submit.prevent="submit"
       >
-        <fieldset class="opr-choice">
-          <legend class="opr-choice__legend">
+        <fieldset class="m-0 grid grid-cols-2 gap-2 border-0 p-0">
+          <legend class="col-span-full mb-2 p-0 text-sm font-semibold">
             {{ isChanging ? `New decision for ${firstName}` : 'Decision' }}
           </legend>
           <label
-            class="opr-choice__option opr-choice__option--ok"
-            :class="{ 'is-on': decision === 'accept' }"
+            class="relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-gh border-gh px-3 py-2 font-semibold transition-[background-color] duration-(--gh-dur-fast) ease-gh motion-reduce:transition-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gh-focus [&_:is(.iconify,svg)]:size-5"
+            :class="decision === 'accept' ? 'border-gh-ok bg-gh-ok text-gh-on-ok' : 'border-gh-line bg-gh-surface hover:bg-gh-ghost-hover'"
           >
             <input
+              class="pointer-events-none absolute opacity-0"
               v-model="decision"
               type="radio"
               name="opr-decision"
@@ -381,10 +382,11 @@ async function submit() {
             Approve
           </label>
           <label
-            class="opr-choice__option opr-choice__option--err"
-            :class="{ 'is-on': decision === 'reject' }"
+            class="relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-gh border-gh px-3 py-2 font-semibold transition-[background-color] duration-(--gh-dur-fast) ease-gh motion-reduce:transition-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gh-focus [&_:is(.iconify,svg)]:size-5"
+            :class="decision === 'reject' ? 'border-gh-err bg-gh-err text-gh-on-err' : 'border-gh-line bg-gh-surface hover:bg-gh-ghost-hover'"
           >
             <input
+              class="pointer-events-none absolute opacity-0"
               v-model="decision"
               type="radio"
               name="opr-decision"
@@ -428,7 +430,7 @@ async function submit() {
 
         <div
           v-if="decision || isChanging"
-          class="opr-form__actions"
+          class="flex flex-wrap justify-end gap-2"
         >
           <Button
             v-if="isChanging"
@@ -453,173 +455,3 @@ async function submit() {
   </OrganizersDetailPane>
 </template>
 
-<style scoped>
-.opr-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 12px 24px;
-  margin: 0;
-}
-.opr-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.opr-facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-.opr-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.opr-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-
-.opr-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.opr-section__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.opr-skeleton {
-  display: block;
-  height: 40px;
-}
-
-.opr-history,
-.opr-emails {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.opr-history li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 12px;
-  border-left: 3px solid var(--gh-line-soft);
-}
-.opr-history__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 14px;
-}
-.opr-history__note {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.opr-emails li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 14px;
-}
-.opr-emails__what { font-weight: 600; }
-.opr-emails__error {
-  flex-basis: 100%;
-  color: var(--gh-err);
-}
-
-/* footer */
-.opr-decided {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.opr-decided__text { margin: 0; }
-.opr-decided__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.opr-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.opr-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.opr-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.opr-choice__legend {
-  grid-column: 1 / -1;
-  margin-bottom: 8px;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.opr-choice__option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.opr-choice__option:hover { background: var(--gh-ghost-hover); }
-.opr-choice__option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.opr-choice__option:has(input:focus-visible) {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.opr-choice__option :deep(svg),
-.opr-choice__option .iconify {
-  width: 20px;
-  height: 20px;
-}
-/* picked: solid status fill, text on it from the on-status tokens */
-.opr-choice__option--ok.is-on {
-  border-color: var(--gh-ok);
-  background: var(--gh-ok);
-  color: var(--gh-on-ok);
-}
-.opr-choice__option--err.is-on {
-  border-color: var(--gh-err);
-  background: var(--gh-err);
-  color: var(--gh-on-err);
-}
-@media (prefers-reduced-motion: reduce) {
-  .opr-choice__option { transition: none; }
-}
-</style>

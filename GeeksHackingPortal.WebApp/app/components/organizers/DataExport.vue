@@ -339,8 +339,8 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
     </template>
 
     <template #body>
-      <div class="dx">
-        <p class="dx-muted">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-5">
+        <p class="m-0 text-gh-muted">
           Download what people entered when they signed up for this {{ eventNoun }}. The files hold personal details: keep them private and delete them when you're done.
         </p>
 
@@ -371,7 +371,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           </Button>
         </Alert>
 
-        <div class="dx-who">
+        <div class="max-w-[22rem]">
           <Field>
             <FieldLabel :for="`${uid}-who-to-include`">Who to include</FieldLabel>
             <!-- keyed so the shown label picks up the counts once they load -->
@@ -397,17 +397,17 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           </Field>
         </div>
 
-        <ul class="dx-list">
+        <ul class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0">
           <!-- registrations -->
-          <li class="dx-item">
-            <div class="dx-item__head">
+          <li class="flex flex-col gap-3.5 border-gh-t border-gh-line-soft px-5 py-[18px] first:border-t-0">
+            <div class="flex items-start gap-3.5">
               <Icon
                 name="material-symbols:assignment-ind-rounded"
-                class="dx-item__icon"
+                class="size-7 flex-none"
                 aria-hidden="true"
               />
-              <div class="dx-item__text">
-                <h2 class="dx-item__title">
+              <div class="flex min-w-0 flex-col gap-1">
+                <h2 class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg font-bold">
                   Registrations
                   <Badge
                     v-if="newSince('participants', people.length)"
@@ -417,7 +417,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                     {{ `${newSince('participants', people.length)} new since your last download` }}
                   </Badge>
                 </h2>
-                <p class="dx-muted">
+                <p class="m-0 text-gh-muted">
                   <template v-if="isLoadingPeople">
                     Loading…
                   </template>
@@ -427,22 +427,24 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                 </p>
               </div>
             </div>
-            <fieldset class="dx-layout">
-              <legend class="dx-layout__legend">
+            <fieldset class="m-0 flex flex-wrap gap-x-5 gap-y-1.5 border-0 p-0 pl-[42px] max-sm:pl-0">
+              <legend class="float-left mb-1 w-full p-0 text-sm font-semibold">
                 Spreadsheet layout
               </legend>
-              <label class="dx-radio">
+              <label class="inline-flex min-h-8 cursor-pointer items-center gap-2">
                 <input
                   v-model="layout"
+                  class="m-0 size-[18px] accent-gh-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                   type="radio"
                   name="dx-layout"
                   value="rows"
                 >
                 One row per person
               </label>
-              <label class="dx-radio">
+              <label class="inline-flex min-h-8 cursor-pointer items-center gap-2">
                 <input
                   v-model="layout"
+                  class="m-0 size-[18px] accent-gh-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                   type="radio"
                   name="dx-layout"
                   value="columns"
@@ -450,7 +452,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                 One column per person
               </label>
             </fieldset>
-            <div class="dx-item__actions">
+            <div class="flex flex-wrap gap-2 pl-[42px] max-sm:pl-0">
               <Button
                 :disabled="isLoadingPeople || !included.length || !!busy || busy === 'registrations'"
                 :aria-label="`Download registrations as Excel`"
@@ -473,23 +475,23 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           </li>
 
           <!-- contacts -->
-          <li class="dx-item">
-            <div class="dx-item__head">
+          <li class="flex flex-col gap-3.5 border-gh-t border-gh-line-soft px-5 py-[18px] first:border-t-0">
+            <div class="flex items-start gap-3.5">
               <Icon
                 name="material-symbols:contact-mail-rounded"
-                class="dx-item__icon"
+                class="size-7 flex-none"
                 aria-hidden="true"
               />
-              <div class="dx-item__text">
-                <h2 class="dx-item__title">
+              <div class="flex min-w-0 flex-col gap-1">
+                <h2 class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg font-bold">
                   Contact list
                 </h2>
-                <p class="dx-muted">
+                <p class="m-0 text-gh-muted">
                   {{ contactSummary }}
                 </p>
               </div>
             </div>
-            <div class="dx-item__actions">
+            <div class="flex flex-wrap gap-2 pl-[42px] max-sm:pl-0">
               <Button
                 :disabled="isLoadingPeople || !included.length || !!busy || busy === 'contacts'"
                 aria-label="Download contact list as Excel"
@@ -514,16 +516,16 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
           <!-- teams -->
           <li
             v-if="isHackathon"
-            class="dx-item"
+            class="flex flex-col gap-3.5 border-gh-t border-gh-line-soft px-5 py-[18px] first:border-t-0"
           >
-            <div class="dx-item__head">
+            <div class="flex items-start gap-3.5">
               <Icon
                 name="material-symbols:groups-rounded"
-                class="dx-item__icon"
+                class="size-7 flex-none"
                 aria-hidden="true"
               />
-              <div class="dx-item__text">
-                <h2 class="dx-item__title">
+              <div class="flex min-w-0 flex-col gap-1">
+                <h2 class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lg font-bold">
                   Teams
                   <Badge
                     v-if="newSince('teams', teams.length)"
@@ -533,7 +535,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                     {{ `${newSince('teams', teams.length)} new since your last download` }}
                   </Badge>
                 </h2>
-                <p class="dx-muted">
+                <p class="m-0 text-gh-muted">
                   <template v-if="teamsQuery?.isLoading.value">
                     Loading…
                   </template>
@@ -543,7 +545,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                 </p>
               </div>
             </div>
-            <div class="dx-item__actions">
+            <div class="flex flex-wrap gap-2 pl-[42px] max-sm:pl-0">
               <Button
                 :disabled="(teamsQuery?.isLoading.value || !teams.length || !!busy) || busy === 'teams'"
                 aria-label="Download teams as Excel"
@@ -570,104 +572,3 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
   </GPanel>
 </template>
 
-<style scoped>
-.dx {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.dx-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.dx-who { max-width: 22rem; }
-.dx-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.dx-item {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.dx-item:first-child { border-top: 0; }
-.dx-item__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-.dx-item__icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-.dx-item__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.dx-item__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.dx-item__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-left: 42px;
-}
-.dx-layout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  margin: 0;
-  padding: 0 0 0 42px;
-  border: 0;
-}
-.dx-layout__legend {
-  float: left;
-  width: 100%;
-  margin-bottom: 4px;
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.dx-radio {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  cursor: pointer;
-}
-.dx-radio input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--gh-text);
-}
-.dx-radio input:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-@media (max-width: 40rem) {
-  .dx-item__actions,
-  .dx-layout { padding-left: 0; }
-}
-</style>

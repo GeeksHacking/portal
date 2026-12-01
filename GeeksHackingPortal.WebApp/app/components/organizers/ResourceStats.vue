@@ -275,7 +275,7 @@ async function download(format: 'xlsx' | 'csv') {
     <template #actions>
       <Field
         v-if="resources.length"
-        class="rs-scope"
+        class="min-w-56"
       >
         <FieldLabel :for="`${uid}-show`">Show</FieldLabel>
         <Select v-model="scope">
@@ -347,7 +347,7 @@ async function download(format: 'xlsx' | 'csv') {
 
     <Skeleton
       v-if="resourcesQuery.isLoading.value || (statsQuery.isLoading.value && !stats && resources.length)"
-      class="rs-skeleton"
+      class="block h-40"
     />
 
     <Empty
@@ -358,7 +358,7 @@ async function download(format: 'xlsx' | 'csv') {
         <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
           <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle class="text-[15px]">No resources yet</EmptyTitle>
+        <EmptyTitle class="text-gh-md">No resources yet</EmptyTitle>
         <EmptyDescription>Add resources such as swag or meals, then track who has redeemed them here.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -375,36 +375,36 @@ async function download(format: 'xlsx' | 'csv') {
 
     <template v-else-if="stats">
       <div
-        class="rs-top"
-        :class="{ 'is-refreshing': statsQuery.isFetching.value }"
+        class="grid grid-cols-1 items-start gap-x-8 gap-y-4 transition-opacity duration-(--gh-dur-fast) ease-gh min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+        :class="{ 'opacity-60': statsQuery.isFetching.value }"
       >
         <GMeterList
           :rows="reachRows"
           label="People who redeemed"
         />
-        <dl class="rs-facts">
+        <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-5 gap-y-3">
           <div
             v-for="fact in facts"
             :key="fact.label"
           >
-            <dt>{{ fact.label }}</dt>
-            <dd>{{ fact.value }}</dd>
+            <dt class="text-gh-sm text-gh-muted">{{ fact.label }}</dt>
+            <dd class="mt-0.5 mb-0 font-bold">{{ fact.value }}</dd>
           </div>
         </dl>
       </div>
 
       <div
-        class="rs-split"
-        :class="{ 'rs-split--one': !showByResource }"
+        class="grid grid-cols-1 gap-x-8 gap-y-6"
+        :class="{ 'min-[56rem]:grid-cols-2': showByResource }"
       >
         <div
           v-if="showByResource"
-          class="rs-block"
+          class="flex min-w-0 flex-col gap-2.5"
         >
-          <h3 class="rs-block__title">
+          <h3 class="m-0 text-gh-md font-bold">
             By resource
           </h3>
-          <p class="rs-muted">
+          <p class="m-0 text-gh-muted">
             People who redeemed each one, out of {{ plural(stats.totalParticipants ?? 0, 'participant') }}.
           </p>
           <GMeterList
@@ -413,28 +413,29 @@ async function download(format: 'xlsx' | 'csv') {
           />
         </div>
 
-        <div class="rs-block">
-          <h3 class="rs-block__title">
+        <div class="flex min-w-0 flex-col gap-2.5">
+          <h3 class="m-0 text-gh-md font-bold">
             Recent
           </h3>
           <p
             v-if="!recent.length"
-            class="rs-muted"
+            class="m-0 text-gh-muted"
           >
             Nothing redeemed yet.
           </p>
           <ol
             v-else
-            class="rs-recent"
+            class="m-0 flex list-none flex-col p-0"
           >
             <li
               v-for="item in recentShown"
               :key="item.redemptionId"
+              class="border-gh-t border-gh-line-soft py-2 first:border-t-0 first:pt-0"
             >
-              <p class="rs-recent__what">
+              <p class="m-0 text-sm">
                 <strong>{{ item.userName || 'Someone' }}</strong> redeemed <strong>{{ item.resourceName }}</strong>
               </p>
-              <p class="rs-muted rs-small">
+              <p class="m-0 text-gh-muted text-gh-sm">
                 {{ when(item.timestamp) }}<template v-if="isHackathon && item.teamName">
                   · {{ item.teamName }}
                 </template>
@@ -445,7 +446,7 @@ async function download(format: 'xlsx' | 'csv') {
             v-if="recent.length > 6"
             variant="ghost"
             size="sm"
-            class="rs-fit"
+            class="self-start"
             @click="showAllRecent = !showAllRecent"
           >
             {{ showAllRecent ? 'Show fewer' : `Show all ${recent.length}` }}
@@ -456,13 +457,13 @@ async function download(format: 'xlsx' | 'csv') {
       <!-- per team (hackathons) -->
       <div
         v-if="isHackathon"
-        class="rs-block"
+        class="flex min-w-0 flex-col gap-2.5"
       >
-        <h3 class="rs-block__title">
+        <h3 class="m-0 text-gh-md font-bold">
           By team
         </h3>
-        <div class="rs-controls">
-          <Field class="rs-threshold">
+        <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <Field class="w-80 max-w-full [&_input]:max-w-28">
             <FieldLabel :for="`${uid}-flag-teams-where`">Flag teams where fewer members than this have redeemed</FieldLabel>
             <Input
               v-model.number="threshold"
@@ -473,7 +474,7 @@ async function download(format: 'xlsx' | 'csv') {
               :id="`${uid}-flag-teams-where`"
             />
           </Field>
-          <Field class="rs-search">
+          <Field class="max-w-96 flex-[1_1_14rem]">
             <FieldLabel :for="`${uid}-find-a-team`" class="sr-only">Find a team or person</FieldLabel>
             <InputGroup>
               <InputGroupInput
@@ -497,23 +498,23 @@ async function download(format: 'xlsx' | 'csv') {
         </Alert>
         <p
           v-if="!visibleTeams.length"
-          class="rs-muted"
+          class="m-0 text-gh-muted"
         >
           {{ teamRows.length ? `No team or person matches “${search}”.` : 'No teams yet.' }}
         </p>
         <ul
           v-else
-          class="rs-teams"
+          class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line p-0"
         >
           <li
             v-for="team in visibleTeams"
             :key="team.teamId ?? 'none'"
-            class="rs-team"
-            :class="{ 'is-flagged': isFlagged(team) }"
+            class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
+            :class="{ 'shadow-[inset_4px_0_0_var(--gh-accent)]': isFlagged(team) }"
           >
-            <div class="rs-team__main">
-              <div class="rs-team__who">
-                <p class="rs-team__name">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <div class="min-w-0 flex-[1_1_16rem]">
+                <p class="mt-0 mb-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold">
                   {{ team.teamName }}
                   <Badge
                     v-if="isFlagged(team)"
@@ -524,7 +525,7 @@ async function download(format: 'xlsx' | 'csv') {
                     {{ `${missing(team)} haven't redeemed` }}
                   </Badge>
                 </p>
-                <p class="rs-muted rs-small">
+                <p class="m-0 text-gh-muted text-gh-sm">
                   <template v-if="team.teamId">
                     {{ (team.redeemerCount ?? 0).toLocaleString() }} of {{ plural(team.memberCount ?? 0, 'member') }} redeemed
                   </template>
@@ -561,14 +562,14 @@ async function download(format: 'xlsx' | 'csv') {
       <!-- people (workshops) -->
       <div
         v-else
-        class="rs-block"
+        class="flex min-w-0 flex-col gap-2.5"
       >
-        <h3 class="rs-block__title">
+        <h3 class="m-0 text-gh-md font-bold">
           People who redeemed
         </h3>
         <Field
           v-if="people.length || search"
-          class="rs-search"
+          class="max-w-96 flex-[1_1_14rem]"
         >
           <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
           <InputGroup>
@@ -585,7 +586,7 @@ async function download(format: 'xlsx' | 'csv') {
         </Field>
         <p
           v-if="!people.length"
-          class="rs-muted"
+          class="m-0 text-gh-muted"
         >
           {{ search ? `No one matches “${search}”.` : 'No one has redeemed yet.' }}
         </p>
@@ -599,118 +600,3 @@ async function download(format: 'xlsx' | 'csv') {
   </OrganizersStatsCard>
 </template>
 
-<style scoped>
-.rs-scope { min-width: 14rem; }
-.rs-skeleton {
-  display: block;
-  height: 160px;
-}
-.rs-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.rs-small { font-size: 13px; }
-.rs-fit { align-self: flex-start; }
-.rs-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 16px 32px;
-  align-items: start;
-  transition: opacity var(--gh-dur-fast) var(--ease-gh);
-}
-.rs-top.is-refreshing { opacity: 0.6; }
-.rs-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: 12px 20px;
-  margin: 0;
-}
-.rs-facts dt {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.rs-facts dd {
-  margin: 2px 0 0;
-  font-weight: 700;
-}
-.rs-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px 32px;
-}
-.rs-split--one { grid-template-columns: minmax(0, 1fr); }
-.rs-block {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-.rs-block__title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-.rs-recent {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rs-recent li {
-  padding: 8px 0;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.rs-recent li:first-child { border-top: 0; padding-top: 0; }
-.rs-recent__what {
-  margin: 0;
-  font-size: 14px;
-}
-.rs-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 16px;
-}
-.rs-threshold { width: 20rem; max-width: 100%; }
-.rs-threshold :deep(input) { max-width: 7rem; }
-.rs-search { flex: 1 1 14rem; max-width: 24rem; }
-.rs-teams {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-}
-.rs-team {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.rs-team:first-child { border-top: 0; }
-.rs-team.is-flagged { box-shadow: inset 4px 0 0 var(--gh-accent); }
-.rs-team__main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-.rs-team__who { min-width: 0; flex: 1 1 16rem; }
-.rs-team__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0 0 2px;
-  font-weight: 700;
-}
-@media (max-width: 56rem) {
-  .rs-top,
-  .rs-split { grid-template-columns: minmax(0, 1fr); }
-}
-</style>

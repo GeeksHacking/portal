@@ -291,25 +291,25 @@ watch(isScannerOpen, (open) => {
 </script>
 
 <template>
-  <div class="cd">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
     <!-- scan + live status -->
-    <div class="cd-top">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <Button
         size="lg"
-        class="cd-top__scan"
+        class="flex-[1_1_16rem] sm:flex-none"
         @click="openScanner"
       >
         <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
         Scan QR code
       </Button>
-      <div class="cd-top__live">
+      <div class="flex items-center gap-2">
         <p
-          class="cd-top__updated"
+          class="m-0 inline-flex items-center gap-2 text-sm text-gh-muted tabular-nums"
           aria-live="polite"
         >
           <span
-            class="cd-top__dot"
-            :class="{ 'cd-top__dot--busy': isFetchingOverview }"
+            class="size-2 rounded-full bg-gh-ok"
+            :class="{ 'animate-gh-pulse motion-reduce:animate-none': isFetchingOverview }"
             aria-hidden="true"
           />
           <template v-if="updatedLabel">
@@ -341,7 +341,7 @@ watch(isScannerOpen, (open) => {
       <AlertDescription>{{ getApiErrorMessage(overviewError, 'Refresh to try again.') }}</AlertDescription>
     </Alert>
 
-    <div class="cd-stats">
+    <div class="grid grid-cols-3 gap-3 max-[480px]:grid-cols-2 max-[480px]:[&>:first-child]:col-span-full">
       <GStatTile
         label="Here now"
         :value="counts.here"
@@ -366,17 +366,17 @@ watch(isScannerOpen, (open) => {
 
     <!-- participants -->
     <section
-      class="cd-section"
+      class="flex flex-col gap-3"
       aria-labelledby="cd-people-title"
     >
       <h2
         id="cd-people-title"
-        class="cd-section__title"
+        class="m-0 font-display text-gh-h3 font-bold"
       >
         Participants
       </h2>
-      <div class="cd-filters">
-        <InputGroup class="cd-filters__search">
+      <div class="flex flex-col gap-2">
+        <InputGroup>
           <InputGroupInput
             v-model="searchQuery"
             type="search"
@@ -404,13 +404,13 @@ watch(isScannerOpen, (open) => {
 
       <div
         v-if="isLoadingOverview"
-        class="cd-list"
+        class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 aria-busy:gap-2 aria-busy:p-3"
         aria-busy="true"
       >
         <Skeleton
           v-for="i in 5"
           :key="i"
-          class="cd-skeleton"
+          class="block h-12"
         />
       </div>
       <Empty
@@ -447,18 +447,18 @@ watch(isScannerOpen, (open) => {
       </Empty>
       <ul
         v-else
-        class="cd-list"
+        class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 aria-busy:gap-2 aria-busy:p-3"
       >
         <li
           v-for="(p, index) in visibleParticipants"
           :key="p.userId ?? p.participantId ?? index"
-          class="cd-row"
+          class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
         >
-          <div class="cd-row__who">
-            <p class="cd-row__name">
+          <div class="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
+            <p class="m-0 font-bold wrap-anywhere">
               {{ p.userName || 'Unnamed participant' }}
             </p>
-            <div class="cd-row__meta">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gh-muted">
               <Badge
                 :variant="badgeVariant(presenceBadge[presenceOf(p)].tone)"
                 size="sm"
@@ -469,7 +469,7 @@ watch(isScannerOpen, (open) => {
               <span>{{ lastActivity(p) }}</span>
             </div>
           </div>
-          <div class="cd-row__actions">
+          <div class="flex items-center gap-1">
             <Button
               :variant="p.isCurrentlyCheckedIn ? 'secondary' : 'default'"
               size="sm"
@@ -498,28 +498,28 @@ watch(isScannerOpen, (open) => {
 
     <!-- activity -->
     <section
-      class="cd-section"
+      class="flex flex-col gap-3"
       aria-labelledby="cd-activity-title"
     >
       <h2
         id="cd-activity-title"
-        class="cd-section__title"
+        class="m-0 font-display text-gh-h3 font-bold"
       >
         Recent activity
       </h2>
       <p
         v-if="!auditTrail.length"
-        class="cd-muted"
+        class="m-0 text-gh-muted"
       >
         Check-ins and check-outs show up here as they happen.
       </p>
       <template v-else>
-        <ol class="cd-feed">
+        <ol class="m-0 flex list-none flex-col gap-2 p-0 *:grid *:grid-cols-[9.5rem_minmax(0,1fr)] *:gap-3 *:text-sm max-[480px]:*:grid-cols-1 max-[480px]:*:gap-0">
           <li
             v-for="(event, index) in auditTrail.slice(0, auditLimit)"
             :key="`${event.userId ?? index}-${event.timestamp ?? index}`"
           >
-            <span class="cd-feed__time">{{ formatTime(event.timestamp) }}</span>
+            <span class="text-gh-muted tabular-nums">{{ formatTime(event.timestamp) }}</span>
             <span><strong>{{ event.userName ?? 'Participant' }}</strong> {{ event.action ?? 'updated' }}</span>
           </li>
         </ol>
@@ -543,7 +543,7 @@ watch(isScannerOpen, (open) => {
         <DialogTitle>Scan a QR code</DialogTitle>
         <DialogDescription>{{ scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.' }}</DialogDescription>
       </DialogHeader>
-      <div class="cd-scan">
+      <div class="flex flex-col gap-4">
         <!-- camera (on only while this is shown) -->
         <OrganizersQrScanner
           v-if="!scannedUserId && !scanError"
@@ -561,10 +561,10 @@ watch(isScannerOpen, (open) => {
           </Alert>
           <details
             v-if="rawQrData"
-            class="cd-scan__raw"
+            class="text-sm"
           >
-            <summary>Show what the code contains</summary>
-            <pre>{{ rawQrData }}</pre>
+            <summary class="cursor-pointer">Show what the code contains</summary>
+            <pre class="mt-2 mb-0 overflow-auto rounded-gh-sm bg-gh-line-soft p-2 break-all whitespace-pre-wrap">{{ rawQrData }}</pre>
           </details>
           <Button
             size="lg"
@@ -578,11 +578,11 @@ watch(isScannerOpen, (open) => {
 
         <!-- the scanned participant -->
         <template v-else-if="scannedUserId">
-          <div class="cd-scan__person">
-            <p class="cd-scan__name">
+          <div class="flex flex-col gap-1.5">
+            <p class="m-0 font-display text-[26px] leading-[1.15] font-bold wrap-anywhere">
               {{ scannedName }}
             </p>
-            <div class="cd-row__meta">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gh-muted">
               <Badge
                 :variant="badgeVariant(presenceBadge[presenceOf(scanned)].tone)"
               >
@@ -611,7 +611,7 @@ watch(isScannerOpen, (open) => {
             <AlertDescription>{{ scanAction.message || undefined }}</AlertDescription>
           </Alert>
 
-          <div class="cd-scan__actions">
+          <div class="flex flex-col gap-2">
             <Button
               v-if="!scanAction?.ok"
               :variant="scanned?.isCurrentlyCheckedIn ? 'secondary' : 'default'"
@@ -674,19 +674,19 @@ watch(isScannerOpen, (open) => {
       </Alert>
       <ol
         v-else-if="historyEvents.length"
-        class="cd-feed"
+        class="m-0 flex list-none flex-col gap-2 p-0 *:grid *:grid-cols-[9.5rem_minmax(0,1fr)] *:gap-3 *:text-sm max-[480px]:*:grid-cols-1 max-[480px]:*:gap-0"
       >
         <li
           v-for="(event, index) in historyEvents"
           :key="`${event.timestamp}-${index}`"
         >
-          <span class="cd-feed__time">{{ formatTime(event.timestamp) }}</span>
+          <span class="text-gh-muted tabular-nums">{{ formatTime(event.timestamp) }}</span>
           <span>{{ event.action }}</span>
         </li>
       </ol>
       <p
         v-else
-        class="cd-muted"
+        class="m-0 text-gh-muted"
       >
         No check-ins yet.
       </p>
@@ -694,198 +694,3 @@ watch(isScannerOpen, (open) => {
   </Dialog>
 </template>
 
-<style scoped>
-.cd {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-
-/* scan button + live status */
-.cd-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-.cd-top__scan { flex: 1 1 16rem; }
-@media (min-width: 640px) {
-  .cd-top__scan { flex: 0 0 auto; }
-}
-.cd-top__live {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cd-top__updated {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.cd-top__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--gh-ok);
-}
-.cd-top__dot--busy { animation: cd-pulse 1s ease-in-out infinite; }
-@keyframes cd-pulse { 50% { opacity: 0.3; } }
-@media (prefers-reduced-motion: reduce) {
-  .cd-top__dot--busy { animation: none; }
-}
-
-.cd-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 479px) {
-  .cd-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .cd-stats > :first-child { grid-column: 1 / -1; }
-}
-
-.cd-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.cd-section__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-}
-.cd-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.cd-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-/* the filter tabs scroll sideways on narrow phones rather than wrap */
-.cd-filters :deep(.g-tabs) { max-width: 100%; overflow-x: auto; }
-
-.cd-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.cd-list[aria-busy] {
-  gap: 8px;
-  padding: 12px;
-}
-.cd-skeleton {
-  display: block;
-  height: 48px;
-}
-.cd-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.cd-row:first-child { border-top: 0; }
-.cd-row__who {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-.cd-row__name {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.cd-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.cd-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.cd-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cd-feed li {
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  gap: 12px;
-  font-size: 14px;
-}
-.cd-feed__time {
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 479px) {
-  .cd-feed li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-}
-
-/* scanner dialog */
-.cd-scan {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.cd-scan__person {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.cd-scan__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.cd-scan__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cd-scan__raw {
-  font-size: 14px;
-}
-.cd-scan__raw summary { cursor: pointer; }
-.cd-scan__raw pre {
-  margin: 8px 0 0;
-  padding: 8px;
-  overflow: auto;
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-line-soft);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-</style>

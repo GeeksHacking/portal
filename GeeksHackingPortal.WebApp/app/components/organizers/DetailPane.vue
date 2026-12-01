@@ -16,18 +16,18 @@ const emit = defineEmits<{ close: [] }>()
 </script>
 
 <template>
-  <div class="odp">
-    <header class="odp__header">
-      <div class="odp__heading">
+  <div class="flex h-full max-h-[inherit] min-h-0 flex-col">
+    <header class="flex items-start justify-between gap-3 border-gh-b border-gh-line-soft pt-5 pr-4 pb-4 pl-6 max-[480px]:pt-4 max-[480px]:pr-3 max-[480px]:pb-3 max-[480px]:pl-4">
+      <div class="flex min-w-0 flex-col gap-2">
         <component
           :is="as ?? 'h2'"
-          class="odp__title"
+          class="m-0 font-display text-2xl leading-[1.2] font-bold wrap-anywhere"
         >
           {{ title }}
         </component>
         <div
           v-if="$slots.meta"
-          class="odp__meta"
+          class="flex flex-wrap items-center gap-1.5"
         >
           <slot name="meta" />
         </div>
@@ -41,72 +41,15 @@ const emit = defineEmits<{ close: [] }>()
         <Icon name="material-symbols:close-rounded" aria-hidden="true" />
       </Button>
     </header>
-    <div class="odp__body">
+    <div class="flex min-h-0 flex-[1_1_auto] flex-col gap-6 overflow-y-auto px-6 pt-5 pb-6 max-[480px]:p-4">
       <slot />
     </div>
     <footer
       v-if="$slots.footer"
-      class="odp__footer"
+      class="shrink-0 border-gh-t border-gh-line-soft bg-gh-sunken px-6 pt-4 pb-5 max-[480px]:px-4 max-[480px]:pt-3 max-[480px]:pb-4"
     >
       <slot name="footer" />
     </footer>
   </div>
 </template>
 
-<style scoped>
-.odp {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-  max-height: inherit;
-}
-.odp__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 16px 16px 24px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.odp__heading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.odp__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.odp__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.odp__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 24px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 20px 24px 24px;
-}
-.odp__footer {
-  flex-shrink: 0;
-  padding: 16px 24px 20px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-  background: var(--gh-surface-sunken);
-}
-@media (max-width: 479px) {
-  .odp__header { padding: 16px 12px 12px 16px; }
-  .odp__body { padding: 16px; }
-  .odp__footer { padding: 12px 16px 16px; }
-}
-</style>

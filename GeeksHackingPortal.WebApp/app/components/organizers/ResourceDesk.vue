@@ -376,7 +376,7 @@ async function deleteResource() {
 </script>
 
 <template>
-  <div class="rd">
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
     <Empty
       v-if="isLoadingResources"
       role="status"
@@ -412,8 +412,8 @@ async function deleteResource() {
 
     <template v-else>
       <!-- pick + scan -->
-      <div class="rd-top">
-        <Field class="rd-top__pick">
+      <div class="flex flex-wrap items-end gap-3">
+        <Field class="min-w-0 flex-[1_1_18rem]">
           <FieldLabel :for="`${uid}-resource`">Resource</FieldLabel>
           <Select v-model="selectedResourceId">
             <SelectTrigger :id="`${uid}-resource`">
@@ -434,7 +434,7 @@ async function deleteResource() {
         <Button
           size="lg"
           :disabled="!canRedeem"
-          class="rd-top__scan"
+          class="flex-[1_1_14rem] sm:flex-none"
           @click="isScannerOpen = true"
         >
           <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
@@ -444,7 +444,7 @@ async function deleteResource() {
           v-if="manage"
           variant="secondary"
           size="lg"
-          class="rd-top__add"
+          class="sm:flex-none"
           @click="openCreate"
         >
           <Icon name="material-symbols:add-rounded" aria-hidden="true" />
@@ -455,15 +455,15 @@ async function deleteResource() {
       <!-- the selected resource -->
       <section
         v-if="selectedResource"
-        class="rd-card"
+        class="flex flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
         aria-labelledby="rd-resource-title"
       >
-        <div class="rd-card__head">
+        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <h2
                 id="rd-resource-title"
-                class="rd-card__title"
+                class="m-0 font-display text-gh-h3 font-bold wrap-anywhere"
               >
                 {{ selectedResource.name }}
               </h2>
@@ -475,14 +475,14 @@ async function deleteResource() {
             </div>
             <p
               v-if="selectedResource.description"
-              class="rd-muted"
+              class="m-0 text-gh-muted"
             >
               {{ selectedResource.description }}
             </p>
           </div>
           <div
             v-if="manage"
-            class="rd-card__tools"
+            class="-mt-1.5 -mr-2 flex gap-1"
           >
             <Button
               variant="ghost"
@@ -504,9 +504,9 @@ async function deleteResource() {
         </div>
         <p
           v-if="selectedResource.redemptionStmt"
-          class="rd-note"
+          class="m-0 flex flex-col gap-0.5 rounded-gh-sm border-gh border-l-6 border-gh-line-soft border-l-gh-accent bg-gh-sunken px-3.5 py-2.5 whitespace-pre-line"
         >
-          <span class="rd-note__label">When redeeming</span>
+          <span class="text-xs font-bold tracking-gh-caps text-gh-muted uppercase">When redeeming</span>
           {{ selectedResource.redemptionStmt }}
         </p>
         <Alert
@@ -519,14 +519,14 @@ async function deleteResource() {
         </Alert>
       </section>
 
-      <div class="rd-live">
+      <div class="-mb-3 flex flex-wrap items-center justify-end gap-2">
         <p
-          class="rd-live__updated"
+          class="m-0 inline-flex items-center gap-2 text-sm text-gh-muted tabular-nums"
           aria-live="polite"
         >
           <span
-            class="rd-live__dot"
-            :class="{ 'rd-live__dot--busy': isFetchingOverview }"
+            class="size-2 rounded-full bg-gh-ok"
+            :class="{ 'animate-gh-pulse motion-reduce:animate-none': isFetchingOverview }"
             aria-hidden="true"
           />
           {{ updatedLabel ? `Live · updated ${updatedLabel}` : 'Loading…' }}
@@ -552,7 +552,7 @@ async function deleteResource() {
         <AlertDescription>{{ getApiErrorMessage(overviewError, 'Refresh to try again.') }}</AlertDescription>
       </Alert>
 
-      <div class="rd-stats">
+      <div class="grid grid-cols-3 gap-3 max-[480px]:grid-cols-2 max-[480px]:[&>:first-child]:col-span-full">
         <GStatTile
           label="People served"
           :value="counts.people"
@@ -577,12 +577,12 @@ async function deleteResource() {
 
       <!-- participants -->
       <section
-        class="rd-section"
+        class="flex flex-col gap-3"
         aria-labelledby="rd-people-title"
       >
         <h2
           id="rd-people-title"
-          class="rd-section__title"
+          class="m-0 font-display text-gh-h3 font-bold"
         >
           Participants
         </h2>
@@ -617,13 +617,13 @@ async function deleteResource() {
 
         <div
           v-if="isLoadingOverview"
-          class="rd-list"
+          class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 aria-busy:gap-2 aria-busy:p-3"
           aria-busy="true"
         >
           <Skeleton
             v-for="i in 5"
             :key="i"
-            class="rd-skeleton"
+            class="block h-12"
           />
         </div>
         <Empty
@@ -660,18 +660,18 @@ async function deleteResource() {
         </Empty>
         <ul
           v-else
-          class="rd-list"
+          class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 aria-busy:gap-2 aria-busy:p-3"
         >
           <li
             v-for="(p, index) in visibleParticipants"
             :key="p.userId ?? p.participantId ?? index"
-            class="rd-row"
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
           >
-            <div class="rd-row__who">
-              <p class="rd-row__name">
+            <div class="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
+              <p class="m-0 font-bold wrap-anywhere">
                 {{ p.userName || 'Unnamed participant' }}
               </p>
-              <div class="rd-row__meta">
+              <div class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gh-muted">
                 <Badge
                   :variant="badgeVariant(p.hasRedeemed ? 'ok' : 'neutral')"
                   size="sm"
@@ -682,7 +682,7 @@ async function deleteResource() {
                 <span v-if="p.hasRedeemed">Last {{ formatTime(p.lastRedeemedAt) }}</span>
               </div>
             </div>
-            <div class="rd-row__actions">
+            <div class="flex items-center gap-1">
               <Button
                 :variant="p.hasRedeemed ? 'secondary' : 'default'"
                 size="sm"
@@ -711,28 +711,28 @@ async function deleteResource() {
 
       <!-- activity -->
       <section
-        class="rd-section"
+        class="flex flex-col gap-3"
         aria-labelledby="rd-activity-title"
       >
         <h2
           id="rd-activity-title"
-          class="rd-section__title"
+          class="m-0 font-display text-gh-h3 font-bold"
         >
           Recent activity
         </h2>
         <p
           v-if="!auditTrail.length"
-          class="rd-muted"
+          class="m-0 text-gh-muted"
         >
           Redemptions show up here as they happen.
         </p>
         <template v-else>
-          <ol class="rd-feed">
+          <ol class="m-0 flex list-none flex-col gap-2 p-0 *:grid *:grid-cols-[9.5rem_minmax(0,1fr)] *:gap-3 *:text-sm max-[480px]:*:grid-cols-1 max-[480px]:*:gap-0">
             <li
               v-for="(event, index) in auditTrail.slice(0, auditLimit)"
               :key="event.redemptionId ?? index"
             >
-              <span class="rd-feed__time">{{ formatTime(event.timestamp) }}</span>
+              <span class="text-gh-muted tabular-nums">{{ formatTime(event.timestamp) }}</span>
               <span><strong>{{ event.userName ?? 'Participant' }}</strong> redeemed {{ selectedResource?.name ?? 'it' }}</span>
             </li>
           </ol>
@@ -757,7 +757,7 @@ async function deleteResource() {
         <DialogTitle>{{ selectedResource?.name ? `Redeem ${selectedResource.name}` : 'Redeem' }}</DialogTitle>
         <DialogDescription>{{ scannedUserId || scanError ? undefined : 'Point the camera at the participant\'s QR code.' }}</DialogDescription>
       </DialogHeader>
-      <div class="rd-scan">
+      <div class="flex flex-col gap-4">
         <OrganizersQrScanner
           v-if="!scannedUserId && !scanError"
           @decoded="onScan"
@@ -773,10 +773,10 @@ async function deleteResource() {
           </Alert>
           <details
             v-if="rawQrData"
-            class="rd-scan__raw"
+            class="text-sm"
           >
-            <summary>Show what the code contains</summary>
-            <pre>{{ rawQrData }}</pre>
+            <summary class="cursor-pointer">Show what the code contains</summary>
+            <pre class="mt-2 mb-0 overflow-auto rounded-gh-sm bg-gh-sunken p-2 break-all whitespace-pre-wrap">{{ rawQrData }}</pre>
           </details>
           <Button
             size="lg"
@@ -789,13 +789,13 @@ async function deleteResource() {
         </template>
 
         <template v-else-if="scannedUserId">
-          <div class="rd-scan__person">
-            <p class="rd-scan__name">
+          <div class="flex flex-col gap-1.5">
+            <p class="m-0 font-display text-[26px] leading-[1.15] font-bold wrap-anywhere">
               {{ scannedName }}
             </p>
             <p
               v-if="scanned"
-              class="rd-row__meta"
+              class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gh-muted"
             >
               {{ redeemedSummary(scanned) }}
             </p>
@@ -819,9 +819,9 @@ async function deleteResource() {
           </Alert>
           <p
             v-if="selectedResource?.redemptionStmt && !scanAction?.ok"
-            class="rd-note"
+            class="m-0 flex flex-col gap-0.5 rounded-gh-sm border-gh border-l-6 border-gh-line-soft border-l-gh-accent bg-gh-sunken px-3.5 py-2.5 whitespace-pre-line"
           >
-            <span class="rd-note__label">When redeeming</span>
+            <span class="text-xs font-bold tracking-gh-caps text-gh-muted uppercase">When redeeming</span>
             {{ selectedResource.redemptionStmt }}
           </p>
 
@@ -834,7 +834,7 @@ async function deleteResource() {
             <AlertDescription>{{ scanAction.message || undefined }}</AlertDescription>
           </Alert>
 
-          <div class="rd-scan__actions">
+          <div class="flex flex-col gap-2">
             <Button
               v-if="!scanAction?.ok"
               :variant="scanned?.hasRedeemed ? 'secondary' : 'default'"
@@ -897,19 +897,19 @@ async function deleteResource() {
       </Alert>
       <ol
         v-else-if="historyItems.length"
-        class="rd-feed"
+        class="m-0 flex list-none flex-col gap-2 p-0 *:grid *:grid-cols-[9.5rem_minmax(0,1fr)] *:gap-3 *:text-sm max-[480px]:*:grid-cols-1 max-[480px]:*:gap-0"
       >
         <li
           v-for="(item, index) in historyItems"
           :key="item.redemptionId ?? index"
         >
-          <span class="rd-feed__time">{{ formatTime(item.createdAt) }}</span>
+          <span class="text-gh-muted tabular-nums">{{ formatTime(item.createdAt) }}</span>
           <span>Redeemed</span>
         </li>
       </ol>
       <p
         v-else
-        class="rd-muted"
+        class="m-0 text-gh-muted"
       >
         Not redeemed yet.
       </p>
@@ -1032,242 +1032,3 @@ async function deleteResource() {
   </Dialog>
 </template>
 
-<style scoped>
-.rd {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.rd-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-
-.rd-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-.rd-top__pick { flex: 1 1 18rem; min-width: 0; }
-.rd-top__scan { flex: 1 1 14rem; }
-@media (min-width: 640px) {
-  .rd-top__scan, .rd-top__add { flex: 0 0 auto; }
-}
-
-.rd-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.rd-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.rd-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.rd-card__tools {
-  display: flex;
-  gap: 4px;
-  margin: -6px -8px 0 0;
-}
-/* the redemption note: read it before handing anything over */
-.rd-note {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 10px 14px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-left: 6px solid var(--gh-accent);
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-surface-sunken);
-  white-space: pre-line;
-}
-.rd-note__label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-
-.rd-live {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: -12px;
-}
-.rd-live__updated {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.rd-live__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--gh-ok);
-}
-.rd-live__dot--busy { animation: rd-pulse 1s ease-in-out infinite; }
-@keyframes rd-pulse { 50% { opacity: 0.3; } }
-@media (prefers-reduced-motion: reduce) {
-  .rd-live__dot--busy { animation: none; }
-}
-
-.rd-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (max-width: 479px) {
-  .rd-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .rd-stats > :first-child { grid-column: 1 / -1; }
-}
-
-.rd-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.rd-section__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-}
-.rd-section :deep(.g-tabs) { max-width: 100%; overflow-x: auto; }
-
-.rd-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.rd-list[aria-busy] {
-  gap: 8px;
-  padding: 12px;
-}
-.rd-skeleton {
-  display: block;
-  height: 48px;
-}
-.rd-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.rd-row:first-child { border-top: 0; }
-.rd-row__who {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-.rd-row__name {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.rd-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.rd-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.rd-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rd-feed li {
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  gap: 12px;
-  font-size: 14px;
-}
-.rd-feed__time {
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 479px) {
-  .rd-feed li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-}
-
-.rd-scan {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.rd-scan__person {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.rd-scan__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.rd-scan__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.rd-scan__raw { font-size: 14px; }
-.rd-scan__raw summary { cursor: pointer; }
-.rd-scan__raw pre {
-  margin: 8px 0 0;
-  padding: 8px;
-  overflow: auto;
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-surface-sunken);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-</style>

@@ -321,7 +321,7 @@ const sections = [
         />
         <FieldError v-if="errors.name" :id="`${uid}-name-error`">{{ errors.name }}</FieldError>
       </Field>
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.shortCode || undefined">
           <FieldLabel :for="`${uid}-short-code`">Short code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <Input
@@ -398,7 +398,7 @@ const sections = [
       title="Schedule"
       :description="`All times are ${HACKATHON_TIME_ZONE_LABEL} (UTC+8).`"
     >
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.eventStartDate || undefined">
           <FieldLabel :for="`${uid}-event-starts`">Event starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
@@ -423,7 +423,7 @@ const sections = [
           <FieldError v-if="errors.eventEndDate" :id="`${uid}-event-ends-error`">{{ errors.eventEndDate }}</FieldError>
         </Field>
       </div>
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.submissionsStartDate || undefined">
           <FieldLabel :for="`${uid}-submissions-open`">Submissions open<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker
@@ -448,7 +448,7 @@ const sections = [
           <FieldError v-if="errors.submissionsEndDate" :id="`${uid}-submissions-close-error`">{{ errors.submissionsEndDate }}</FieldError>
         </Field>
       </div>
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.challengeSelectionEndDate || undefined">
           <FieldLabel :for="`${uid}-challenge-choice-closes`">Challenge choice closes</FieldLabel>
           <GDateTimePicker
@@ -461,7 +461,7 @@ const sections = [
           <FieldError v-if="errors.challengeSelectionEndDate" :id="`${uid}-challenge-choice-closes-error`">{{ errors.challengeSelectionEndDate }}</FieldError>
         </Field>
       </div>
-      <div class="fs-pair">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.judgingStartDate || undefined">
           <FieldLabel :for="`${uid}-judging-starts`">Judging starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
           <GDateTimePicker

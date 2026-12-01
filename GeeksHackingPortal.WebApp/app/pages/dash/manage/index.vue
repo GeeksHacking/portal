@@ -798,10 +798,11 @@ useHead({ title: 'Workspace' })
           </EmptyContent>
         </Empty>
 
+        <!-- list view below lg: one box of divided rows, tighter and without descriptions, so it differs from the cards -->
         <ul
           v-else
           class="group/list m-0 list-none p-0 *:min-w-0"
-          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-gh-lg max-lg:border-gh max-lg:border-gh-line max-lg:bg-gh-surface max-lg:*:border-gh-t max-lg:*:border-gh-line max-lg:*:first:border-t-0'"
           :data-view="viewMode"
         >
           <li
@@ -810,7 +811,7 @@ useHead({ title: 'Workspace' })
           >
             <!-- drafts and unfinished registrations get a yellow edge -->
             <article
-              class="grid h-full grid-cols-1 gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 group-data-[view=card]/list:grid-rows-[1fr_auto_auto] lg:group-data-[view=list]/list:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_auto] lg:group-data-[view=list]/list:items-center lg:group-data-[view=list]/list:gap-6"
+              class="grid h-full grid-cols-1 gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 max-lg:group-data-[view=list]/list:gap-3 max-lg:group-data-[view=list]/list:rounded-none max-lg:group-data-[view=list]/list:border-0 max-lg:group-data-[view=list]/list:bg-transparent max-lg:group-data-[view=list]/list:px-4 max-lg:group-data-[view=list]/list:py-3.5 group-data-[view=card]/list:grid-rows-[1fr_auto_auto] lg:group-data-[view=list]/list:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_auto] lg:group-data-[view=list]/list:items-center lg:group-data-[view=list]/list:gap-6"
               :class="{ 'shadow-[inset_6px_0_0_var(--gh-accent)]': row.needsAttention }"
               :aria-labelledby="`ws-${row.key}`"
             >
@@ -836,7 +837,7 @@ useHead({ title: 'Workspace' })
                   v-if="row.descriptionMarkdown"
                   inline
                   :value="row.descriptionMarkdown"
-                  class="m-0 line-clamp-3 text-sm text-gh-muted lg:group-data-[view=list]/list:line-clamp-1"
+                  class="m-0 line-clamp-3 text-sm text-gh-muted lg:group-data-[view=list]/list:line-clamp-1 max-lg:group-data-[view=list]/list:hidden"
                 />
                 <div class="flex flex-wrap gap-1.5">
                   <Badge

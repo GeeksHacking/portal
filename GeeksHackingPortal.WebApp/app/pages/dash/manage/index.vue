@@ -503,10 +503,11 @@ useHead({ title: 'Workspace' })
         </Button>
       </template>
 
-      <!-- quieter links, stacked: View page (or Website) above Details -->
+      <!-- quieter links: View page (or Website), then Details. The card's wrapper lays out
+           every button: a column on the right in list view, a wrapping row on the left in card view -->
       <span
         v-if="((row.kind === 'workshop' || row.isOrganizing) && (hasViewPage(row) || row.homepageUri)) || (details && row.hasMoreDetails)"
-        class="flex flex-col items-start gap-0.5 lg:group-data-[view=list]/list:items-end"
+        class="contents"
       >
         <template v-if="row.kind === 'workshop' || row.isOrganizing">
           <Button
@@ -919,7 +920,7 @@ useHead({ title: 'Workspace' })
                 </div>
               </dl>
 
-              <div class="flex flex-wrap items-center gap-2 lg:group-data-[view=list]/list:max-w-68 lg:group-data-[view=list]/list:justify-end">
+              <div class="flex flex-wrap items-center justify-start gap-2 lg:group-data-[view=list]/list:flex-col lg:group-data-[view=list]/list:flex-nowrap lg:group-data-[view=list]/list:items-end lg:group-data-[view=list]/list:gap-1.5">
                 <ReuseActions
                   :row="row"
                   :details="true"

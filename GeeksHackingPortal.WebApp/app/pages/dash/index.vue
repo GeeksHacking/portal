@@ -332,8 +332,9 @@ function eventDateRange(start?: string | null, end?: string | null) {
 
     <template #body>
       <DefineActions v-slot="{ row, details }">
-      <!-- the next step, with Details stacked under it -->
-      <span class="flex flex-col items-start gap-1.5 lg:group-data-[view=list]/list:items-end">
+      <!-- the next step, then Details and Website. The card's wrapper lays them out:
+           a column on the right in list view, a wrapping row on the left in card view -->
+      <span class="contents">
         <template v-if="row.hackathonCard">
           <Button
             v-if="!row.hackathonCard.status?.isParticipant"
@@ -667,7 +668,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
                   </div>
                 </dl>
 
-                <div class="flex flex-wrap items-center gap-2 lg:group-data-[view=list]/list:justify-end">
+                <div class="flex flex-wrap items-center justify-start gap-2 lg:group-data-[view=list]/list:flex-col lg:group-data-[view=list]/list:flex-nowrap lg:group-data-[view=list]/list:items-end lg:group-data-[view=list]/list:gap-1.5">
                   <ReuseActions
                     :row="row"
                     :details="true"

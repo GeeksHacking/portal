@@ -49,46 +49,49 @@ const trendIcon = computed(() => ({
     :aria-busy="loading || undefined"
   >
     <Card
-      class="g-stat h-full gap-0 p-5"
-      :class="{ 'g-stat--highlight border-gh-highlight-edge bg-gh-highlight': highlight }"
+      class="h-full gap-0 p-5"
+      :class="{ 'border-gh-highlight-edge bg-gh-highlight': highlight }"
     >
-      <div class="g-stat__top">
-        <span class="g-stat__label">{{ label }}</span>
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-body text-xs leading-[1.3] font-semibold tracking-gh-label text-gh-muted uppercase">{{ label }}</span>
         <Icon
           v-if="icon"
           :name="icon"
-          class="g-stat__icon"
+          class="size-[18px] flex-none text-gh-muted"
           aria-hidden="true"
         />
       </div>
       <template v-if="loading">
-        <Skeleton class="g-stat__skeleton-value" />
+        <Skeleton class="mt-2.5 h-10 w-[55%]" />
         <Skeleton
-          class="g-stat__skeleton-line h-[0.9em] rounded-[4px]"
+          class="mt-2.5 h-[0.9em] w-2/5 rounded-[4px]"
         />
         <span class="sr-only">Loading {{ label }}</span>
       </template>
       <template v-else>
-        <p class="g-stat__value">
+        <p
+          class="mt-2 mb-0 font-display text-gh-stat leading-[1.05] font-bold tabular-nums"
+          :class="highlight ? 'text-gh-highlight-ink' : 'text-gh-text'"
+        >
           {{ formatted }}<span
             v-if="unit"
-            class="g-stat__unit"
+            class="font-body text-gh-md font-semibold text-gh-muted"
           > {{ unit }}</span>
         </p>
         <p
           v-if="change"
-          class="g-stat__change"
+          class="mt-1.5 mb-0 flex items-center gap-1 text-gh-sm font-semibold text-gh-muted"
         >
           <Icon
             :name="trendIcon"
-            class="g-stat__trend"
+            class="size-[15px]"
             aria-hidden="true"
           />
           <span>{{ change }}</span>
         </p>
         <p
           v-if="hint"
-          class="g-stat__hint"
+          class="mt-1 mb-0 text-gh-sm text-gh-muted"
         >
           {{ hint }}
         </p>
@@ -97,71 +100,3 @@ const trendIcon = computed(() => ({
   </component>
 </template>
 
-<style scoped>
-.g-stat__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.g-stat__label {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.g-stat__icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--gh-text-muted);
-}
-.g-stat__value {
-  margin: 8px 0 0;
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  color: var(--gh-text);
-}
-.g-stat--highlight .g-stat__value {
-  color: var(--gh-highlight-ink);
-}
-.g-stat__unit {
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.g-stat__change {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.g-stat__trend {
-  width: 15px;
-  height: 15px;
-}
-.g-stat__hint {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.g-stat__skeleton-value {
-  width: 55%;
-  height: 40px;
-  margin-top: 10px;
-}
-.g-stat__skeleton-line {
-  width: 40%;
-  margin-top: 10px;
-}
-</style>

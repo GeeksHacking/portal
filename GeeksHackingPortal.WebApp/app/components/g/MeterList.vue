@@ -31,34 +31,34 @@ function pctText(row: GMeterRow) {
 
 <template>
   <ul
-    class="g-meters"
+    class="m-0 flex list-none flex-col gap-3.5 p-0"
     :aria-label="label"
   >
     <li
       v-for="row in rows"
       :key="row.key"
-      class="g-meter"
+      class="group flex flex-col gap-1.5"
       :title="row.total > 0 ? `${row.label}: ${row.value.toLocaleString()} of ${row.total.toLocaleString()} (${pctText(row)})` : undefined"
     >
-      <div class="g-meter__head">
-        <span class="g-meter__label">{{ row.label }}</span>
-        <span class="g-meter__figure">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span class="min-w-0">{{ row.label }}</span>
+        <span class="inline-flex items-baseline gap-2 tabular-nums">
           <strong>{{ pctText(row) }}</strong>
-          <span class="g-meter__of">{{ row.value.toLocaleString() }} of {{ row.total.toLocaleString() }}</span>
+          <span class="text-gh-sm text-gh-muted">{{ row.value.toLocaleString() }} of {{ row.total.toLocaleString() }}</span>
         </span>
       </div>
       <div
-        class="g-meter__track"
+        class="h-2.5 overflow-hidden rounded-gh-pill bg-gh-viz-track group-hover:outline group-hover:outline-offset-1 group-hover:outline-gh-line"
         aria-hidden="true"
       >
         <span
-          class="g-meter__fill"
+          class="block h-full rounded-r-[4px] bg-gh-viz-1"
           :style="{ width: `${pct(row)}%` }"
         />
       </div>
       <p
         v-if="row.hint"
-        class="g-meter__hint"
+        class="m-0 text-gh-sm text-gh-muted"
       >
         {{ row.hint }}
       </p>
@@ -66,54 +66,3 @@ function pctText(row: GMeterRow) {
   </ul>
 </template>
 
-<style scoped>
-.g-meters {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.g-meter {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.g-meter__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-}
-.g-meter__label { min-width: 0; }
-.g-meter__figure {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.g-meter__of {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.g-meter__track {
-  height: 10px;
-  border-radius: var(--radius-gh-pill);
-  background: var(--gh-viz-track);
-  overflow: hidden;
-}
-.g-meter__fill {
-  display: block;
-  height: 100%;
-  border-radius: 0 4px 4px 0;
-  background: var(--gh-viz-1);
-}
-.g-meter:hover .g-meter__track { outline: 1px solid var(--gh-line); outline-offset: 1px; }
-.g-meter__hint {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-</style>

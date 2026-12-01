@@ -12,12 +12,17 @@ defineProps<{
 </script>
 
 <template>
+  <!-- in the shell the panel fills the fixed frame (min-h-0) and its body is what scrolls -->
   <section
     :id="id"
-    class="g-panel"
+    class="relative flex min-h-svh min-w-0 flex-1 flex-col in-data-[slot=shell-main]:min-h-0"
   >
     <slot name="header" />
-    <div class="g-panel__body">
+    <!-- the body scrolls, so its children never shrink (overflow-hidden ones would collapse) -->
+    <div
+      data-slot="panel-body"
+      class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 *:shrink-0 sm:gap-6 sm:p-6"
+    >
       <slot name="body">
         <slot />
       </slot>
@@ -25,33 +30,3 @@ defineProps<{
   </section>
 </template>
 
-<style scoped>
-.g-panel {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 100svh;
-}
-/* inside the shell the panel fills the fixed frame and its body is what scrolls */
-:where(.g-shell__main) .g-panel {
-  min-height: 0;
-}
-.g-panel__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px;
-}
-@media (min-width: 640px) {
-  .g-panel__body { gap: 24px; padding: 24px; }
-}
-/* the body scrolls, so its content never shrinks (overflow:hidden children would collapse) */
-.g-panel__body > :deep(*) {
-  flex-shrink: 0;
-}
-</style>

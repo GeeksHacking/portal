@@ -45,29 +45,42 @@ function toggle(groupIndex: number, item: GNavItem) {
   openParents.value[keyOf(groupIndex, item)] = !isOpen(groupIndex, item)
 }
 
+// a row: the current page gets the brand's yellow block (solid fill, dark text, dark edge)
+const LINK = 'flex w-full cursor-pointer items-center gap-2.5 rounded-gh-sm border-gh text-left text-sm no-underline transition-[background-color] duration-(--gh-dur-fast) ease-gh focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gh-focus'
+// `marked`: a closed parent whose child is current gets a quieter marker, a dark edge
+function linkClass(current: boolean, { child = false, marked = false } = {}) {
+  return [
+    LINK,
+    props.collapsed ? 'justify-center px-0' : 'px-2.5',
+    child ? 'min-h-[34px] font-medium' : 'min-h-10 font-semibold',
+    current
+      ? 'border-gh-on-accent bg-gh-accent text-gh-on-accent'
+      : ['text-gh-text hover:bg-gh-ghost-hover', marked ? 'border-gh-line' : 'border-transparent'],
+  ]
+}
+const LIST = 'm-0 flex list-none flex-col gap-0.5 p-0'
+
 const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
 </script>
 
 <template>
   <nav
-    class="g-nav"
-    :class="{ 'g-nav--collapsed': collapsed }"
+    class="flex flex-col gap-[18px] font-body tracking-gh"
     :aria-label="label ?? 'Pages'"
   >
     <div
       v-for="(group, gi) in visibleGroups"
       :key="gi"
-      class="g-nav__group"
     >
       <p
         v-if="group.label && !collapsed"
         :id="`${uid}-g${gi}`"
-        class="g-nav__group-label"
+        class="m-0 mb-1.5 px-2.5 font-display text-[11px] font-bold tracking-gh-label text-gh-muted uppercase"
       >
         {{ group.label }}
       </p>
       <ul
-        class="g-nav__list"
+        :class="LIST"
         :aria-labelledby="group.label && !collapsed ? `${uid}-g${gi}` : undefined"
       >
         <li
@@ -79,7 +92,7 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
             <NuxtLink
               v-if="collapsed"
               :to="item.children[0]!.to"
-              class="g-nav__link"
+              :class="linkClass(isActive(item))"
               :aria-current="isActive(item) ? 'page' : undefined"
               :aria-label="item.label"
               :title="item.label"
@@ -87,15 +100,14 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
               <Icon
                 v-if="item.icon"
                 :name="item.icon"
-                class="g-nav__icon"
+                class="size-5 flex-none"
                 aria-hidden="true"
               />
             </NuxtLink>
             <template v-else>
               <button
                 type="button"
-                class="g-nav__link g-nav__parent"
-                :class="{ 'g-nav__parent--active': isActive(item) }"
+                :class="linkClass(false, { marked: isActive(item) && !isOpen(gi, item) })"
                 :aria-expanded="isOpen(gi, item)"
                 :aria-controls="`${uid}-${gi}-${item.label}`"
                 @click="toggle(gi, item)"
@@ -103,20 +115,22 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
                 <Icon
                   v-if="item.icon"
                   :name="item.icon"
-                  class="g-nav__icon"
+                  class="size-5 flex-none"
                   aria-hidden="true"
                 />
-                <span class="g-nav__label">{{ item.label }}</span>
+                <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                 <Icon
                   name="material-symbols:keyboard-arrow-down-rounded"
-                  class="g-nav__chevron"
+                  class="size-[18px] flex-none text-gh-muted transition-transform duration-(--gh-dur-fast) ease-gh motion-reduce:transition-none"
+                  :class="{ '-rotate-90': !isOpen(gi, item) }"
                   aria-hidden="true"
                 />
               </button>
               <ul
                 v-show="isOpen(gi, item)"
                 :id="`${uid}-${gi}-${item.label}`"
-                class="g-nav__children"
+                :class="LIST"
+                class="mt-0.5 mb-1 ml-[21px] border-gh-l border-gh-line-soft pl-2.5"
               >
                 <li
                   v-for="child in item.children"
@@ -124,10 +138,10 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
                 >
                   <NuxtLink
                     :to="child.to"
-                    class="g-nav__link g-nav__child"
+                    :class="linkClass(isActive(child), { child: true })"
                     :aria-current="isActive(child) ? 'page' : undefined"
                   >
-                    <span class="g-nav__label">{{ child.label }}</span>
+                    <span class="min-w-0 flex-1 truncate">{{ child.label }}</span>
                   </NuxtLink>
                 </li>
               </ul>
@@ -138,7 +152,7 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
           <NuxtLink
             v-else
             :to="item.to"
-            class="g-nav__link"
+            :class="linkClass(isActive(item))"
             :aria-current="isActive(item) ? 'page' : undefined"
             :aria-label="collapsed ? item.label : undefined"
             :title="collapsed ? item.label : undefined"
@@ -146,12 +160,12 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
             <Icon
               v-if="item.icon"
               :name="item.icon"
-              class="g-nav__icon"
+              class="size-5 flex-none"
               aria-hidden="true"
             />
             <span
               v-if="!collapsed"
-              class="g-nav__label"
+              class="min-w-0 flex-1 truncate"
             >{{ item.label }}</span>
           </NuxtLink>
         </li>
@@ -160,108 +174,3 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
   </nav>
 </template>
 
-<style scoped>
-.g-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.g-nav__group-label {
-  margin: 0 0 6px;
-  padding: 0 10px;
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.g-nav__list,
-.g-nav__children {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.g-nav__children {
-  margin: 2px 0 4px 21px;
-  padding-left: 10px;
-  border-left: var(--gh-border-width) solid var(--gh-line-soft);
-}
-
-.g-nav__link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 10px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  background: none;
-  color: var(--gh-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.g-nav__link:hover {
-  background: var(--gh-ghost-hover);
-}
-.g-nav__link:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 1px;
-}
-.g-nav__child {
-  min-height: 34px;
-  font-weight: 500;
-}
-.g-nav__icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-.g-nav__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.g-nav__chevron {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--gh-text-muted);
-  transition: transform var(--gh-dur-fast) var(--ease-gh);
-}
-.g-nav__parent[aria-expanded='false'] .g-nav__chevron {
-  transform: rotate(-90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-nav__chevron { transition: none; }
-}
-
-/* the current page: the brand's yellow block (a solid fill with dark text, dark edge) */
-.g-nav__link[aria-current='page'] {
-  border-color: var(--gh-on-accent);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-/* a closed parent whose child is current gets a quieter marker */
-.g-nav__parent--active[aria-expanded='false'] {
-  border-color: var(--gh-line);
-}
-
-.g-nav--collapsed .g-nav__link {
-  justify-content: center;
-  padding: 0;
-}
-</style>

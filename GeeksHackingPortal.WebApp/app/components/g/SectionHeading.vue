@@ -16,33 +16,38 @@ const props = withDefaults(defineProps<{
   level: 2,
 })
 
+const TITLE_SIZES = {
+  1: 'text-[34px] leading-[1.1] sm:text-gh-h1',
+  2: 'text-[26px] leading-[1.15] sm:text-gh-h2',
+  3: 'text-gh-h3 leading-[1.3]',
+}
+
 const numeralText = computed(() => (typeof props.numeral === 'number' ? String(props.numeral).padStart(2, '0') : props.numeral))
 </script>
 
 <template>
-  <div class="g-section">
+  <div class="flex items-end gap-3.5 border-t-2 border-gh-text pt-3 text-gh-text sm:gap-5">
     <span
       v-if="numeralText"
-      class="g-section__numeral"
+      class="flex-none font-display text-[52px] leading-[0.8] font-semibold sm:text-gh-numeral"
       aria-hidden="true"
     >{{ numeralText }}</span>
-    <div class="g-section__text">
+    <div class="flex min-w-0 flex-col items-start gap-2">
       <GLabelStrip
         v-if="label"
         :label="label"
-        class="g-section__strip"
       />
       <component
         :is="`h${level}`"
         :id="id"
-        class="g-section__title"
-        :class="`g-section__title--h${level}`"
+        class="m-0 font-display font-bold tracking-gh"
+        :class="TITLE_SIZES[level]"
       >
         {{ title }}
       </component>
       <p
         v-if="$slots.default"
-        class="g-section__description"
+        class="m-0 max-w-[70ch] font-body text-gh-md text-gh-muted"
       >
         <slot />
       </p>
@@ -50,49 +55,3 @@ const numeralText = computed(() => (typeof props.numeral === 'number' ? String(p
   </div>
 </template>
 
-<style scoped>
-.g-section {
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  padding-top: 12px;
-  border-top: 2px solid var(--gh-text);
-  color: var(--gh-text);
-}
-.g-section__numeral {
-  flex: none;
-  font-family: var(--font-display);
-  font-size: 72px;
-  font-weight: 600;
-  line-height: 0.8;
-}
-.g-section__text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-.g-section__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: var(--gh-tracking);
-}
-.g-section__title--h1 { font-size: 45px; line-height: 1.1; }
-.g-section__title--h2 { font-size: 32px; line-height: 1.15; }
-.g-section__title--h3 { font-size: 22px; line-height: 1.3; }
-.g-section__description {
-  max-width: 70ch;
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 15px;
-  color: var(--gh-text-muted);
-}
-@media (max-width: 640px) {
-  .g-section { gap: 14px; }
-  .g-section__numeral { font-size: 52px; }
-  .g-section__title--h1 { font-size: 34px; }
-  .g-section__title--h2 { font-size: 26px; }
-}
-</style>

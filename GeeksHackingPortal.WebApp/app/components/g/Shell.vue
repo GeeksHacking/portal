@@ -38,6 +38,11 @@ function openMobile() {
   mobileOpen.value = true
 }
 
+// the three sidebar parts, shared by the desktop sidebar and the mobile drawer
+const HEADER = 'flex h-16 flex-none items-center gap-2 border-gh-b border-gh-line'
+const NAV = 'min-h-0 flex-1 overflow-y-auto px-2.5 py-3'
+const FOOTER = 'flex-none border-gh-t border-gh-line-soft p-2.5'
+
 provide(G_SHELL_KEY, { collapsed, mobileOpen, toggleCollapsed, openMobile })
 
 // any link in the drawer closes it, even one to the page you're already on
@@ -54,25 +59,29 @@ watch(() => route.fullPath, () => {
 
 <template>
   <div
-    class="g-shell"
-    :class="{ 'g-shell--collapsed': collapsed, 'g-shell--contained': contained }"
+    class="flex overflow-hidden bg-gh-bg font-body tracking-gh text-gh-text"
+    :class="contained ? 'relative h-full' : 'fixed inset-0'"
   >
     <aside
-      class="g-shell__sidebar"
+      class="hidden flex-none flex-col border-gh-r border-gh-line bg-gh-surface transition-[width] duration-(--gh-dur-base) ease-gh motion-reduce:transition-none lg:flex"
+      :class="collapsed ? 'w-[68px]' : 'w-[264px]'"
       :aria-label="label"
     >
-      <div class="g-shell__header">
+      <!-- the rail is narrower than the glasses mark at its usual size -->
+      <div
+        :class="[HEADER, collapsed ? 'justify-center [&_[data-slot=logo]]:[--g-logo-height:20px]' : 'px-3.5']"
+      >
         <slot
           name="header"
           :collapsed="collapsed"
         />
       </div>
-      <div class="g-shell__nav">
+      <div :class="NAV">
         <slot :collapsed="collapsed" />
       </div>
       <div
         v-if="$slots.footer"
-        class="g-shell__footer"
+        :class="FOOTER"
       >
         <slot
           name="footer"
@@ -81,7 +90,11 @@ watch(() => route.fullPath, () => {
       </div>
     </aside>
 
-    <div class="g-shell__main">
+    <!-- whatever the page renders (a <GPanel>, or a wrapper around one) fills the frame -->
+    <div
+      data-slot="shell-main"
+      class="flex min-w-0 flex-1 *:flex *:min-h-0 *:min-w-0 *:flex-1 *:flex-col"
+    >
       <slot name="main" />
     </div>
 
@@ -98,7 +111,7 @@ watch(() => route.fullPath, () => {
         <SheetDescription class="sr-only">
           Choose a page. Press Escape to close.
         </SheetDescription>
-        <div class="g-shell__header">
+        <div :class="[HEADER, 'px-3.5']">
           <slot
             name="header"
             :collapsed="false"
@@ -113,12 +126,12 @@ watch(() => route.fullPath, () => {
             <Icon name="material-symbols:close-rounded" aria-hidden="true" />
           </Button>
         </div>
-        <div class="g-shell__nav">
+        <div :class="NAV">
           <slot :collapsed="false" />
         </div>
         <div
           v-if="$slots.footer"
-          class="g-shell__footer"
+          :class="FOOTER"
         >
           <slot
             name="footer"
@@ -130,83 +143,3 @@ watch(() => route.fullPath, () => {
   </div>
 </template>
 
-<!-- not scoped: the drawer is teleported to <body> -->
-<style>
-.g-shell {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  overflow: hidden;
-  background: var(--gh-bg);
-  color: var(--gh-text);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.g-shell--contained {
-  position: relative;
-  inset: auto;
-  height: 100%;
-}
-
-.g-shell__sidebar {
-  display: none;
-  flex: none;
-  flex-direction: column;
-  width: 264px;
-  border-right: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-surface);
-  transition: width var(--gh-dur-base) var(--ease-gh);
-}
-.g-shell--collapsed .g-shell__sidebar {
-  width: 68px;
-}
-@media (min-width: 1024px) {
-  .g-shell__sidebar { display: flex; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-shell__sidebar { transition: none; }
-}
-
-.g-shell__header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 64px;
-  padding: 0 14px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line);
-}
-/* the rail is narrower than the glasses mark at its usual size */
-.g-shell--collapsed .g-shell__sidebar .g-shell__header {
-  justify-content: center;
-  padding: 0;
-}
-.g-shell--collapsed .g-shell__sidebar .g-shell__header .g-logo {
-  --g-logo-height: 20px;
-}
-.g-shell__nav {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 10px;
-}
-.g-shell__footer {
-  flex: none;
-  padding: 10px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-
-.g-shell__main {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-/* whatever the page renders (a <GPanel>, or a wrapper around one) fills the frame */
-.g-shell__main > * {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-</style>

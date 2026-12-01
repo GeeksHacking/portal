@@ -69,7 +69,7 @@ function onScroll() {
 }
 
 onMounted(() => {
-  scroller = root.value?.closest<HTMLElement>('.g-panel__body') ?? null
+  scroller = root.value?.closest<HTMLElement>('[data-slot=panel-body]') ?? null
   scroller?.addEventListener('scroll', onScroll, { passive: true })
   pickActive()
 })

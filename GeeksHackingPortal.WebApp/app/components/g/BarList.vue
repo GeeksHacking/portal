@@ -26,87 +26,36 @@ const max = computed(() => Math.max(1, ...props.rows.map(row => row.value)))
 
 <template>
   <ul
-    class="g-bars"
+    class="m-0 flex list-none flex-col gap-1.5 p-0"
     :aria-label="label"
   >
     <li
       v-for="row in rows"
       :key="row.key"
-      class="g-bar"
-      :class="{ 'g-bar--muted': row.muted }"
+      class="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-gh px-1 py-[3px] hover:bg-gh-ghost-hover min-[36rem]:grid-cols-[minmax(6rem,11rem)_minmax(0,1fr)]"
       :title="`${row.label}: ${describe ? describe(row.value) : row.value.toLocaleString()}`"
     >
-      <span class="g-bar__name">
+      <span
+        class="min-w-0 text-sm wrap-anywhere"
+        :class="{ 'text-gh-muted': row.muted }"
+      >
         {{ row.label }}
         <span
           v-if="row.note"
-          class="g-bar__note"
+          class="ml-1 text-gh-sm text-gh-muted"
         >{{ row.note }}</span>
       </span>
-      <span class="g-bar__plot">
+      <!-- pr-12 leaves room for the value at the tip of the longest bar -->
+      <span class="flex min-w-0 items-center gap-2 pr-12">
         <span
-          class="g-bar__fill"
+          class="h-4 flex-none rounded-r-[4px]"
+          :class="row.muted ? 'bg-gh-viz-3' : 'bg-gh-viz-1'"
           :style="{ width: row.value ? `max(4px, ${(row.value / max) * 100}%)` : '0' }"
           aria-hidden="true"
         />
-        <span class="g-bar__value">{{ row.value.toLocaleString() }}</span>
+        <span class="-mr-12 flex-none text-sm font-bold tabular-nums">{{ row.value.toLocaleString() }}</span>
       </span>
     </li>
   </ul>
 </template>
 
-<style scoped>
-.g-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.g-bar {
-  display: grid;
-  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  padding: 3px 4px;
-  border-radius: var(--radius-gh);
-}
-.g-bar:hover { background: var(--gh-ghost-hover); }
-.g-bar__name {
-  min-width: 0;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.g-bar__note {
-  margin-left: 4px;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.g-bar__plot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  /* leave room for the value at the tip of the longest bar */
-  padding-right: 3rem;
-}
-.g-bar__fill {
-  flex: none;
-  height: 16px;
-  border-radius: 0 4px 4px 0;
-  background: var(--gh-viz-1);
-}
-.g-bar--muted .g-bar__fill { background: var(--gh-viz-3); }
-.g-bar--muted .g-bar__name { color: var(--gh-text-muted); }
-.g-bar__value {
-  flex: none;
-  margin-right: -3rem;
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 36rem) {
-  .g-bar { grid-template-columns: minmax(0, 1fr); }
-}
-</style>

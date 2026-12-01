@@ -50,27 +50,30 @@ function cycle() {
   </Button>
   <fieldset
     v-else
-    class="g-theme"
+    class="m-0 grid min-w-0 grid-cols-3 gap-0.5 rounded-gh-sm border-gh border-gh-line-soft p-0.5"
   >
     <legend class="sr-only">
       Theme
     </legend>
+    <!-- the chosen option is the same yellow block as the current nav item -->
     <label
       v-for="option in options"
       :key="option.value"
-      class="g-theme__item"
+      class="relative inline-flex h-8 cursor-pointer items-center justify-center rounded-[4px] border-gh transition-[background-color] duration-(--gh-dur-fast) ease-gh motion-reduce:transition-none has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-gh-focus"
+      :class="option.value === preference ? 'border-gh-on-accent bg-gh-accent text-gh-on-accent' : 'border-transparent text-gh-text hover:bg-gh-ghost-hover'"
       :title="option.label"
     >
+      <!-- the radio itself is invisible but stays focusable; the label shows its state -->
       <input
         v-model="preference"
         type="radio"
         :name="name"
         :value="option.value"
-        class="g-theme__input"
+        class="pointer-events-none absolute size-px opacity-0"
       >
       <Icon
         :name="option.icon"
-        class="g-theme__icon"
+        class="size-[18px]"
         aria-hidden="true"
       />
       <span class="sr-only">{{ option.label }}</span>
@@ -78,56 +81,3 @@ function cycle() {
   </fieldset>
 </template>
 
-<style scoped>
-.g-theme {
-  display: grid;
-  min-width: 0;
-  margin: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-sm);
-}
-.g-theme__item {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--gh-text);
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.g-theme__item:hover {
-  background: var(--gh-ghost-hover);
-}
-/* the radio itself is invisible but stays focusable; the label shows its state */
-.g-theme__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.g-theme__item:has(.g-theme__input:focus-visible) {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 1px;
-}
-/* chosen option: the same yellow block as the current nav item */
-.g-theme__item:has(.g-theme__input:checked) {
-  border-color: var(--gh-on-accent);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.g-theme__icon {
-  width: 18px;
-  height: 18px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .g-theme__item { transition: none; }
-}
-</style>

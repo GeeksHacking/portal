@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import type { GTableColumn, GTableSort } from '~/utils/g-table'
 import { useElementSize, useScroll } from '@vueuse/core'
+import { cn } from '@/lib/utils'
 
 /**
  * GTable: a data table for organiser screens. Calm by design: no shadows, thin row dividers,
@@ -122,6 +123,26 @@ const padBottom = computed(() => (virtual.value ? (sortedData.value.length - win
 
 const colCount = computed(() => Math.max(1, props.columns.length))
 
+// ---------- cell classes; a column's own meta classes win (merged with cn) ----------
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right tabular-nums' }
+function thClass(column: GTableColumn<T>) {
+  return cn(
+    'sticky top-0 z-1 border-gh-b border-gh-line bg-gh-sunken text-xs leading-[1.3] font-semibold tracking-gh-label whitespace-nowrap uppercase',
+    props.size === 'sm' ? 'px-2.5 py-2' : 'px-3.5 py-2.5',
+    sort.value?.id === gColumnId(column) ? 'text-gh-text' : 'text-gh-muted',
+    ALIGN[column.align ?? 'left'],
+    column.meta?.class?.th,
+  )
+}
+function tdClass(column?: GTableColumn<T>) {
+  return cn(
+    'border-b border-gh-line-soft align-middle group-last/row:border-b-0 group-hover/row:bg-gh-ghost-hover',
+    props.size === 'sm' ? 'px-2.5 py-[7px]' : 'px-3.5 py-3',
+    column && ALIGN[column.align ?? 'left'],
+    column?.meta?.class?.td,
+  )
+}
+
 function formatValue(value: unknown) {
   if (value === null || value === undefined || value === '')
     return '–'
@@ -132,11 +153,11 @@ function formatValue(value: unknown) {
 <template>
   <div
     ref="container"
-    class="g-table-wrap"
+    class="relative w-full overflow-auto font-body tracking-gh text-gh-text"
   >
     <table
-      class="g-table"
-      :class="`g-table--${size}`"
+      class="w-full border-separate border-spacing-0 leading-[1.4]"
+      :class="size === 'sm' ? 'text-gh-sm' : 'text-sm'"
       :aria-busy="loading || undefined"
       :aria-rowcount="virtual ? sortedData.length + 1 : undefined"
     >
@@ -152,8 +173,7 @@ function formatValue(value: unknown) {
             v-for="column in columns"
             :key="gColumnId(column)"
             scope="col"
-            class="g-table__th"
-            :class="[column.meta?.class?.th, column.align && `g-table__cell--${column.align}`]"
+            :class="thClass(column)"
             :aria-sort="ariaSort(column)"
           >
             <slot
@@ -163,14 +183,14 @@ function formatValue(value: unknown) {
               <button
                 v-if="column.sortable"
                 type="button"
-                class="g-table__sort"
+                class="-mx-1.5 -my-1 inline-flex cursor-pointer items-center gap-1 rounded-gh-sm bg-transparent px-1.5 py-1 tracking-[inherit] text-inherit uppercase hover:bg-gh-ghost-hover hover:text-gh-text focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gh-focus"
                 @click="toggleSort(column)"
               >
                 {{ column.header }}
                 <Icon
                   :name="sortIcon(column)"
-                  class="g-table__sort-icon"
-                  :class="{ 'g-table__sort-icon--idle': sort?.id !== gColumnId(column) }"
+                  class="size-[15px] flex-none"
+                  :class="{ 'opacity-60': sort?.id !== gColumnId(column) }"
                   aria-hidden="true"
                 />
               </button>
@@ -186,12 +206,12 @@ function formatValue(value: unknown) {
           <tr
             v-for="n in loadingRows"
             :key="`loading-${n}`"
-            class="g-table__row"
+            class="group/row"
           >
             <td
               v-for="column in columns"
               :key="gColumnId(column)"
-              class="g-table__td"
+              :class="tdClass()"
             >
               <Skeleton
                 class="h-[0.9em] rounded-[4px]"
@@ -203,7 +223,7 @@ function formatValue(value: unknown) {
         <tr v-else-if="!sortedData.length">
           <td
             :colspan="colCount"
-            class="g-table__empty"
+            class="p-0"
           >
             <slot name="empty">
               <Empty
@@ -213,7 +233,7 @@ function formatValue(value: unknown) {
                   <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                     <Icon name="material-symbols:inbox-rounded" aria-hidden="true" />
                   </EmptyMedia>
-                  <EmptyTitle class="text-[15px]">{{ emptyTitle }}</EmptyTitle>
+                  <EmptyTitle class="text-gh-md">{{ emptyTitle }}</EmptyTitle>
                   <EmptyDescription>{{ emptyDescription }}</EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -224,23 +244,24 @@ function formatValue(value: unknown) {
           <tr
             v-if="padTop"
             aria-hidden="true"
-            class="g-table__spacer"
             :style="{ height: `${padTop}px` }"
           >
-            <td :colspan="colCount" />
+            <td
+              :colspan="colCount"
+              class="p-0"
+            />
           </tr>
           <tr
             v-for="{ row, index } in visibleRows"
             :key="keyFor(row, index)"
-            class="g-table__row"
+            class="group/row"
             :aria-rowindex="virtual ? index + 2 : undefined"
             :style="virtual ? { height: `${virtual.estimateSize}px` } : undefined"
           >
             <td
               v-for="column in columns"
               :key="gColumnId(column)"
-              class="g-table__td"
-              :class="[column.meta?.class?.td, column.align && `g-table__cell--${column.align}`]"
+              :class="tdClass(column)"
             >
               <slot
                 :name="`${gColumnId(column)}-cell`"
@@ -254,10 +275,12 @@ function formatValue(value: unknown) {
           <tr
             v-if="padBottom"
             aria-hidden="true"
-            class="g-table__spacer"
             :style="{ height: `${padBottom}px` }"
           >
-            <td :colspan="colCount" />
+            <td
+              :colspan="colCount"
+              class="p-0"
+            />
           </tr>
         </template>
       </tbody>
@@ -265,80 +288,3 @@ function formatValue(value: unknown) {
   </div>
 </template>
 
-<style scoped>
-.g-table-wrap {
-  position: relative;
-  width: 100%;
-  overflow: auto;
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-  color: var(--gh-text);
-}
-
-.g-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.g-table--sm { font-size: 13px; }
-
-.g-table__th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 10px 14px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-surface-sunken);
-  color: var(--gh-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1.3;
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.g-table--sm .g-table__th { padding: 8px 10px; }
-
-.g-table__td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--gh-line-soft);
-  vertical-align: middle;
-}
-.g-table--sm .g-table__td { padding: 7px 10px; }
-.g-table__row:last-child .g-table__td { border-bottom: 0; }
-.g-table__row:hover .g-table__td { background: var(--gh-ghost-hover); }
-
-.g-table__cell--center { text-align: center; }
-.g-table__cell--right { text-align: right; font-variant-numeric: tabular-nums; }
-
-.g-table__sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: var(--radius-gh-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  cursor: pointer;
-}
-.g-table__sort:hover { background: var(--gh-ghost-hover); color: var(--gh-text); }
-.g-table__sort:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 1px;
-}
-.g-table__th[aria-sort='ascending'],
-.g-table__th[aria-sort='descending'] { color: var(--gh-text); }
-.g-table__sort-icon { width: 15px; height: 15px; flex: none; }
-.g-table__sort-icon--idle { opacity: 0.6; }
-
-.g-table__spacer td { padding: 0; border: 0; }
-.g-table__empty { padding: 0; }
-</style>

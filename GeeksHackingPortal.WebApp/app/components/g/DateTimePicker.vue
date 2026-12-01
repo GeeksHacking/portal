@@ -199,14 +199,15 @@ const fieldAttrs = computed(() => {
           :max-value="maxValue"
           :disabled="disabled"
           :required="required"
-          class="gh-field flex min-h-11 w-full items-center gap-2 py-0 pr-1.5 pl-3.5 text-[15px] tabular-nums"
+          class="gh-field flex min-h-11 w-full items-center gap-2 py-0 pr-1.5 pl-3.5 text-gh-md tabular-nums"
           role="group"
           :aria-label="groupLabel"
           :aria-invalid="invalid || undefined"
           :data-disabled="disabled || undefined"
           v-bind="fieldAttrs"
         >
-          <div class="g-dtp__segments">
+          <!-- the typed segments: one per part (day, month, year, hour, minute) -->
+          <div class="flex min-w-0 flex-1 flex-wrap items-center">
             <template
               v-for="item in segments"
               :key="item.part"
@@ -214,15 +215,15 @@ const fieldAttrs = computed(() => {
               <DateFieldInput
                 v-if="item.part === 'literal'"
                 :part="item.part"
-                class="g-dtp__literal"
+                class="p-0 whitespace-pre text-gh-muted"
               >
                 {{ item.value }}
               </DateFieldInput>
               <DateFieldInput
                 v-else
                 :part="item.part"
-                class="g-dtp__segment"
-                :class="{ 'g-dtp__segment--empty': !value }"
+                class="rounded-[4px] px-px py-0.5 caret-transparent outline-none focus:bg-gh-accent focus:text-gh-on-accent data-placeholder:not-focus:text-gh-subtle"
+                :class="{ 'not-focus:text-gh-subtle': !value }"
               >
                 {{ item.value }}
               </DateFieldInput>
@@ -259,7 +260,7 @@ const fieldAttrs = computed(() => {
         :disabled="disabled"
         fixed-weeks
       />
-      <div class="flex flex-wrap items-center gap-2 border-t-(length:--gh-border-width) border-gh-line-soft px-3 py-2.5">
+      <div class="flex flex-wrap items-center gap-2 border-gh-t border-gh-line-soft px-3 py-2.5">
         <span
           :id="`${id ?? 'g-dtp'}-time-label`"
           class="text-sm font-semibold"
@@ -349,33 +350,3 @@ const fieldAttrs = computed(() => {
   </Popover>
 </template>
 
-<style>
-/* the typed segments: one per part (day, month, year, hour, minute) */
-.g-dtp__segments {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  min-width: 0;
-}
-.g-dtp__segment {
-  padding: 2px 1px;
-  border-radius: 4px;
-  outline: none;
-  caret-color: transparent;
-}
-.g-dtp__segment[data-placeholder],
-.g-dtp__segment--empty {
-  color: var(--gh-text-subtle);
-}
-/* the part being typed into: the brand's yellow */
-.g-dtp__segment:focus {
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.g-dtp__literal {
-  padding: 0;
-  white-space: pre;
-  color: var(--gh-text-muted);
-}
-</style>

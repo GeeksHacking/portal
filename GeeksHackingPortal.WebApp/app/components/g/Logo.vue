@@ -51,13 +51,37 @@ const viewBox = computed(() => {
   return `${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`
 })
 
+// part colours. auto follows the theme's logo tokens; light / dark / yellow are the guide's
+// versions for that background (slides 1-1 and 1-3). mono: one colour, frame and shadow merge
+// into one thicker frame, and the text is knocked out of the bar.
+const PALETTES = {
+  auto: { frame: 'fill-(--gh-logo-frame)', shadow: 'fill-(--gh-logo-shadow)', bar: 'fill-(--gh-logo-bar)', ink: 'fill-(--gh-logo-ink)', mono: 'fill-(--gh-logo-mono)', knockout: 'fill-gh-bg' },
+  light: { frame: 'fill-gh-yellow', shadow: 'fill-gh-ink-3', bar: 'fill-gh-ink-3', ink: 'fill-gh-canvas', mono: 'fill-gh-logo-black', knockout: 'fill-gh-canvas' },
+  dark: { frame: 'fill-gh-yellow', shadow: 'fill-gh-ink-3', bar: 'fill-gh-ink-3', ink: 'fill-gh-canvas', mono: 'fill-gh-yellow', knockout: 'fill-gh-logo-black' },
+  yellow: { frame: 'fill-gh-logo-grey', shadow: 'fill-gh-ink-3', bar: 'fill-gh-ink-3', ink: 'fill-gh-canvas', mono: 'fill-gh-logo-black', knockout: 'fill-gh-yellow' },
+}
+const fills = computed(() => {
+  const p = PALETTES[props.on]
+  return props.variant === 'mono'
+    ? { shadow: p.mono, frame: p.mono, bar: p.mono, text: p.knockout }
+    : { shadow: p.shadow, frame: p.frame, bar: p.bar, text: p.ink }
+})
+// the height lives in --g-logo-height so a placement can override it (AuthFrame, the shell's rail)
+const SIZES = {
+  sm: '[--g-logo-height:28px]',
+  md: '[--g-logo-height:40px]',
+  lg: '[--g-logo-height:64px]',
+  xl: '[--g-logo-height:120px]',
+}
+
 const titleId = useId()
 </script>
 
 <template>
   <svg
-    class="g-logo"
-    :class="[`g-logo--${size}`, `g-logo--${variant}`, `g-logo--on-${on}`]"
+    data-slot="logo"
+    class="inline-block h-(--g-logo-height) w-auto flex-none overflow-visible align-middle"
+    :class="SIZES[size]"
     :viewBox="viewBox"
     xmlns="http://www.w3.org/2000/svg"
     :role="decorative ? undefined : 'img'"
@@ -70,26 +94,27 @@ const titleId = useId()
       :id="titleId"
     >{{ title }}</title>
     <path
-      class="g-logo__shadow"
+      :class="fills.shadow"
       :d="FRAME_PATH"
       :transform="`translate(${SHADOW.dx} ${SHADOW.dy})`"
       fill-rule="evenodd"
     />
     <path
-      class="g-logo__frame"
+      :class="fills.frame"
       :d="FRAME_PATH"
       fill-rule="evenodd"
     />
     <g v-if="wordmark">
       <rect
-        class="g-logo__bar"
+        :class="fills.bar"
         :x="BAR.x"
         :y="BAR.y"
         :width="BAR.w"
         :height="BAR.h"
       />
       <text
-        class="g-logo__text"
+        :class="fills.text"
+        class="font-display font-medium"
         :x="TEXT.x"
         :y="TEXT.y"
         :textLength="TEXT.length"
@@ -101,53 +126,3 @@ const titleId = useId()
   </svg>
 </template>
 
-<style scoped>
-.g-logo {
-  --g-logo-frame: var(--gh-logo-frame);
-  --g-logo-shadow: var(--gh-logo-shadow);
-  --g-logo-bar: var(--gh-logo-bar);
-  --g-logo-ink: var(--gh-logo-ink);
-  --g-logo-mono: var(--gh-logo-mono);
-  --g-logo-knockout: var(--gh-bg);
-
-  display: inline-block;
-  flex: none;
-  width: auto;
-  height: var(--g-logo-height);
-  overflow: visible;
-  vertical-align: middle;
-}
-.g-logo--sm { --g-logo-height: 28px; }
-.g-logo--md { --g-logo-height: 40px; }
-.g-logo--lg { --g-logo-height: 64px; }
-.g-logo--xl { --g-logo-height: 120px; }
-
-/* forced backgrounds (from the guide's colour variants, slides 1-1 and 1-3) */
-.g-logo--on-light {
-  --g-logo-frame: #fff200; --g-logo-shadow: #403f41; --g-logo-bar: #403f41; --g-logo-ink: #f5f5f5;
-  --g-logo-mono: #1f1f1f; --g-logo-knockout: #f5f5f5;
-}
-.g-logo--on-dark {
-  --g-logo-frame: #fff200; --g-logo-shadow: #403f41; --g-logo-bar: #403f41; --g-logo-ink: #f5f5f5;
-  --g-logo-mono: #fff200; --g-logo-knockout: #1f1f1f;
-}
-.g-logo--on-yellow {
-  --g-logo-frame: #656565; --g-logo-shadow: #403f41; --g-logo-bar: #403f41; --g-logo-ink: #f5f5f5;
-  --g-logo-mono: #1f1f1f; --g-logo-knockout: #fff200;
-}
-
-.g-logo__shadow { fill: var(--g-logo-shadow); }
-.g-logo__frame { fill: var(--g-logo-frame); }
-.g-logo__bar { fill: var(--g-logo-bar); }
-.g-logo__text {
-  fill: var(--g-logo-ink);
-  font-family: var(--font-display);
-  font-weight: 500;
-}
-
-/* mono: one colour; frame and shadow merge into one thicker frame, text knocked out of the bar */
-.g-logo--mono .g-logo__shadow,
-.g-logo--mono .g-logo__frame,
-.g-logo--mono .g-logo__bar { fill: var(--g-logo-mono); }
-.g-logo--mono .g-logo__text { fill: var(--g-logo-knockout); }
-</style>

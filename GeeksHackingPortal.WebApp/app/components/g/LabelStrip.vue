@@ -17,36 +17,26 @@ withDefaults(defineProps<{
   size: 'md',
   as: 'span',
 })
+
+const TONES = {
+  ink: 'border-gh-text bg-gh-text text-gh-bg',
+  accent: 'border-gh-on-accent bg-gh-accent text-gh-on-accent',
+  outline: 'border-gh-text text-gh-text',
+}
+// trailing tracking is trimmed by padding less on the right
+const SIZES = {
+  md: 'py-0.5 pr-1.5 pl-2.5 text-gh-sm tracking-[0.4em]',
+  sm: 'py-px pr-1 pl-[7px] text-[11px] tracking-[0.32em]',
+}
 </script>
 
 <template>
   <component
     :is="as"
-    class="g-strip"
-    :class="[`g-strip--${tone}`, `g-strip--${size}`]"
+    class="inline-block max-w-full truncate border-gh border-transparent align-middle font-display leading-[1.3] font-semibold"
+    :class="[TONES[tone], SIZES[size]]"
   >
     <slot>{{ label }}</slot>
   </component>
 </template>
 
-<style scoped>
-.g-strip {
-  display: inline-block;
-  max-width: 100%;
-  border: var(--gh-border-width) solid transparent;
-  font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-}
-/* trailing tracking is trimmed by padding less on the right */
-.g-strip--md { padding: 2px 6px 2px 10px; font-size: 13px; letter-spacing: 0.4em; }
-.g-strip--sm { padding: 1px 4px 1px 7px; font-size: 11px; letter-spacing: 0.32em; }
-
-.g-strip--ink { background: var(--gh-text); border-color: var(--gh-text); color: var(--gh-bg); }
-.g-strip--accent { background: var(--gh-accent); border-color: var(--gh-on-accent); color: var(--gh-on-accent); }
-.g-strip--outline { border-color: var(--gh-text); color: var(--gh-text); }
-</style>

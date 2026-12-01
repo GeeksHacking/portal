@@ -305,7 +305,7 @@ function toggleUris(id: string) {
     </template>
 
     <template #body>
-      <div class="oa">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
         <Empty
           v-if="isLoadingUser || (isAdmin && listQuery.isLoading.value)"
           role="status"
@@ -361,23 +361,23 @@ function toggleUris(id: string) {
         </Empty>
 
         <template v-else>
-          <p class="oa-intro">
+          <p class="m-0 text-gh-muted">
             Apps that let people sign in with their GeeksHacking account. Only you can see and change the apps you own.
           </p>
 
-          <ul class="oa-list">
+          <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] gap-5 p-0">
             <li
               v-for="app in apps"
               :key="app.id"
-              class="oa-app"
+              class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
             >
-              <div class="oa-app__head">
-                <div class="oa-app__who">
-                  <h2 class="oa-app__name">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h2 class="m-0 text-lg font-bold wrap-anywhere">
                     {{ app.displayName || 'Untitled app' }}
                   </h2>
-                  <div class="oa-app__id">
-                    <span class="oa-muted">Client ID</span>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm [&_code]:wrap-anywhere">
+                    <span class="text-gh-muted">Client ID</span>
                     <code>{{ app.clientId }}</code>
                     <Button
                       v-if="canCopy"
@@ -398,13 +398,13 @@ function toggleUris(id: string) {
                 </Badge>
               </div>
 
-              <dl class="oa-facts">
+              <dl class="m-0 flex gap-8 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:text-2xl [&_dd]:font-bold [&_dd]:tabular-nums [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                 <div>
                   <dt>Sign-ins</dt>
                   <dd>
                     <Skeleton
                       v-if="analyticsQuery.isLoading.value"
-                      class="oa-fact-skel"
+                      class="block h-7 w-12"
                     />
                     <template v-else>
                       {{ (usage.get(app.id)?.totalAuthorizations ?? 0).toLocaleString() }}
@@ -416,7 +416,7 @@ function toggleUris(id: string) {
                   <dd>
                     <Skeleton
                       v-if="analyticsQuery.isLoading.value"
-                      class="oa-fact-skel"
+                      class="block h-7 w-12"
                     />
                     <template v-else>
                       {{ (usage.get(app.id)?.uniqueUsers ?? 0).toLocaleString() }}
@@ -425,8 +425,8 @@ function toggleUris(id: string) {
                 </div>
               </dl>
 
-              <div class="oa-uris">
-                <p class="oa-uris__label">
+              <div class="flex min-w-0 flex-col gap-1.5 [&_code]:block [&_code]:rounded-gh [&_code]:border [&_code]:border-gh-line-soft [&_code]:px-2 [&_code]:py-1 [&_code]:text-gh-sm [&_code]:wrap-anywhere [&_ul]:m-0 [&_ul]:flex [&_ul]:list-none [&_ul]:flex-col [&_ul]:gap-1 [&_ul]:p-0">
+                <p class="m-0 text-gh-sm font-semibold text-gh-muted">
                   Redirect URIs
                 </p>
                 <ul>
@@ -438,7 +438,7 @@ function toggleUris(id: string) {
                   </li>
                 </ul>
                 <template v-if="app.postLogoutRedirectUris?.length && expanded.has(app.id ?? '')">
-                  <p class="oa-uris__label">
+                  <p class="m-0 text-gh-sm font-semibold text-gh-muted">
                     After sign-out
                   </p>
                   <ul>
@@ -454,7 +454,7 @@ function toggleUris(id: string) {
                   v-if="(app.redirectUris?.length ?? 0) > URIS_SHOWN || app.postLogoutRedirectUris?.length"
                   variant="ghost"
                   size="sm"
-                  class="oa-fit"
+                  class="self-start"
                   :aria-expanded="expanded.has(app.id ?? '')"
                   @click="toggleUris(app.id ?? '')"
                 >
@@ -464,22 +464,22 @@ function toggleUris(id: string) {
 
               <div
                 v-if="confirmingId === app.id"
-                class="oa-confirm"
+                class="mt-auto flex flex-col gap-2 rounded-gh border-gh border-gh-err px-3.5 py-3"
                 role="group"
                 :aria-label="`Delete ${app.displayName}?`"
               >
-                <p class="oa-confirm__text">
+                <p class="m-0 text-sm [&_strong]:mb-0.5 [&_strong]:block">
                   <strong>Delete {{ app.displayName }}?</strong>
                   Everyone signed in through it is signed out, and its sign-in history is deleted. This can't be undone.
                 </p>
                 <p
                   v-if="deleteError"
-                  class="oa-error"
+                  class="m-0 text-sm text-gh-err"
                   role="alert"
                 >
                   {{ deleteError }}
                 </p>
-                <div class="oa-actions">
+                <div class="flex flex-wrap justify-end gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -502,7 +502,7 @@ function toggleUris(id: string) {
               </div>
               <div
                 v-else
-                class="oa-actions"
+                class="mt-auto flex flex-wrap justify-end gap-2 border-t border-gh-line-soft pt-3"
               >
                 <Button
                   as-child
@@ -550,16 +550,16 @@ function toggleUris(id: string) {
           <!-- the secret, shown once -->
           <div
             v-if="issued"
-            class="oa-issued"
+            class="flex flex-col items-start gap-3.5"
           >
-            <dl class="oa-issued__pairs">
+            <dl class="m-0 flex w-full flex-col gap-3 [&_dd]:mt-1 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-gh-sm [&_dt]:font-semibold [&_dt]:text-gh-muted">
               <div>
                 <dt>Client ID</dt>
                 <dd><code>{{ issued.clientId }}</code></dd>
               </div>
               <div>
                 <dt>Client secret</dt>
-                <dd><code class="oa-issued__secret">{{ issued.secret }}</code></dd>
+                <dd><code class="block rounded-gh border-gh border-gh-line p-3 text-gh-md wrap-anywhere">{{ issued.secret }}</code></dd>
               </div>
             </dl>
             <Button
@@ -582,11 +582,11 @@ function toggleUris(id: string) {
           <form
             v-else
             id="oa-form"
-            class="oa-form"
+            class="flex flex-col gap-5"
             novalidate
             @submit.prevent="save"
           >
-            <div class="oa-pair">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field :data-invalid="!!errors.displayName || undefined">
                 <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
                 <Input
@@ -619,16 +619,17 @@ function toggleUris(id: string) {
               </Field>
             </div>
 
-            <fieldset class="oa-platform">
-              <legend class="oa-platform__legend">
+            <fieldset class="m-0 border-0 p-0">
+              <legend class="mb-1.5 text-sm font-semibold">
                 Kind of app
               </legend>
-              <div class="oa-platform__options">
+              <!-- chosen: same as the invite dialog's role cards (yellow fill, dark text) -->
+              <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-2.5">
                 <label
                   v-for="option in PLATFORMS"
                   :key="option.value"
-                  class="oa-option"
-                  :class="{ 'is-on': form.platform === option.value }"
+                  class="flex cursor-pointer items-start gap-2.5 rounded-gh border-gh px-3.5 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gh-focus"
+                  :class="form.platform === option.value ? 'border-gh-line bg-gh-accent text-gh-on-accent shadow-[3px_3px_0_var(--gh-line)]' : 'border-gh-line-soft hover:bg-gh-ghost-hover'"
                 >
                   <input
                     v-model="form.platform"
@@ -639,12 +640,12 @@ function toggleUris(id: string) {
                   >
                   <Icon
                     :name="option.icon"
-                    class="oa-option__icon"
+                    class="mt-0.5 flex-none text-[20px]"
                     aria-hidden="true"
                   />
                   <span>
-                    <span class="oa-option__label">{{ option.label }}</span>
-                    <span class="oa-option__text">{{ option.description }}</span>
+                    <span class="block font-bold">{{ option.label }}</span>
+                    <span class="block text-gh-sm" :class="{ 'text-gh-muted': form.platform !== option.value }">{{ option.description }}</span>
                   </span>
                 </label>
               </div>
@@ -678,11 +679,11 @@ function toggleUris(id: string) {
                 <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
                 <AlertDescription>Switching to Web gives the app a client secret. You'll see it after saving.</AlertDescription>
               </Alert>
-              <Label v-else class="items-start gap-2.5 text-[15px] font-normal">
+              <Label v-else class="items-start gap-2.5 text-gh-md font-normal">
                 <Checkbox v-model="form.rotateSecret" />
                 <span class="grid gap-0.5">
                   <span>Issue a new client secret</span>
-                  <span class="text-[13px] text-gh-muted">The current secret stops working as soon as you save. You'll see the new one once.</span>
+                  <span class="text-gh-sm text-gh-muted">The current secret stops working as soon as you save. You'll see the new one once.</span>
                 </span>
               </Label>
             </template>
@@ -736,237 +737,3 @@ function toggleUris(id: string) {
   </GPanel>
 </template>
 
-<style scoped>
-.oa {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.oa-intro {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.oa-muted { color: var(--gh-text-muted); }
-.oa-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.oa-app {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.oa-app__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.oa-app__who { min-width: 0; }
-.oa-app__name {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.oa-app__id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  margin-top: 2px;
-  font-size: 14px;
-}
-.oa-app__id code { overflow-wrap: anywhere; }
-.oa-facts {
-  display: flex;
-  gap: 32px;
-  margin: 0;
-}
-.oa-facts dt {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.oa-facts dd {
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.oa-fact-skel {
-  display: block;
-  width: 3rem;
-  height: 28px;
-}
-.oa-uris {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.oa-uris__label {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.oa-uris ul {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.oa-uris code {
-  display: block;
-  padding: 4px 8px;
-  border: 1px solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.oa-fit { align-self: flex-start; }
-.oa-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--gh-line-soft);
-}
-.oa-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: auto;
-  padding: 12px 14px;
-  border: var(--gh-border-width) solid var(--gh-err);
-  border-radius: var(--radius-gh);
-}
-.oa-confirm .oa-actions {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-.oa-confirm__text {
-  margin: 0;
-  font-size: 14px;
-}
-.oa-confirm__text strong {
-  display: block;
-  margin-bottom: 2px;
-}
-.oa-error {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-err);
-}
-.oa-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.oa-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-@media (min-width: 40rem) {
-  .oa-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.oa-platform {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.oa-platform__legend {
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.oa-platform__options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 10px;
-}
-.oa-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-  cursor: pointer;
-}
-.oa-option:hover { background: var(--gh-ghost-hover); }
-/* chosen: same as the invite dialog's role cards (yellow fill, dark text) */
-.oa-option.is-on {
-  border-color: var(--gh-line);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-  box-shadow: 3px 3px 0 var(--gh-line);
-}
-.oa-option.is-on .oa-option__text { color: inherit; }
-.oa-option:has(input:focus-visible) {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.oa-option__icon {
-  flex: none;
-  margin-top: 2px;
-  font-size: 20px;
-}
-.oa-option__label {
-  display: block;
-  font-weight: 700;
-}
-.oa-option__text {
-  display: block;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.oa-issued {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
-.oa-issued__pairs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  margin: 0;
-}
-.oa-issued__pairs dt {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.oa-issued__pairs dd { margin: 4px 0 0; overflow-wrap: anywhere; }
-.oa-issued__secret {
-  display: block;
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-</style>

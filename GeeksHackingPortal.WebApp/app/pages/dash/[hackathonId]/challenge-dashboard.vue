@@ -235,32 +235,33 @@ function sparkSummary(challengeId: string | undefined) {
     </template>
 
     <template #body>
+      <!-- the board carries its own theme (data-gh-theme), so the gh tokens inside follow it -->
       <div
         ref="board"
-        class="cb"
+        class="relative flex min-h-full flex-col gap-[clamp(16px,2.5vw,32px)] rounded-gh-lg border-gh border-gh-line bg-gh-bg p-[clamp(16px,3vw,40px)] text-gh-text [&:fullscreen]:overflow-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
         :data-gh-theme="boardTheme"
       >
         <!-- heading row -->
-        <header class="cb-head">
-          <div class="cb-head__titles">
+        <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div class="flex min-w-0 flex-col gap-1">
             <p
               v-if="hackathon?.name"
-              class="cb-head__event"
+              class="m-0 text-[clamp(14px,1.4vw,20px)] font-bold tracking-gh-caps text-gh-muted uppercase"
             >
               {{ hackathon.name }}
             </p>
-            <h2 class="cb-head__title">
+            <h2 class="m-0 font-display text-[clamp(32px,5vw,72px)] leading-none font-bold">
               Challenge picks
             </h2>
           </div>
-          <div class="cb-head__side">
-            <p class="cb-head__total">
-              <span class="cb-head__total-value">{{ totalTeams }}</span>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <p class="m-0 text-[clamp(16px,1.6vw,22px)] text-gh-muted">
+              <span class="mr-1 font-display text-[1.6em] font-bold text-gh-text tabular-nums">{{ totalTeams }}</span>
               {{ totalTeams === 1 ? 'team has' : 'teams have' }} picked
             </p>
-            <p class="cb-head__live">
+            <p class="m-0 inline-flex items-center gap-2 text-sm font-bold text-gh-muted tabular-nums">
               <span
-                class="cb-head__dot"
+                class="size-2.5 animate-[gh-pulse_2s_ease-in-out_infinite] rounded-full bg-gh-ok motion-reduce:animate-none"
                 aria-hidden="true"
               />
               Live{{ updatedLabel ? ` · ${updatedLabel}` : '' }}
@@ -311,100 +312,106 @@ function sparkSummary(challengeId: string | undefined) {
         <!-- one tile per challenge -->
         <ol
           v-else
-          class="cb-grid"
+          class="m-0 grid flex-[1_1_auto] auto-rows-[minmax(0,1fr)] list-none gap-[clamp(12px,1.6vw,24px)] p-0 max-md:grid-cols-1!"
           :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
         >
+          <!-- the most-picked challenge (or challenges, on a tie) gets a yellow edge -->
           <li
             v-for="challenge in sortedChallenges"
             :key="challenge.id"
-            class="cb-tile"
-            :class="{ 'cb-tile--lead': maxTeams > 0 && (challenge.teamCount ?? 0) === maxTeams }"
+            class="flex min-w-0 flex-col gap-[clamp(8px,1.2vw,16px)] rounded-gh-lg border-gh bg-gh-surface p-[clamp(16px,2vw,28px)]"
+            :class="maxTeams > 0 && (challenge.teamCount ?? 0) === maxTeams ? 'border-gh-accent shadow-[inset_0_6px_0_var(--gh-accent)]' : 'border-gh-line'"
           >
-            <div class="cb-tile__top">
-              <h3 class="cb-tile__title">
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <h3 class="m-0 font-display text-[clamp(20px,2vw,32px)] leading-[1.15] font-bold wrap-anywhere">
                 {{ challenge.title }}
               </h3>
               <p
                 v-if="challenge.sponsor"
-                class="cb-tile__sponsor"
+                class="m-0 text-[clamp(13px,1vw,16px)] text-gh-muted"
               >
                 {{ challenge.sponsor }}
               </p>
             </div>
 
-            <p class="cb-tile__count">
-              <span class="cb-tile__value">{{ challenge.teamCount ?? 0 }}</span>
-              <span class="cb-tile__unit">{{ (challenge.teamCount ?? 0) === 1 ? 'team' : 'teams' }}</span>
+            <p class="mt-auto mb-0 flex items-baseline gap-2.5">
+              <span class="font-display text-[clamp(56px,7vw,120px)] leading-[0.9] font-bold tabular-nums">{{ challenge.teamCount ?? 0 }}</span>
+              <span class="text-[clamp(16px,1.4vw,22px)] font-semibold text-gh-muted">{{ (challenge.teamCount ?? 0) === 1 ? 'team' : 'teams' }}</span>
             </p>
 
             <!-- share of all teams -->
             <div
-              class="cb-share"
+              class="flex items-center gap-3"
               role="img"
               :aria-label="`${share(challenge.teamCount)}% of all teams`"
             >
-              <div class="cb-share__track">
+              <div class="h-2.5 flex-[1_1_auto] overflow-hidden rounded-full bg-gh-viz-track">
                 <div
-                  class="cb-share__bar"
+                  class="h-full rounded-full bg-gh-viz-1 transition-[width] duration-600 ease-gh motion-reduce:transition-none"
                   :style="{ width: `${share(challenge.teamCount)}%` }"
                 />
               </div>
-              <span class="cb-share__label">{{ share(challenge.teamCount) }}%</span>
+              <span class="min-w-[3.5ch] text-right text-[clamp(14px,1.2vw,18px)] font-bold tabular-nums">{{ share(challenge.teamCount) }}%</span>
             </div>
 
             <!-- count since the page opened -->
-            <div class="cb-spark">
+            <div class="flex flex-col gap-1">
               <svg
                 v-if="sparkLine(challenge.id)"
                 :viewBox="`0 0 ${SPARK_W} ${SPARK_H}`"
                 preserveAspectRatio="none"
-                class="cb-spark__svg"
+                class="h-[clamp(32px,4vw,56px)] w-full"
                 role="img"
                 :aria-label="sparkSummary(challenge.id)"
               >
                 <title>{{ sparkSummary(challenge.id) }}</title>
                 <path
                   :d="sparkArea(challenge.id)"
-                  class="cb-spark__area"
+                  class="fill-gh-viz-1 opacity-[0.06]"
                 />
                 <path
                   :d="sparkLine(challenge.id)"
-                  class="cb-spark__line"
+                  class="fill-none stroke-gh-viz-1 stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
                   vector-effect="non-scaling-stroke"
                 />
               </svg>
               <div
                 v-else
-                class="cb-spark__empty"
+                class="h-[clamp(32px,4vw,56px)] w-full border-b-2 border-dashed border-gh-viz-track"
               />
-              <p class="cb-spark__caption">
+              <p class="m-0 text-gh-sm text-gh-muted">
                 {{ sparkSummary(challenge.id) || 'Trend appears after the next update' }}
               </p>
             </div>
           </li>
         </ol>
 
-        <!-- "new teams" notices -->
+        <!-- "new teams" notices: inside the board, so they show in full screen too -->
         <div
-          class="cb-notices"
+          class="pointer-events-none fixed right-6 bottom-6 z-50 flex w-[min(22rem,calc(100%-48px))] flex-col gap-2"
           aria-live="polite"
         >
-          <TransitionGroup name="cb-notice">
+          <TransitionGroup
+            enter-active-class="transition-[transform,opacity] duration-300 ease-[ease] motion-reduce:transition-opacity motion-reduce:duration-150 motion-reduce:ease-linear"
+            leave-active-class="transition-[transform,opacity] duration-300 ease-[ease] motion-reduce:transition-opacity motion-reduce:duration-150 motion-reduce:ease-linear"
+            enter-from-class="translate-x-[110%] opacity-0 motion-reduce:translate-x-0"
+            leave-to-class="translate-x-[110%] opacity-0 motion-reduce:translate-x-0"
+          >
             <div
               v-for="notice in notices"
               :key="notice.id"
-              class="cb-notice"
+              class="flex items-start gap-3 rounded-gh-lg border-gh border-gh-on-accent bg-gh-accent px-4 py-3.5 text-gh-on-accent shadow-gh-md"
             >
               <Icon
                 name="material-symbols:celebration-rounded"
-                class="cb-notice__icon"
+                class="size-6 flex-none"
                 aria-hidden="true"
               />
               <div class="min-w-0">
-                <p class="cb-notice__title">
+                <p class="m-0 font-bold wrap-anywhere">
                   {{ notice.title }}
                 </p>
-                <p class="cb-notice__text">
+                <p class="mt-0.5 mb-0 text-sm">
                   +{{ notice.delta }} {{ notice.delta === 1 ? 'team' : 'teams' }} · now {{ notice.count }}
                 </p>
               </div>
@@ -416,266 +423,3 @@ function sparkSummary(challengeId: string | undefined) {
   </GPanel>
 </template>
 
-<style scoped>
-/* the board carries its own theme (data-gh-theme), so the tokens below follow it */
-.cb {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(16px, 2.5vw, 32px);
-  min-height: 100%;
-  padding: clamp(16px, 3vw, 40px);
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-bg);
-  color: var(--gh-text);
-}
-.cb:fullscreen {
-  border: 0;
-  border-radius: 0;
-  overflow: auto;
-}
-
-.cb-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 32px;
-}
-.cb-head__titles {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.cb-head__event {
-  margin: 0;
-  font-size: clamp(14px, 1.4vw, 20px);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.cb-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(32px, 5vw, 72px);
-  font-weight: 700;
-  line-height: 1;
-}
-.cb-head__side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-}
-.cb-head__total {
-  margin: 0;
-  font-size: clamp(16px, 1.6vw, 22px);
-  color: var(--gh-text-muted);
-}
-.cb-head__total-value {
-  margin-right: 4px;
-  font-family: var(--font-display);
-  font-size: 1.6em;
-  font-weight: 700;
-  color: var(--gh-text);
-  font-variant-numeric: tabular-nums;
-}
-.cb-head__live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.cb-head__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--gh-ok);
-  animation: cb-pulse 2s ease-in-out infinite;
-}
-@keyframes cb-pulse { 50% { opacity: 0.35; } }
-
-.cb-grid {
-  display: grid;
-  flex: 1 1 auto;
-  grid-auto-rows: minmax(0, 1fr);
-  gap: clamp(12px, 1.6vw, 24px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@media (max-width: 767px) {
-  .cb-grid { grid-template-columns: minmax(0, 1fr) !important; }
-}
-
-.cb-tile {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8px, 1.2vw, 16px);
-  min-width: 0;
-  padding: clamp(16px, 2vw, 28px);
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-/* the most-picked challenge (or challenges, on a tie) */
-.cb-tile--lead {
-  border-color: var(--gh-accent);
-  box-shadow: inset 0 6px 0 var(--gh-accent);
-}
-.cb-tile__top {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cb-tile__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(20px, 2vw, 32px);
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.cb-tile__sponsor {
-  margin: 0;
-  font-size: clamp(13px, 1vw, 16px);
-  color: var(--gh-text-muted);
-}
-.cb-tile__count {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: auto 0 0;
-}
-.cb-tile__value {
-  font-family: var(--font-display);
-  font-size: clamp(56px, 7vw, 120px);
-  font-weight: 700;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-.cb-tile__unit {
-  font-size: clamp(16px, 1.4vw, 22px);
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-
-.cb-share {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.cb-share__track {
-  flex: 1 1 auto;
-  height: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--gh-viz-track);
-}
-.cb-share__bar {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gh-viz-1);
-  transition: width 600ms var(--ease-gh, ease);
-}
-.cb-share__label {
-  min-width: 3.5ch;
-  font-size: clamp(14px, 1.2vw, 18px);
-  font-weight: 700;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.cb-spark {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cb-spark__svg,
-.cb-spark__empty {
-  width: 100%;
-  height: clamp(32px, 4vw, 56px);
-}
-.cb-spark__empty {
-  border-bottom: 2px dashed var(--gh-viz-track);
-}
-.cb-spark__area {
-  fill: var(--gh-viz-1);
-  opacity: 0.06;
-}
-.cb-spark__line {
-  fill: none;
-  stroke: var(--gh-viz-1);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cb-spark__caption {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-
-/* notices stay inside the board, so they show in full screen too */
-.cb-notices {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(22rem, calc(100% - 48px));
-  pointer-events: none;
-}
-.cb-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: var(--gh-border-width) solid var(--gh-on-accent);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-  box-shadow: 4px 4px 0 var(--gh-shadow-color, #000);
-}
-.cb-notice__icon {
-  flex: none;
-  width: 24px;
-  height: 24px;
-}
-.cb-notice__title {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.cb-notice__text {
-  margin: 2px 0 0;
-  font-size: 14px;
-}
-.cb-notice-enter-active,
-.cb-notice-leave-active {
-  transition: transform 300ms ease, opacity 300ms ease;
-}
-.cb-notice-enter-from,
-.cb-notice-leave-to {
-  transform: translateX(110%);
-  opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cb-head__dot { animation: none; }
-  .cb-share__bar { transition: none; }
-  .cb-notice-enter-active,
-  .cb-notice-leave-active { transition: opacity 150ms linear; }
-  .cb-notice-enter-from,
-  .cb-notice-leave-to { transform: none; }
-}
-</style>

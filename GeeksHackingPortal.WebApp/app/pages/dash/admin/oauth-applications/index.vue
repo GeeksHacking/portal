@@ -4,6 +4,11 @@ import {
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 
+// table cells; under md each app becomes a block with labelled figures
+const HEAD = 'px-4 py-3 align-top text-xs font-semibold tracking-gh-caps text-gh-muted uppercase'
+const CELL = 'border-t border-gh-line-soft px-4 py-3 align-top max-md:border-t-0 max-md:p-0'
+const NUM = 'text-right tabular-nums max-md:text-left'
+
 // ids for label/control wiring
 const uid = useId()
 
@@ -49,7 +54,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
     </template>
 
     <template #body>
-      <div class="ad">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
         <Empty
           v-if="isLoadingUser || (isAdmin && directoryQuery.isLoading.value)"
           role="status"
@@ -107,15 +112,15 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
         </Empty>
 
         <template v-else>
-          <p class="ad-intro">
+          <p class="m-0 text-gh-muted">
             Every OAuth app on the portal, from all admins. This list is read-only: each app's owner changes it from
             <NuxtLink
               to="/dash/oauth-applications"
-              class="ad-link"
+              class="font-semibold text-gh-text underline underline-offset-3"
             >My OAuth apps</NuxtLink>.
           </p>
 
-          <div class="ad-tiles">
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">
             <GStatTile
               label="Apps"
               :value="apps.length"
@@ -136,7 +141,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
             />
           </div>
 
-          <div class="ad-controls">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <Tabs v-model="kind" :unmount-on-hide="false">
               <TabsList size="sm" aria-label="Kind of app">
                 <TabsTrigger
@@ -150,7 +155,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-            <Field class="ad-search">
+            <Field class="flex-[0_1_24rem]">
               <FieldLabel :for="`${uid}-find-an-app`" class="sr-only">Find an app</FieldLabel>
               <InputGroup>
                 <InputGroupInput
@@ -168,54 +173,56 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
 
           <p
             v-if="!shown.length"
-            class="ad-muted"
+            class="m-0 text-gh-muted"
           >
             {{ search ? `No app matches “${search}”.` : 'No apps of this kind.' }}
           </p>
 
           <div
             v-else
-            class="ad-table-wrap"
+            class="overflow-x-auto rounded-gh-lg border-gh border-gh-line bg-gh-surface"
           >
-            <table class="ad-table">
+            <table class="w-full border-collapse text-sm max-md:block">
               <caption class="sr-only">
                 OAuth apps, most recently signed in first
               </caption>
-              <thead>
+              <thead class="max-md:hidden">
                 <tr>
-                  <th scope="col">
+                  <th scope="col" :class="[HEAD, 'text-left']">
                     App
                   </th>
-                  <th scope="col">
+                  <th scope="col" :class="[HEAD, 'text-left']">
                     Owner
                   </th>
                   <th
                     scope="col"
-                    class="ad-num"
+                    :class="[HEAD, NUM]"
                   >
                     Sign-ins
                   </th>
                   <th
                     scope="col"
-                    class="ad-num"
+                    :class="[HEAD, NUM]"
                   >
                     People
                   </th>
-                  <th scope="col">
+                  <th scope="col" :class="[HEAD, 'text-left']">
                     Last sign-in
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody class="max-md:block">
+                <!-- the whole row opens the app: the name link's ::after covers it -->
                 <tr
                   v-for="app in shown"
                   :key="app.id"
+                  class="relative hover:bg-gh-ghost-hover max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-2 max-md:border-t max-md:border-gh-line-soft max-md:px-4 max-md:py-3.5 max-md:first:border-t-0"
                 >
-                  <th scope="row">
-                    <div class="ad-app">
+                  <th scope="row" :class="[CELL, 'text-left max-md:col-span-full']">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <NuxtLink
                         :to="`/dash/admin/oauth-applications/${app.id}`"
-                        class="ad-app__name"
+                        class="text-gh-md font-bold text-gh-text underline decoration-gh-line-soft underline-offset-3 wrap-anywhere after:absolute after:inset-0 hover:decoration-current focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-gh-focus"
                       >
                         {{ app.displayName || 'Untitled app' }}
                       </NuxtLink>
@@ -227,11 +234,11 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                         {{ app.platform ?? 'Web' }}
                       </Badge>
                     </div>
-                    <code class="ad-app__id">{{ app.clientId }}</code>
+                    <code class="mt-0.5 block text-gh-sm font-normal wrap-anywhere text-gh-muted">{{ app.clientId }}</code>
                   </th>
-                  <td>
+                  <td :class="[CELL, 'text-left max-md:col-span-full']">
                     <template v-if="app.ownerName || app.ownerEmail">
-                      <span class="ad-owner">
+                      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {{ app.ownerName }}
                         <Badge
                           v-if="isMine(app.ownerUserId)"
@@ -240,21 +247,21 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                           You
                         </Badge>
                       </span>
-                      <span class="ad-sub">{{ app.ownerEmail }}</span>
+                      <span class="block wrap-anywhere text-gh-muted">{{ app.ownerEmail }}</span>
                     </template>
                     <span
                       v-else
-                      class="ad-muted"
+                      class="m-0 text-gh-muted"
                     >{{ app.ownerUserId ? 'Unknown user' : 'No owner' }}</span>
                   </td>
-                  <td class="ad-num">
-                    <span class="ad-cell-label">Sign-ins</span>{{ (app.totalAuthorizations ?? 0).toLocaleString() }}
+                  <td :class="[CELL, NUM]">
+                    <span class="hidden max-md:block max-md:text-xs max-md:text-gh-muted">Sign-ins</span>{{ (app.totalAuthorizations ?? 0).toLocaleString() }}
                   </td>
-                  <td class="ad-num">
-                    <span class="ad-cell-label">People</span>{{ (app.uniqueUsers ?? 0).toLocaleString() }}
+                  <td :class="[CELL, NUM]">
+                    <span class="hidden max-md:block max-md:text-xs max-md:text-gh-muted">People</span>{{ (app.uniqueUsers ?? 0).toLocaleString() }}
                   </td>
-                  <td :class="{ 'ad-muted': !app.lastAuthorizedAt }">
-                    <span class="ad-cell-label">Last sign-in</span>{{ when(app.lastAuthorizedAt) }}
+                  <td :class="[CELL, 'text-left', { 'text-gh-muted': !app.lastAuthorizedAt }]">
+                    <span class="hidden max-md:block max-md:text-xs max-md:text-gh-muted">Last sign-in</span>{{ when(app.lastAuthorizedAt) }}
                   </td>
                 </tr>
               </tbody>
@@ -266,145 +273,3 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
   </GPanel>
 </template>
 
-<style scoped>
-.ad {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.ad-intro,
-.ad-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ad-link {
-  color: var(--gh-text);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ad-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 16px;
-}
-.ad-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-.ad-search { flex: 0 1 24rem; }
-.ad-table-wrap {
-  overflow-x: auto;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.ad-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.ad-table th,
-.ad-table td {
-  padding: 12px 16px;
-  border-top: 1px solid var(--gh-line-soft);
-  text-align: left;
-  vertical-align: top;
-}
-.ad-table thead th {
-  border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ad-table tbody tr:hover { background: var(--gh-ghost-hover); }
-.ad-num {
-  text-align: right !important;
-  font-variant-numeric: tabular-nums;
-}
-.ad-app {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-.ad-app__name {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--gh-text);
-  text-decoration: underline;
-  text-decoration-color: var(--gh-line-soft);
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-.ad-app__name:hover { text-decoration-color: currentColor; }
-/* the whole row opens the app */
-.ad-table tbody tr { position: relative; }
-.ad-app__name::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.ad-app__name:focus-visible {
-  outline: none;
-}
-.ad-app__name:focus-visible::after {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: -2px;
-}
-.ad-app__id {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.ad-owner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-.ad-sub {
-  display: block;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.ad-cell-label { display: none; }
-/* phones: each app becomes a block with labelled figures */
-@media (max-width: 48rem) {
-  .ad-table,
-  .ad-table tbody { display: block; }
-  .ad-table thead { display: none; }
-  .ad-table tr {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px 12px;
-    padding: 14px 16px;
-    border-top: 1px solid var(--gh-line-soft);
-  }
-  .ad-table tbody tr:first-child { border-top: 0; }
-  .ad-table th,
-  .ad-table td {
-    padding: 0;
-    border-top: 0;
-  }
-  .ad-table tr > th,
-  .ad-table tr > td:nth-child(2) { grid-column: 1 / -1; }
-  .ad-num { text-align: left !important; }
-  .ad-cell-label {
-    display: block;
-    font-size: 12px;
-    color: var(--gh-text-muted);
-  }
-}
-</style>

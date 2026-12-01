@@ -160,7 +160,7 @@ const teamPresence = computed<GSegmentPart[]>(() => {
         <template #right>
           <span
             v-if="updatedAt"
-            class="st-updated"
+            class="text-gh-sm text-gh-muted"
           >Updated {{ new Date(updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }}</span>
           <Button
             variant="secondary"
@@ -176,7 +176,7 @@ const teamPresence = computed<GSegmentPart[]>(() => {
     </template>
 
     <template #body>
-      <div class="st">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <Alert
           v-if="loadError && !everyone.length"
           variant="destructive"
@@ -187,7 +187,8 @@ const teamPresence = computed<GSegmentPart[]>(() => {
         </Alert>
 
         <!-- headline numbers -->
-        <div class="st-tiles">
+        <!-- 6 across when there's room, else 3 or 2 per row (never 5 + 1) -->
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 min-[90rem]:grid-cols-6">
           <GStatTile
             label="Participants"
             :value="active.length"
@@ -239,8 +240,8 @@ const teamPresence = computed<GSegmentPart[]>(() => {
 
         <div
           v-if="!isLoading"
-          class="st-grid"
-          :class="{ 'is-refreshing': isRefreshing }"
+          class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-6 transition-opacity duration-(--gh-dur-fast) ease-gh"
+          :class="{ 'opacity-60': isRefreshing }"
         >
           <OrganizersStatsCard
             id="st-registrations"
@@ -269,9 +270,9 @@ const teamPresence = computed<GSegmentPart[]>(() => {
             />
             <div
               v-if="teamSizes.length"
-              class="st-sub"
+              class="flex flex-col gap-2.5"
             >
-              <h3 class="st-sub__title">
+              <h3 class="m-0 text-gh-md font-bold">
                 Teams by size
               </h3>
               <GBarList
@@ -294,9 +295,9 @@ const teamPresence = computed<GSegmentPart[]>(() => {
             />
             <div
               v-if="challengeBars.length"
-              class="st-sub"
+              class="flex flex-col gap-2.5"
             >
-              <h3 class="st-sub__title">
+              <h3 class="m-0 text-gh-md font-bold">
                 Teams per challenge
               </h3>
               <GBarList
@@ -309,7 +310,7 @@ const teamPresence = computed<GSegmentPart[]>(() => {
               v-if="!challenges.length"
               as-child
               variant="secondary"
-              class="st-fit"
+              class="self-start"
             >
               <NuxtLink :to="`${base}/challenges`">
                 Add challenges
@@ -328,9 +329,9 @@ const teamPresence = computed<GSegmentPart[]>(() => {
             />
             <div
               v-if="teams.length"
-              class="st-sub"
+              class="flex flex-col gap-2.5"
             >
-              <h3 class="st-sub__title">
+              <h3 class="m-0 text-gh-md font-bold">
                 Teams here now
               </h3>
               <GSegmentBar
@@ -353,43 +354,3 @@ const teamPresence = computed<GSegmentPart[]>(() => {
   </GPanel>
 </template>
 
-<style scoped>
-.st {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.st-updated {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.st-tiles {
-  display: grid;
-  /* 6 across when there's room, else 3 or 2 per row (never 5 + 1) */
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (min-width: 48rem) { .st-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 90rem) { .st-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.st-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
-  gap: 24px;
-  transition: opacity var(--gh-dur-fast) var(--ease-gh);
-}
-.st-grid.is-refreshing { opacity: 0.6; }
-.st-sub {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.st-sub__title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-}
-.st-fit { align-self: flex-start; }
-</style>

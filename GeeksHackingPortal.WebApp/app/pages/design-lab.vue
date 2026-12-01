@@ -388,7 +388,7 @@ const logoBackgrounds = [
             v-for="t in themes"
             :key="t"
             type="button"
-            class="px-4 py-2 font-semibold capitalize"
+            class="gh-focus-visible px-4 py-2 font-semibold capitalize"
             :class="theme === t ? 'bg-gh-accent text-gh-on-accent' : 'text-gh-text'"
             :aria-pressed="theme === t"
             @click="theme = t"
@@ -628,7 +628,7 @@ const logoBackgrounds = [
         <div class="mt-4 flex flex-wrap items-center gap-6 rounded-gh border-[1.5px] border-gh-line bg-gh-surface p-4">
           <span class="gh-strip">Label strip</span>
           <span class="gh-numeral">07</span>
-          <span class="gh-h3">Highlight <mark class="gh-mark">with code</mark></span>
+          <span class="gh-h3">Highlight <mark class="bg-transparent bg-[linear-gradient(transparent_58%,var(--gh-accent)_58%,var(--gh-accent)_92%,transparent_92%)] px-[0.08em] text-inherit dark:bg-none dark:text-gh-accent">with code</mark></span>
           <span class="gh-mono">GH-7F2A · 09:14</span>
         </div>
       </section>
@@ -695,17 +695,18 @@ const logoBackgrounds = [
               <span class="text-gh-muted">{{ m.use }}</span>
             </li>
           </ul>
+          <!-- motion demo: press-in on enabled, nothing at all on disabled -->
           <div class="flex flex-wrap gap-5">
             <button
               type="button"
-              class="motion-demo rounded-gh border-[1.5px] border-gh-line bg-gh-accent px-5 py-2.5 font-semibold text-gh-on-accent shadow-gh-md"
+              class="gh-focus-visible transition-[transform,box-shadow] duration-(--gh-dur-press) ease-gh not-disabled:hover:-translate-px not-disabled:hover:shadow-[5px_5px_0_var(--gh-shadow-color)] not-disabled:active:translate-1 not-disabled:active:shadow-[0_0_0_var(--gh-shadow-color)] disabled:cursor-not-allowed disabled:border-gh-line-disabled disabled:bg-gh-sunken disabled:text-gh-disabled disabled:shadow-none disabled:transition-none rounded-gh border-[1.5px] border-gh-line bg-gh-accent px-5 py-2.5 font-semibold text-gh-on-accent shadow-gh-md"
             >
               Press me
             </button>
             <button
               type="button"
               disabled
-              class="motion-demo rounded-gh border-[1.5px] px-5 py-2.5 font-semibold"
+              class="gh-focus-visible transition-[transform,box-shadow] duration-(--gh-dur-press) ease-gh not-disabled:hover:-translate-px not-disabled:hover:shadow-[5px_5px_0_var(--gh-shadow-color)] not-disabled:active:translate-1 not-disabled:active:shadow-[0_0_0_var(--gh-shadow-color)] disabled:cursor-not-allowed disabled:border-gh-line-disabled disabled:bg-gh-sunken disabled:text-gh-disabled disabled:shadow-none disabled:transition-none rounded-gh border-[1.5px] px-5 py-2.5 font-semibold"
             >
               Disabled
             </button>
@@ -731,7 +732,7 @@ const logoBackgrounds = [
               Neutral ramp: Registration pipeline
             </p>
             <div
-              class="viz-stack"
+              class="flex h-3.5 overflow-hidden rounded-[4px] border-[1.5px] border-gh-viz-edge dark:border-gh-viz-1 *:block *:h-full *:border-r-[1.5px] *:border-gh-viz-edge *:last:border-r-0"
               role="img"
               aria-label="231 complete, 17 incomplete, 14 withdrawn"
             >
@@ -739,7 +740,7 @@ const logoBackgrounds = [
               <i style="width: 7%; background: var(--gh-viz-2)" />
               <i style="width: 5%; background: var(--gh-viz-3)" />
             </div>
-            <p class="viz-legend gh-small">
+            <p class="flex flex-wrap gap-x-3.5 gap-y-1.5 *:inline-flex *:items-center *:gap-1.5 *:before:size-3 *:before:rounded-[2px] *:before:border-[1.5px] *:before:border-gh-viz-edge *:before:bg-(--c) dark:*:before:border-gh-viz-1 gh-small">
               <span style="--c: var(--gh-viz-1)">Complete <b>231</b></span>
               <span style="--c: var(--gh-viz-2)">Incomplete <b>17</b></span>
               <span style="--c: var(--gh-viz-3)">Withdrawn <b>14</b></span>
@@ -748,7 +749,7 @@ const logoBackgrounds = [
               Status: Review queue
             </p>
             <div
-              class="viz-stack"
+              class="flex h-3.5 overflow-hidden rounded-[4px] border-[1.5px] border-gh-viz-edge dark:border-gh-viz-1 *:block *:h-full *:border-r-[1.5px] *:border-gh-viz-edge *:last:border-r-0"
               role="img"
               aria-label="176 accepted, 37 pending, 18 rejected"
             >
@@ -756,7 +757,7 @@ const logoBackgrounds = [
               <i style="width: 16%; background: var(--gh-accent)" />
               <i style="width: 8%; background: var(--gh-err)" />
             </div>
-            <p class="viz-legend gh-small">
+            <p class="flex flex-wrap gap-x-3.5 gap-y-1.5 *:inline-flex *:items-center *:gap-1.5 *:before:size-3 *:before:rounded-[2px] *:before:border-[1.5px] *:before:border-gh-viz-edge *:before:bg-(--c) dark:*:before:border-gh-viz-1 gh-small">
               <span style="--c: var(--gh-ok)">Accepted <b>176</b></span>
               <span style="--c: var(--gh-accent)">Pending <b>37</b></span>
               <span style="--c: var(--gh-err)">Rejected <b>18</b></span>
@@ -2197,7 +2198,7 @@ const logoBackgrounds = [
         <p class="mb-6 max-w-[70ch] text-gh-muted">
           <code class="gh-mono">GShell</code> + <code class="gh-mono">GNavList</code> + <code class="gh-mono">GPanel</code> / <code class="gh-mono">GPanelHeader</code>: the frame every signed-in page sits in (<code class="gh-mono">layouts/portal.vue</code>). The sidebar shrinks to icons from the header button and remembers it. Below 1024px it becomes a drawer behind the menu button. The links here only switch this demo.
         </p>
-        <div class="shell-preview overflow-hidden rounded-gh border-[1.5px] border-gh-line">
+        <div class="h-160 bg-gh-bg overflow-hidden rounded-gh border-[1.5px] border-gh-line">
           <GShell
             contained
             label="Demo navigation"
@@ -2289,7 +2290,7 @@ const logoBackgrounds = [
           </div>
           <div class="flex flex-col gap-2">
             <span class="gh-label text-gh-muted">Loading page · auth checks, redirects</span>
-            <div class="loading-page-preview overflow-hidden rounded-gh border-[1.5px] border-gh-line">
+            <div class="overflow-hidden rounded-gh border-[1.5px] border-gh-line">
               <Empty
                 class="min-h-dvh bg-gh-bg"
                 role="status"
@@ -2311,90 +2312,3 @@ const logoBackgrounds = [
   </div>
 </template>
 
-<style scoped>
-.loading-page-preview :deep(.g-loading--page) {
-  min-height: 260px;
-}
-.shell-preview {
-  height: 640px;
-  background: var(--gh-bg);
-}
-.gh-mark {
-  background: linear-gradient(transparent 58%, var(--gh-accent) 58%, var(--gh-accent) 92%, transparent 92%);
-  color: inherit;
-  padding: 0 0.08em;
-}
-[data-gh-theme='dark'] .gh-mark {
-  background: none;
-  color: var(--gh-accent);
-}
-
-/* Motion demo: press-in on enabled, nothing at all on disabled */
-.motion-demo {
-  transition:
-    transform var(--gh-dur-press) var(--ease-gh),
-    box-shadow var(--gh-dur-press) var(--ease-gh);
-}
-.motion-demo:not(:disabled):hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--gh-shadow-color);
-}
-.motion-demo:not(:disabled):active {
-  transform: translate(4px, 4px);
-  box-shadow: 0 0 0 var(--gh-shadow-color);
-}
-.motion-demo:disabled {
-  cursor: not-allowed;
-  transition: none;
-  transform: none;
-  box-shadow: none;
-  background: var(--gh-surface-sunken);
-  color: var(--gh-text-disabled);
-  border-color: var(--gh-line-disabled);
-}
-.motion-demo:focus-visible,
-button:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-
-.viz-stack {
-  display: flex;
-  height: 14px;
-  overflow: hidden;
-  border-radius: 4px;
-  border: 1.5px solid var(--gh-viz-edge);
-}
-[data-gh-theme='dark'] .viz-stack {
-  border-color: var(--gh-viz-1);
-}
-.viz-stack i {
-  display: block;
-  height: 100%;
-  border-right: 1.5px solid var(--gh-viz-edge);
-}
-.viz-stack i:last-child {
-  border-right: 0;
-}
-.viz-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.viz-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.viz-legend span::before {
-  content: '';
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--c);
-  border: 1.5px solid var(--gh-viz-edge);
-}
-[data-gh-theme='dark'] .viz-legend span::before {
-  border-color: var(--gh-viz-1);
-}
-</style>

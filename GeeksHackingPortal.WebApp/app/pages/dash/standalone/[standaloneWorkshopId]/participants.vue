@@ -149,19 +149,19 @@ async function withdraw() {
     </template>
 
     <template #body>
-      <div class="wp">
-        <div class="wp-head">
-          <div class="wp-head__text">
+      <div class="mx-auto flex w-full max-w-352 flex-col gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex min-w-0 flex-col items-start gap-1.5">
             <GLabelStrip
               label="Workshop"
               size="sm"
             />
-            <p class="wp-head__title">
+            <p class="m-0 font-display text-[26px] leading-[1.2] font-bold wrap-anywhere">
               {{ event?.title ?? 'Workshop' }}
             </p>
             <p
               v-if="participants.length"
-              class="wp-muted"
+              class="m-0 text-gh-muted"
             >
               {{ counts.active }} registered · {{ counts.withdrawn }} withdrawn · {{ counts.answered }} answered the questions
             </p>
@@ -184,12 +184,12 @@ async function withdraw() {
           <AlertDescription>{{ getApiErrorMessage(participantsError, 'Refresh the page to try again.') }}</AlertDescription>
         </Alert>
 
-        <div class="wp-toolbar">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Tabs v-model="filterModel" :unmount-on-hide="false">
             <TabsList
               size="sm"
               aria-label="Show participants"
-              class="wp-toolbar__filters"
+              class="max-w-full overflow-x-auto"
             >
               <TabsTrigger
                 v-for="item in filterTabs"
@@ -202,7 +202,7 @@ async function withdraw() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <InputGroup class="wp-toolbar__search">
+          <InputGroup class="flex-[1_1_18rem]">
             <InputGroupInput
               v-model="searchQuery"
               type="search"
@@ -222,13 +222,13 @@ async function withdraw() {
           <template #list>
             <div
               v-if="isLoading"
-              class="wp-box wp-box--loading"
+              class="flex flex-col gap-2 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-3"
               aria-busy="true"
             >
               <Skeleton
                 v-for="i in 5"
                 :key="i"
-                class="wp-skeleton"
+                class="block h-12"
               />
             </div>
             <Empty
@@ -265,7 +265,7 @@ async function withdraw() {
             </Empty>
             <ul
               v-else
-              class="wp-box wp-list"
+              class="m-0 list-none overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 *:border-gh-t *:border-gh-line-soft *:first:border-t-0 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto"
               :aria-label="`${visibleParticipants.length} participants`"
             >
               <li
@@ -274,14 +274,13 @@ async function withdraw() {
               >
                 <button
                   type="button"
-                  class="wp-row"
-                  :class="{ 'is-selected': p.userId === selectedUserId }"
+                  class="flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-3 border-0 border-l-4 border-transparent bg-transparent px-4 py-2.5 text-left text-inherit transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gh-focus aria-[current=true]:border-l-gh-highlight-edge aria-[current=true]:bg-gh-highlight aria-[current=true]:text-gh-highlight-ink"
                   :aria-current="p.userId === selectedUserId ? 'true' : undefined"
                   @click="select(p.userId)"
                 >
-                  <span class="wp-row__main">
-                    <span class="wp-row__name">{{ displayName(p) }}</span>
-                    <span class="wp-row__meta">
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="font-bold wrap-anywhere">{{ displayName(p) }}</span>
+                    <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">
                       <template v-if="p.name && p.email">{{ p.email }} · </template>registered {{ waitedFor(new Date(p.registeredAt ?? 0).getTime()) || '—' }}
                     </span>
                   </span>
@@ -320,14 +319,14 @@ async function withdraw() {
                 </Badge>
               </template>
 
-              <dl class="wp-facts">
+              <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                 <div>
                   <dt>Email</dt>
                   <dd>
                     <a
                       v-if="selected.email"
                       :href="`mailto:${selected.email}`"
-                      class="wp-link"
+                      class="text-inherit underline underline-offset-3"
                     >{{ selected.email }}</a>
                     <template v-else>
                       —
@@ -345,12 +344,12 @@ async function withdraw() {
               </dl>
 
               <section
-                class="wp-section"
+                class="flex flex-col gap-3"
                 aria-labelledby="wp-answers"
               >
                 <h3
                   id="wp-answers"
-                  class="wp-section__title"
+                  class="m-0 text-base font-bold"
                 >
                   Answers
                 </h3>
@@ -361,36 +360,36 @@ async function withdraw() {
               </section>
 
               <section
-                class="wp-section"
+                class="flex flex-col gap-3"
                 aria-labelledby="wp-checkins"
               >
                 <h3
                   id="wp-checkins"
-                  class="wp-section__title"
+                  class="m-0 text-base font-bold"
                 >
                   Check-ins
                 </h3>
                 <Skeleton
                   v-if="isLoadingDetail"
-                  class="wp-skeleton"
+                  class="block h-12"
                 />
                 <ol
                   v-else-if="checkIns.length"
-                  class="wp-checkins"
+                  class="m-0 flex list-none flex-col gap-2 p-0 *:flex *:flex-wrap *:gap-x-3 *:gap-y-1 *:border-l-3 *:border-gh-line-soft *:pl-3 *:text-sm *:tabular-nums"
                 >
                   <li
                     v-for="(checkIn, index) in checkIns"
                     :key="checkIn.id ?? index"
                   >
                     <span>In {{ formatOrganizerDateTime(checkIn.checkInTime) }}</span>
-                    <span class="wp-muted">
+                    <span class="m-0 text-gh-muted">
                       {{ checkIn.checkOutTime ? `Out ${formatOrganizerDateTime(checkIn.checkOutTime)}` : checkIn.isCheckedIn ? 'Still checked in' : 'No check-out recorded' }}
                     </span>
                   </li>
                 </ol>
                 <p
                   v-else
-                  class="wp-muted"
+                  class="m-0 text-gh-muted"
                 >
                   Not checked in yet.
                 </p>
@@ -402,7 +401,7 @@ async function withdraw() {
               >
                 <div
                   v-if="!confirmingWithdraw"
-                  class="wp-footer"
+                  class="flex flex-wrap justify-end gap-2"
                 >
                   <Button
                     variant="destructive"
@@ -414,13 +413,13 @@ async function withdraw() {
                 </div>
                 <div
                   v-else
-                  class="wp-confirm"
+                  class="flex flex-col gap-3"
                   role="group"
                   aria-labelledby="wp-confirm-text"
                 >
                   <p
                     id="wp-confirm-text"
-                    class="wp-confirm__text"
+                    class="m-0"
                   >
                     Withdraw <strong>{{ selectedName }}</strong> from this workshop?
                   </p>
@@ -432,7 +431,7 @@ async function withdraw() {
                     <AlertTitle>Not withdrawn</AlertTitle>
                     <AlertDescription>{{ withdrawError }}</AlertDescription>
                   </Alert>
-                  <div class="wp-footer">
+                  <div class="flex flex-wrap justify-end gap-2">
                     <Button
                       variant="ghost"
                       :disabled="withdrawMutation.isPending.value"
@@ -471,183 +470,3 @@ async function withdraw() {
   </GPanel>
 </template>
 
-<style scoped>
-.wp {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 88rem;
-  margin: 0 auto;
-}
-.wp-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.wp-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.wp-head__text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-}
-.wp-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.wp-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.wp-toolbar__filters { max-width: 100%; overflow-x: auto; }
-.wp-toolbar__search { flex: 1 1 18rem; }
-
-.wp-box {
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.wp-box--loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-.wp-skeleton {
-  display: block;
-  height: 48px;
-}
-.wp-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: hidden;
-}
-@media (min-width: 1024px) {
-  .wp-list {
-    max-height: calc(100dvh - 8.5rem);
-    overflow-y: auto;
-  }
-}
-.wp-list > li { border-top: var(--gh-border-width) solid var(--gh-line-soft); }
-.wp-list > li:first-child { border-top: 0; }
-.wp-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 68px;
-  padding: 10px 16px;
-  border: 0;
-  border-left: 4px solid transparent;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.wp-row:hover { background: var(--gh-ghost-hover); }
-.wp-row:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: -2px;
-}
-.wp-row.is-selected {
-  border-left-color: var(--gh-highlight-edge);
-  background: var(--gh-highlight);
-  color: var(--gh-highlight-ink);
-}
-.wp-row.is-selected .wp-row__meta { color: inherit; }
-.wp-row__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.wp-row__name { font-weight: 700; overflow-wrap: anywhere; }
-.wp-row__meta {
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wp-row { transition: none; }
-}
-
-.wp-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 12px 24px;
-  margin: 0;
-}
-.wp-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.wp-facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-.wp-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.wp-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.wp-section__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.wp-checkins {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wp-checkins li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding-left: 12px;
-  border-left: 3px solid var(--gh-line-soft);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.wp-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.wp-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.wp-confirm__text { margin: 0; }
-</style>

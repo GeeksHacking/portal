@@ -7,6 +7,10 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useClipboard } from '@vueuse/core'
 
+// sign-ins table cells; under md each row stacks into a card
+const HEAD = 'px-4 py-3 text-left align-top text-xs font-semibold tracking-gh-caps text-gh-muted uppercase'
+const CELL = 'border-t border-gh-line-soft px-4 py-3 text-left align-top max-md:border-t-0 max-md:p-0'
+
 // ids for label/control wiring
 const uid = useId()
 
@@ -79,12 +83,12 @@ const shown = computed(() => {
     </template>
 
     <template #body>
-      <div class="ap">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
         <Button
           as-child
           variant="ghost"
           size="sm"
-          class="ap-fit"
+          class="self-start"
         >
           <NuxtLink to="/dash/admin/oauth-applications">
             <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
@@ -131,13 +135,13 @@ const shown = computed(() => {
 
         <template v-else>
           <!-- who and what -->
-          <div class="ap-head">
-            <div class="ap-head__who">
-              <h2 class="ap-title">
+          <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <h2 class="m-0 text-[28px] font-bold wrap-anywhere">
                 {{ app.displayName }}
               </h2>
-              <div class="ap-id">
-                <span class="ap-muted">Client ID</span>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 [&_code]:wrap-anywhere">
+                <span class="m-0 text-gh-muted">Client ID</span>
                 <code>{{ app.clientId }}</code>
                 <Button
                   v-if="canCopy"
@@ -149,7 +153,7 @@ const shown = computed(() => {
                   <Icon name="material-symbols:content-copy-rounded" aria-hidden="true" />
                 </Button>
               </div>
-              <p class="ap-owner">
+              <p class="m-0 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                 <Badge
                   variant="outline"
                 >
@@ -165,7 +169,7 @@ const shown = computed(() => {
                   </template>
                   <span
                     v-else
-                    class="ap-muted"
+                    class="m-0 text-gh-muted"
                   >{{ app.ownerUserId ? 'an unknown user' : 'no one' }}</span>
                 </span>
                 <Badge
@@ -188,7 +192,7 @@ const shown = computed(() => {
             </Button>
           </div>
 
-          <div class="ap-tiles">
+          <div class="grid grid-cols-2 gap-4 min-[60rem]:grid-cols-4">
             <GStatTile
               label="Sign-ins"
               :value="app.totalAuthorizations ?? 0"
@@ -215,18 +219,18 @@ const shown = computed(() => {
             />
           </div>
 
-          <div class="ap-grid">
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))] gap-5">
             <section
-              class="ap-card"
+              class="flex min-w-0 flex-col gap-3.5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
               aria-labelledby="ap-settings"
             >
               <h3
                 id="ap-settings"
-                class="ap-card__title"
+                class="m-0 text-lg font-bold"
               >
                 Settings
               </h3>
-              <dl class="ap-dl">
+              <dl class="m-0 flex flex-col gap-3.5 [&_dd]:mt-1 [&_dd]:mb-0 [&_dd]:min-w-0 [&_dt]:text-gh-sm [&_dt]:font-semibold [&_dt]:text-gh-muted">
                 <div>
                   <dt>Client type</dt>
                   <dd>{{ oauthClientTypeLabel(app.clientType) }}</dd>
@@ -238,7 +242,7 @@ const shown = computed(() => {
                 <div>
                   <dt>Redirect URIs</dt>
                   <dd>
-                    <ul class="ap-uris">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0 [&_code]:block [&_code]:rounded-gh [&_code]:border [&_code]:border-gh-line-soft [&_code]:px-2 [&_code]:py-1 [&_code]:text-gh-sm [&_code]:wrap-anywhere">
                       <li
                         v-for="uri in app.redirectUris"
                         :key="uri"
@@ -251,7 +255,7 @@ const shown = computed(() => {
                 <div v-if="app.postLogoutRedirectUris?.length">
                   <dt>After sign-out</dt>
                   <dd>
-                    <ul class="ap-uris">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0 [&_code]:block [&_code]:rounded-gh [&_code]:border [&_code]:border-gh-line-soft [&_code]:px-2 [&_code]:py-1 [&_code]:text-gh-sm [&_code]:wrap-anywhere">
                       <li
                         v-for="uri in app.postLogoutRedirectUris"
                         :key="uri"
@@ -263,30 +267,30 @@ const shown = computed(() => {
                 </div>
                 <div>
                   <dt>Internal ID</dt>
-                  <dd><code class="ap-small">{{ app.id }}</code></dd>
+                  <dd><code class="text-gh-sm wrap-anywhere">{{ app.id }}</code></dd>
                 </div>
               </dl>
             </section>
 
             <section
-              class="ap-card"
+              class="flex min-w-0 flex-col gap-3.5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
               aria-labelledby="ap-allowed"
             >
               <h3
                 id="ap-allowed"
-                class="ap-card__title"
+                class="m-0 text-lg font-bold"
               >
                 What it's allowed to do
               </h3>
               <p
                 v-if="!permissions.length && !requirements.length"
-                class="ap-muted"
+                class="m-0 text-gh-muted"
               >
                 No permissions recorded.
               </p>
               <dl
                 v-else
-                class="ap-dl"
+                class="m-0 flex flex-col gap-3.5 [&_dd]:mt-1 [&_dd]:mb-0 [&_dd]:min-w-0 [&_dt]:text-gh-sm [&_dt]:font-semibold [&_dt]:text-gh-muted"
               >
                 <div
                   v-for="group in permissions"
@@ -294,7 +298,7 @@ const shown = computed(() => {
                 >
                   <dt>{{ group.title }}</dt>
                   <dd>
-                    <ul class="ap-perms">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0 *:flex *:flex-wrap *:items-baseline *:gap-x-2 *:gap-y-0.5 [&_code]:text-xs [&_code]:text-gh-muted">
                       <li
                         v-for="item in group.items"
                         :key="item.code"
@@ -307,7 +311,7 @@ const shown = computed(() => {
                 <div v-if="requirements.length">
                   <dt>Requirements</dt>
                   <dd>
-                    <ul class="ap-perms">
+                    <ul class="m-0 flex list-none flex-col gap-1 p-0 *:flex *:flex-wrap *:items-baseline *:gap-x-2 *:gap-y-0.5 [&_code]:text-xs [&_code]:text-gh-muted">
                       <li
                         v-for="code in requirements"
                         :key="code"
@@ -323,18 +327,18 @@ const shown = computed(() => {
 
           <!-- sign-ins -->
           <section
-            class="ap-history"
+            class="flex min-w-0 flex-col gap-3.5"
             aria-labelledby="ap-history"
           >
-            <div class="ap-history__head">
+            <div class="flex justify-between gap-3">
               <div>
                 <h3
                   id="ap-history"
-                  class="ap-card__title"
+                  class="m-0 text-lg font-bold"
                 >
                   Sign-ins
                 </h3>
-                <p class="ap-muted">
+                <p class="m-0 text-gh-muted">
                   <template v-if="total > items.length">
                     The latest {{ items.length.toLocaleString() }} of {{ total.toLocaleString() }}, newest first.
                   </template>
@@ -371,12 +375,12 @@ const shown = computed(() => {
                 <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                   <Icon name="material-symbols:history-rounded" aria-hidden="true" />
                 </EmptyMedia>
-                <EmptyTitle class="text-[15px]">No sign-ins yet</EmptyTitle>
+                <EmptyTitle class="text-gh-md">No sign-ins yet</EmptyTitle>
                 <EmptyDescription>Each time someone allows this app to use their GeeksHacking account, it shows here.</EmptyDescription>
               </EmptyHeader>
             </Empty>
             <template v-else>
-              <div class="ap-controls">
+              <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <Tabs v-model="status" :unmount-on-hide="false">
                   <TabsList size="sm" aria-label="Sign-in status">
                     <TabsTrigger
@@ -390,7 +394,7 @@ const shown = computed(() => {
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <Field class="ap-search">
+                <Field class="flex-[0_1_22rem]">
                   <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
                   <InputGroup>
                     <InputGroupInput
@@ -408,47 +412,48 @@ const shown = computed(() => {
 
               <p
                 v-if="!shown.length"
-                class="ap-muted"
+                class="m-0 text-gh-muted"
               >
                 {{ search ? `No one matches “${search}”.` : 'No sign-ins with this status.' }}
               </p>
               <div
                 v-else
-                class="ap-table-wrap"
+                class="overflow-x-auto rounded-gh-lg border-gh border-gh-line bg-gh-surface"
               >
-                <table class="ap-table">
-                  <thead>
+                <table class="w-full border-collapse text-sm max-md:block">
+                  <thead class="max-md:hidden">
                     <tr>
-                      <th scope="col">
+                      <th scope="col" :class="HEAD">
                         Person
                       </th>
-                      <th scope="col">
+                      <th scope="col" :class="HEAD">
                         When
                       </th>
-                      <th scope="col">
+                      <th scope="col" :class="HEAD">
                         Status
                       </th>
-                      <th scope="col">
+                      <th scope="col" :class="HEAD">
                         Allowed
                       </th>
-                      <th scope="col">
+                      <th scope="col" :class="HEAD">
                         Tokens
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody class="max-md:block">
                     <tr
                       v-for="item in shown"
+                      class="max-md:flex max-md:flex-col max-md:gap-1.5 max-md:border-t max-md:border-gh-line-soft max-md:px-4 max-md:py-3 max-md:first:border-t-0"
                       :key="item.id"
                     >
-                      <th scope="row">
-                        <span class="ap-name">{{ item.userName || 'Unknown user' }}</span>
-                        <span class="ap-sub">{{ item.userEmail || item.subject }}</span>
+                      <th scope="row" :class="CELL">
+                        <span class="block font-semibold">{{ item.userName || 'Unknown user' }}</span>
+                        <span class="block font-normal wrap-anywhere text-gh-muted">{{ item.userEmail || item.subject }}</span>
                       </th>
-                      <td class="ap-when">
+                      <td class="whitespace-nowrap max-md:whitespace-normal max-md:text-gh-muted" :class="CELL">
                         {{ when(item.creationDate) }}
                       </td>
-                      <td>
+                      <td :class="CELL">
                         <Badge
                           :variant="badgeVariant(oauthStatusBadge(item.status).tone, 'outline')"
                           size="sm"
@@ -456,10 +461,10 @@ const shown = computed(() => {
                           {{ oauthStatusBadge(item.status).label }}
                         </Badge>
                       </td>
-                      <td>
+                      <td :class="CELL">
                         <ul
                           v-if="oauthScopesOf(item.scopes).length"
-                          class="ap-scopes"
+                          class="m-0 flex list-none flex-wrap gap-1 p-0 [&_code]:inline-block [&_code]:rounded-gh-pill [&_code]:border [&_code]:border-gh-line-soft [&_code]:px-1.5 [&_code]:py-px [&_code]:text-xs"
                         >
                           <li
                             v-for="scope in oauthScopesOf(item.scopes)"
@@ -470,14 +475,14 @@ const shown = computed(() => {
                         </ul>
                         <span
                           v-else
-                          class="ap-muted"
+                          class="m-0 text-gh-muted"
                         >–</span>
                       </td>
-                      <td>
-                        <span class="ap-name">{{ (item.tokenCount ?? 0).toLocaleString() }} {{ item.tokenCount === 1 ? 'token' : 'tokens' }}</span>
+                      <td :class="CELL">
+                        <span class="block font-semibold">{{ (item.tokenCount ?? 0).toLocaleString() }} {{ item.tokenCount === 1 ? 'token' : 'tokens' }}</span>
                         <span
                           v-if="item.lastTokenIssuedAt"
-                          class="ap-sub"
+                          class="block font-normal wrap-anywhere text-gh-muted"
                         >last {{ when(item.lastTokenIssuedAt) }}</span>
                       </td>
                     </tr>
@@ -492,204 +497,3 @@ const shown = computed(() => {
   </GPanel>
 </template>
 
-<style scoped>
-.ap {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.ap-fit { align-self: flex-start; }
-.ap-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ap-small { font-size: 13px; overflow-wrap: anywhere; }
-.ap-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-.ap-head__who {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.ap-title {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.ap-id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-}
-.ap-id code { overflow-wrap: anywhere; }
-.ap-owner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 0;
-}
-.ap-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (min-width: 60rem) { .ap-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ap-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-  gap: 20px;
-}
-.ap-card,
-.ap-history {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.ap-card {
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.ap-card__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-.ap-dl {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-}
-.ap-dl dt {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.ap-dl dd { margin: 4px 0 0; min-width: 0; }
-.ap-uris,
-.ap-perms {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-uris code {
-  display: block;
-  padding: 4px 8px;
-  border: 1px solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.ap-perms li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-.ap-perms code {
-  font-size: 12px;
-  color: var(--gh-text-muted);
-}
-.ap-history__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ap-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-.ap-search { flex: 0 1 22rem; }
-.ap-table-wrap {
-  overflow-x: auto;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.ap-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.ap-table th,
-.ap-table td {
-  padding: 12px 16px;
-  border-top: 1px solid var(--gh-line-soft);
-  text-align: left;
-  vertical-align: top;
-}
-.ap-table thead th {
-  border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ap-name {
-  display: block;
-  font-weight: 600;
-}
-.ap-sub {
-  display: block;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.ap-when { white-space: nowrap; }
-.ap-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-scopes code {
-  display: inline-block;
-  padding: 1px 6px;
-  border: 1px solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-pill);
-  font-size: 12px;
-}
-@media (max-width: 48rem) {
-  .ap-table,
-  .ap-table tbody { display: block; }
-  .ap-table thead { display: none; }
-  .ap-table tr {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--gh-line-soft);
-  }
-  .ap-table tbody tr:first-child { border-top: 0; }
-  .ap-table th,
-  .ap-table td {
-    padding: 0;
-    border-top: 0;
-  }
-  .ap-when { white-space: normal; color: var(--gh-text-muted); }
-}
-</style>

@@ -174,7 +174,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
     </template>
 
     <template #body>
-      <div class="ws">
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <Empty
           v-if="isLoadingWorkshop"
           role="status"
@@ -212,8 +212,8 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
 
         <template v-else>
           <!-- header -->
-          <header class="ws-head">
-            <div class="ws-head__tags">
+          <header class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
               <GLabelStrip label="Workshop" />
               <Badge
                 v-if="registrationState === 'registered'"
@@ -234,18 +234,18 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                 Ended
               </Badge>
             </div>
-            <h1 class="ws-head__title">
+            <h1 class="m-0 font-display text-[clamp(28px,4.5vw,44px)] leading-[1.1] font-bold wrap-anywhere">
               {{ workshop.title }}
             </h1>
-            <ul class="ws-head__meta">
+            <ul class="mt-1 mb-0 flex list-none flex-wrap gap-x-8 gap-y-3 p-0 *:flex *:items-start *:gap-2 [&>li>.iconify]:mt-px [&>li>.iconify]:size-5 [&>li>.iconify]:flex-none">
               <li>
                 <Icon
                   name="material-symbols:calendar-month-rounded"
                   aria-hidden="true"
                 />
                 <span>
-                  <span class="ws-head__meta-main">{{ formattedDateTime.dateLabel }}</span>
-                  <span class="ws-head__meta-sub">{{ formattedDateTime.timeLabel }}</span>
+                  <span class="block font-semibold">{{ formattedDateTime.dateLabel }}</span>
+                  <span class="block text-sm text-gh-muted">{{ formattedDateTime.timeLabel }}</span>
                 </span>
               </li>
               <li>
@@ -254,8 +254,8 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   aria-hidden="true"
                 />
                 <span>
-                  <span class="ws-head__meta-main">{{ workshop.location || 'Location to be announced' }}</span>
-                  <span class="ws-head__meta-sub">In person</span>
+                  <span class="block font-semibold">{{ workshop.location || 'Location to be announced' }}</span>
+                  <span class="block text-sm text-gh-muted">In person</span>
                 </span>
               </li>
               <li v-if="workshop.homepageUri">
@@ -267,23 +267,23 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   :href="workshop.homepageUri"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="ws-link"
+                  class="font-semibold text-gh-text underline underline-offset-3 focus-visible:rounded-[2px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                 >Event site<span class="sr-only"> (opens in a new tab)</span></a>
               </li>
             </ul>
           </header>
 
-          <div class="ws-grid">
-            <div class="ws-main">
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div class="flex min-w-0 flex-col gap-6">
               <!-- the questions, while they're being answered -->
               <section
                 v-if="showFormInMain"
-                class="ws-card"
+                class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
                 aria-labelledby="ws-questions-title"
               >
                 <h2
                   id="ws-questions-title"
-                  class="ws-card__title"
+                  class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
                 >
                   Answer the questions
                 </h2>
@@ -301,37 +301,37 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                     <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                       <Icon name="material-symbols:help-rounded" aria-hidden="true" />
                     </EmptyMedia>
-                    <EmptyTitle class="text-[15px]">No questions yet</EmptyTitle>
+                    <EmptyTitle class="text-gh-md">No questions yet</EmptyTitle>
                     <EmptyDescription>The organisers haven't set up the registration questions. Check back soon.</EmptyDescription>
                   </EmptyHeader>
                 </Empty>
               </section>
 
               <section
-                class="ws-card"
+                class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
                 aria-labelledby="ws-about-title"
               >
                 <h2
                   id="ws-about-title"
-                  class="ws-card__title"
+                  class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
                 >
                   About this workshop
                 </h2>
                 <GMarkdown
                   :value="workshop.description"
-                  class="ws-md"
+                  class="max-w-[70ch]"
                 />
               </section>
 
               <!-- registered: your answers -->
               <section
                 v-if="registrationState === 'registered'"
-                class="ws-answers"
+                class="flex flex-col gap-4"
                 aria-labelledby="ws-answers-title"
               >
                 <h2
                   id="ws-answers-title"
-                  class="ws-card__title"
+                  class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
                 >
                   Your answers
                 </h2>
@@ -340,21 +340,22 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
             </div>
 
             <!-- registration card -->
+            <!-- below lg the registration card comes first: it's what people came to do -->
             <aside
-              class="ws-aside"
+              class="max-lg:-order-1 lg:sticky lg:top-0"
               aria-labelledby="ws-reg-title"
             >
-              <div class="ws-card ws-reg">
+              <div class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6">
                 <div class="flex flex-col gap-1">
                   <h2
                     id="ws-reg-title"
-                    class="ws-card__title"
+                    class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
                   >
                     {{ registrationState === 'registered' ? 'You\'re in' : 'Reserve your spot' }}
                   </h2>
                   <p
                     v-if="registrationState !== 'registered'"
-                    class="ws-reg__lead"
+                    class="m-0 text-sm text-gh-muted"
                   >
                     Free to join. Sign in, confirm your name and answer a few questions.
                   </p>
@@ -398,7 +399,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
 
                 <!-- registered -->
                 <template v-else-if="registrationState === 'registered'">
-                  <dl class="ws-reg__facts">
+                  <dl class="m-0 grid grid-cols-2 gap-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:font-semibold [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                     <div>
                       <dt>Registered</dt>
                       <dd>{{ registeredAtLabel }}</dd>
@@ -408,7 +409,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                       <dd>{{ savedAnswersCount }} of {{ totalQuestionsCount }}</dd>
                     </div>
                   </dl>
-                  <p class="ws-reg__lead">
+                  <p class="m-0 text-sm text-gh-muted">
                     Show your QR code when an organiser checks you in.
                   </p>
                   <WorkshopsCheckinQr
@@ -437,7 +438,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
 
                 <!-- step 1: sign in -->
                 <template v-else-if="registrationState === 'signed-out'">
-                  <p class="ws-reg__lead">
+                  <p class="m-0 text-sm text-gh-muted">
                     Sign in with GitHub to register. We'll bring you straight back here.
                   </p>
                   <Button
@@ -502,7 +503,7 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                 <!-- step 3: questions are in the main column -->
                 <p
                   v-else-if="registrationState === 'incomplete'"
-                  class="ws-reg__lead"
+                  class="m-0 text-sm text-gh-muted"
                 >
                   Answer the questions to finish. Your answers can't be changed after you submit.
                 </p>
@@ -516,149 +517,3 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
 
 </template>
 
-<style scoped>
-.ws {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 72rem;
-  margin: 0 auto;
-}
-.ws-head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ws-head__tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.ws-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 44px);
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.ws-head__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ws-head__meta li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-.ws-head__meta li > :deep(svg),
-.ws-head__meta li > .iconify {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-}
-.ws-head__meta-main {
-  display: block;
-  font-weight: 600;
-}
-.ws-head__meta-sub {
-  display: block;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.ws-link {
-  font-weight: 600;
-  color: var(--gh-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.ws-link:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.ws-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-@media (min-width: 1024px) {
-  .ws-grid { grid-template-columns: minmax(0, 1fr) 22rem; }
-  .ws-aside {
-    position: sticky;
-    top: 0;
-  }
-}
-/* below 1024px the registration card comes first: it's what people came to do */
-@media (max-width: 1023px) {
-  .ws-aside { order: -1; }
-}
-.ws-main {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-}
-.ws-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .ws-card { padding: 24px; }
-}
-.ws-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.ws-reg__lead {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.ws-reg__facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 0;
-}
-.ws-reg__facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ws-reg__facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-}
-
-.ws-answers {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* workshop description: the prose styles come from GMarkdown (<GProse>) */
-.ws-md {
-  max-width: 70ch;
-}
-</style>

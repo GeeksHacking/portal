@@ -158,10 +158,10 @@ async function save() {
     </template>
 
     <template #body>
-      <div class="jd">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <p
           v-if="judges.length"
-          class="jd-muted"
+          class="m-0 text-gh-muted"
         >
           {{ judges.length }} {{ judges.length === 1 ? 'judge' : 'judges' }} · {{ activeCount }} active.
           Each judge has a secret key: treat it like a password.
@@ -178,13 +178,13 @@ async function save() {
 
         <div
           v-if="isLoading"
-          class="jd-list jd-list--loading"
+          class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface gap-2 p-3"
           aria-busy="true"
         >
           <Skeleton
             v-for="i in 4"
             :key="i"
-            class="jd-skeleton"
+            class="block h-12"
           />
         </div>
 
@@ -211,15 +211,15 @@ async function save() {
 
         <ul
           v-else
-          class="jd-list"
+          class="m-0 flex list-none flex-col rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0"
         >
           <li
             v-for="judge in judges"
             :key="judge.id"
-            class="jd-row"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 border-gh-t border-gh-line-soft px-4 py-3 first:border-t-0"
           >
-            <div class="jd-row__who">
-              <p class="jd-row__name">
+            <div class="flex min-w-0 flex-[1_1_12rem] flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p class="m-0 font-bold wrap-anywhere">
                 {{ judge.name || 'Unnamed judge' }}
               </p>
               <Badge
@@ -229,9 +229,9 @@ async function save() {
                 {{ judge.active ? 'Active' : 'Inactive' }}
               </Badge>
             </div>
-            <div class="jd-row__secret">
+            <div class="flex min-w-0 items-center gap-0.5">
               <code
-                class="jd-secret"
+                class="mr-1 max-w-64 truncate font-mono text-sm text-gh-muted"
                 :aria-label="revealedId === judge.id ? 'Secret' : 'Secret, hidden'"
               >{{ revealedId === judge.id ? judge.secret : maskSecret(judge.secret) }}</code>
               <Button
@@ -279,9 +279,9 @@ async function save() {
           <!-- the secret to hand over -->
           <div
             v-if="issued"
-            class="jd-issued"
+            class="flex flex-col items-start gap-3"
           >
-            <code class="jd-issued__secret">{{ issued.secret }}</code>
+            <code class="block w-full rounded-gh border-gh border-gh-line bg-gh-sunken p-3 font-mono text-gh-md wrap-anywhere select-all">{{ issued.secret }}</code>
             <Button
               v-if="canCopy"
               variant="secondary"
@@ -295,7 +295,7 @@ async function save() {
           <form
             v-else
             id="jd-form"
-            class="jd-form"
+            class="flex flex-col gap-4"
             novalidate
             @submit.prevent="save"
           >
@@ -313,18 +313,18 @@ async function save() {
               <FieldError v-if="nameError" :id="`${uid}-name-error`">{{ nameError }}</FieldError>
             </Field>
             <template v-if="editing">
-              <Label class="items-start gap-2.5 text-[15px] font-normal">
+              <Label class="items-start gap-2.5 text-gh-md font-normal">
                 <Checkbox v-model="form.active" />
                 <span class="grid gap-0.5">
                   <span>Active</span>
-                  <span class="text-[13px] text-gh-muted">Turn off for judges who are no longer judging.</span>
+                  <span class="text-gh-sm text-gh-muted">Turn off for judges who are no longer judging.</span>
                 </span>
               </Label>
-              <Label class="items-start gap-2.5 text-[15px] font-normal">
+              <Label class="items-start gap-2.5 text-gh-md font-normal">
                 <Checkbox v-model="form.regenerateSecret" />
                 <span class="grid gap-0.5">
                   <span>Issue a new secret</span>
-                  <span class="text-[13px] text-gh-muted">Their current secret stops working. You'll see the new one after saving.</span>
+                  <span class="text-gh-sm text-gh-muted">Their current secret stops working. You'll see the new one after saving.</span>
                 </span>
               </Label>
             </template>
@@ -370,96 +370,3 @@ async function save() {
   </GPanel>
 </template>
 
-<style scoped>
-.jd {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.jd-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.jd-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.jd-list--loading {
-  gap: 8px;
-  padding: 12px;
-}
-.jd-skeleton {
-  display: block;
-  height: 48px;
-}
-.jd-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 12px 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.jd-row:first-child { border-top: 0; }
-.jd-row__who {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  min-width: 0;
-}
-.jd-row__name {
-  margin: 0;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.jd-row__secret {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-.jd-secret {
-  max-width: 16rem;
-  margin-right: 4px;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--gh-text-muted);
-}
-.jd-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.jd-issued {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.jd-issued__secret {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface-sunken);
-  font-family: var(--font-mono);
-  font-size: 15px;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-</style>

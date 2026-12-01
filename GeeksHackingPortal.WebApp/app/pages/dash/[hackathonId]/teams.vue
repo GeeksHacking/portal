@@ -133,7 +133,7 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
     </template>
 
     <template #body>
-      <div class="tm">
+      <div class="mx-auto flex w-full max-w-352 flex-col gap-4">
         <Alert
           v-if="loadError && !teams.length"
           variant="destructive"
@@ -143,12 +143,12 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
           <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
         </Alert>
 
-        <div class="tm-toolbar">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Tabs v-model="filterModel" :unmount-on-hide="false">
             <TabsList
               size="sm"
               aria-label="Show teams"
-              class="tm-toolbar__filters"
+              class="max-w-full overflow-x-auto"
             >
               <TabsTrigger
                 v-for="item in filterTabs"
@@ -161,7 +161,7 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <InputGroup class="tm-toolbar__search">
+          <InputGroup class="flex-[1_1_18rem]">
             <InputGroupInput
               v-model="searchQuery"
               type="search"
@@ -181,13 +181,13 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
           <template #list>
             <div
               v-if="isLoading"
-              class="tm-box tm-box--loading"
+              class="flex flex-col gap-2 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-3"
               aria-busy="true"
             >
               <Skeleton
                 v-for="i in 5"
                 :key="i"
-                class="tm-skeleton"
+                class="block h-12"
               />
             </div>
             <Empty
@@ -224,7 +224,7 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
             </Empty>
             <ul
               v-else-if="visibleTeams.length"
-              class="tm-box tm-list"
+              class="m-0 list-none overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 *:border-gh-t *:border-gh-line-soft *:first:border-t-0 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto"
               :aria-label="`${visibleTeams.length} teams`"
             >
               <li
@@ -233,14 +233,13 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
               >
                 <button
                   type="button"
-                  class="tm-row"
-                  :class="{ 'is-selected': team.id === selectedId }"
+                  class="flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-3 border-0 border-l-4 border-transparent bg-transparent px-4 py-2.5 text-left text-inherit transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gh-focus aria-[current=true]:border-l-gh-highlight-edge aria-[current=true]:bg-gh-highlight aria-[current=true]:text-gh-highlight-ink"
                   :aria-current="team.id === selectedId ? 'true' : undefined"
                   @click="selectedId = team.id ?? null"
                 >
-                  <span class="tm-row__main">
-                    <span class="tm-row__name">{{ team.name || 'Unnamed team' }}</span>
-                    <span class="tm-row__meta">
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="font-bold wrap-anywhere">{{ team.name || 'Unnamed team' }}</span>
+                    <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">
                       {{ memberLabel(team.memberCount) }} · {{ challengeOf(team) || 'No challenge yet' }}
                     </span>
                   </span>
@@ -277,12 +276,12 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
 
               <p
                 v-if="selected.description"
-                class="tm-desc"
+                class="m-0 whitespace-pre-line wrap-anywhere"
               >
                 {{ selected.description }}
               </p>
 
-              <dl class="tm-facts">
+              <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                 <div>
                   <dt>Challenge</dt>
                   <dd>{{ challengeOf(selected) || 'Not picked yet' }}</dd>
@@ -294,18 +293,18 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
               </dl>
 
               <section
-                class="tm-section"
+                class="flex flex-col gap-3"
                 aria-labelledby="tm-members"
               >
                 <h3
                   id="tm-members"
-                  class="tm-section__title"
+                  class="m-0 text-base font-bold"
                 >
                   Members
                 </h3>
                 <ul
                   v-if="selectedMembers.length"
-                  class="tm-members"
+                  class="m-0 flex list-none flex-col p-0 *:flex *:flex-wrap *:items-center *:justify-between *:gap-2 *:border-gh-t *:border-gh-line-soft *:py-2.5 *:first:border-t-0 *:first:pt-0"
                 >
                   <li
                     v-for="member in selectedMembers"
@@ -313,7 +312,7 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
                   >
                     <NuxtLink
                       :to="{ path: `/dash/${hackathonId}/participants`, query: { participant: member.id } }"
-                      class="tm-link"
+                      class="font-semibold text-inherit underline underline-offset-3 focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                     >
                       {{ member.name || 'Unnamed participant' }}
                     </NuxtLink>
@@ -327,37 +326,37 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
                 </ul>
                 <p
                   v-else
-                  class="tm-muted"
+                  class="m-0 text-gh-muted"
                 >
                   No members found.
                 </p>
               </section>
 
               <section
-                class="tm-section"
+                class="flex flex-col gap-3"
                 aria-labelledby="tm-submission"
               >
                 <h3
                   id="tm-submission"
-                  class="tm-section__title"
+                  class="m-0 text-base font-bold"
                 >
                   Submission
                 </h3>
                 <div
                   v-if="selectedSubmission"
-                  class="tm-submission"
+                  class="flex flex-col gap-0.5"
                 >
                   <NuxtLink
                     :to="{ path: `/dash/${hackathonId}/submissions`, query: { submission: selectedSubmission.id } }"
-                    class="tm-link tm-submission__title"
+                    class="font-semibold text-inherit underline underline-offset-3 focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus text-[17px]"
                   >
                     {{ selectedSubmission.title || 'Untitled project' }}
                   </NuxtLink>
-                  <span class="tm-muted">Submitted {{ formatOrganizerDateTime(selectedSubmission.submittedAt) }}</span>
+                  <span class="m-0 text-gh-muted">Submitted {{ formatOrganizerDateTime(selectedSubmission.submittedAt) }}</span>
                 </div>
                 <p
                   v-else
-                  class="tm-muted"
+                  class="m-0 text-gh-muted"
                 >
                   Not submitted yet.
                 </p>
@@ -382,167 +381,3 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
   </GPanel>
 </template>
 
-<style scoped>
-.tm {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 88rem;
-  margin: 0 auto;
-}
-.tm-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.tm-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.tm-toolbar__filters { max-width: 100%; overflow-x: auto; }
-.tm-toolbar__search { flex: 1 1 18rem; }
-.tm-box {
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.tm-box--loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-.tm-skeleton {
-  display: block;
-  height: 48px;
-}
-.tm-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: hidden;
-}
-@media (min-width: 1024px) {
-  .tm-list {
-    max-height: calc(100dvh - 8.5rem);
-    overflow-y: auto;
-  }
-}
-.tm-list > li { border-top: var(--gh-border-width) solid var(--gh-line-soft); }
-.tm-list > li:first-child { border-top: 0; }
-.tm-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 68px;
-  padding: 10px 16px;
-  border: 0;
-  border-left: 4px solid transparent;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.tm-row:hover { background: var(--gh-ghost-hover); }
-.tm-row:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: -2px;
-}
-.tm-row.is-selected {
-  border-left-color: var(--gh-highlight-edge);
-  background: var(--gh-highlight);
-  color: var(--gh-highlight-ink);
-}
-.tm-row.is-selected .tm-row__meta { color: inherit; }
-.tm-row__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.tm-row__name { font-weight: 700; overflow-wrap: anywhere; }
-.tm-row__meta {
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tm-row { transition: none; }
-}
-
-.tm-desc {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.tm-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 12px 24px;
-  margin: 0;
-}
-.tm-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.tm-facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-.tm-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.tm-section__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.tm-members {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tm-members li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.tm-members li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.tm-link {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.tm-link:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.tm-submission {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.tm-submission__title { font-size: 17px; }
-</style>

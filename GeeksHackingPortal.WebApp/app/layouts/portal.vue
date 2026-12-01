@@ -177,8 +177,8 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
     <template #header="{ collapsed }">
       <NuxtLink
         to="/dash"
-        class="portal-brand"
-        :class="{ 'portal-brand--collapsed': collapsed }"
+        class="inline-flex min-w-0 items-center gap-2.5 rounded-gh-sm text-gh-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+        :class="{ 'mx-auto': collapsed }"
         :aria-label="collapsed ? 'GeeksHacking Portal home' : undefined"
       >
         <GLogo
@@ -186,10 +186,11 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
           size="sm"
           decorative
         />
+        <!-- "Portal" on its own line so the name never gets cut off next to the mark -->
         <span
           v-if="!collapsed"
-          class="portal-brand__name"
-        >GeeksHacking <span class="portal-brand__sub">Portal</span></span>
+          class="flex min-w-0 flex-col font-display text-base leading-[1.15] font-bold whitespace-nowrap"
+        >GeeksHacking <span class="font-body text-[11px] font-semibold tracking-gh-label text-gh-muted uppercase">Portal</span></span>
       </NuxtLink>
     </template>
 
@@ -203,8 +204,8 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
 
     <template #footer="{ collapsed }">
       <div
-        class="portal-footer"
-        :class="{ 'portal-footer--collapsed': collapsed }"
+        class="group/footer flex flex-col gap-1 data-collapsed:items-center"
+        :data-collapsed="collapsed || undefined"
       >
         <Skeleton
           v-if="userIsLoading"
@@ -226,7 +227,7 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
         <NuxtLink
           v-else
           to="/dash/profile"
-          class="portal-account"
+          class="flex min-h-12 items-center gap-2.5 rounded-gh-sm border-gh border-transparent px-2 py-1 text-gh-text no-underline transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gh-focus aria-[current=page]:border-gh-line group-data-collapsed/footer:p-1"
           :aria-current="route.path === '/dash/profile' ? 'page' : undefined"
           :aria-label="collapsed ? `Profile (${user?.gitHubLogin ?? 'you'})` : undefined"
           :title="collapsed ? 'Profile' : undefined"
@@ -235,27 +236,27 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
             v-if="user?.gitHubLogin"
             :src="`https://github.com/${user.gitHubLogin}.png?size=64`"
             alt=""
-            class="portal-account__avatar"
+            class="size-8 flex-none rounded-full border-gh border-gh-line bg-gh-sunken"
           >
           <Icon
             v-else
             name="material-symbols:person-rounded"
-            class="portal-account__avatar"
+            class="size-8 flex-none rounded-full border-gh border-gh-line bg-gh-sunken"
             aria-hidden="true"
           />
           <span
             v-if="!collapsed"
-            class="portal-account__text"
+            class="flex min-w-0 flex-col leading-tight"
           >
-            <span class="portal-account__login">{{ user?.gitHubLogin ?? 'Profile' }}</span>
-            <span class="portal-account__hint">Profile</span>
+            <span class="truncate font-mono text-gh-sm tracking-normal">{{ user?.gitHubLogin ?? 'Profile' }}</span>
+            <span class="text-xs text-gh-muted">Profile</span>
           </span>
         </NuxtLink>
         <Button
           variant="ghost"
           size="sm"
           :aria-label="collapsed ? 'Contact us' : undefined"
-          class="portal-footer__contact"
+          class="justify-start group-data-collapsed/footer:justify-center"
           @click="contactOpen = true"
           :class="{ 'w-full': !collapsed }"
         >
@@ -290,7 +291,7 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
           <p class="gh-small text-gh-muted">
             Email
             <a
-              class="portal-link"
+              class="font-semibold text-gh-text underline decoration-gh-accent decoration-2 underline-offset-3"
               :href="`mailto:${CONTACT_EMAIL}`"
             >{{ CONTACT_EMAIL }}</a>
             or message us on Facebook.
@@ -305,7 +306,7 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
           <p class="gh-small text-gh-muted">
             Email
             <a
-              class="portal-link"
+              class="font-semibold text-gh-text underline decoration-gh-accent decoration-2 underline-offset-3"
               :href="`mailto:${SPONSOR_EMAIL}`"
             >{{ SPONSOR_EMAIL }}</a>.
           </p>
@@ -332,114 +333,3 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
   </Dialog>
 </template>
 
-<style scoped>
-.portal-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  border-radius: var(--radius-gh-sm);
-  color: var(--gh-text);
-  text-decoration: none;
-}
-.portal-brand--collapsed {
-  margin: 0 auto;
-}
-.portal-brand:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.portal-brand__name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
-}
-/* "Portal" on its own line so the name never gets cut off next to the mark */
-.portal-brand__sub {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-
-.portal-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.portal-footer--collapsed {
-  align-items: center;
-}
-.portal-account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 4px 8px;
-  border: var(--gh-border-width) solid transparent;
-  border-radius: var(--radius-gh-sm);
-  color: var(--gh-text);
-  text-decoration: none;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.portal-footer--collapsed .portal-account {
-  padding: 4px;
-}
-.portal-account:hover {
-  background: var(--gh-ghost-hover);
-}
-.portal-account:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 1px;
-}
-.portal-account[aria-current='page'] {
-  border-color: var(--gh-line);
-}
-.portal-account__avatar {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: 999px;
-  background: var(--gh-surface-sunken);
-}
-.portal-account__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-.portal-account__login {
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.portal-account__hint {
-  font-size: 12px;
-  color: var(--gh-text-muted);
-}
-.portal-footer .portal-footer__contact {
-  justify-content: flex-start;
-}
-.portal-footer--collapsed .portal-footer__contact {
-  justify-content: center;
-}
-.portal-link {
-  color: var(--gh-text);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--gh-accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-</style>

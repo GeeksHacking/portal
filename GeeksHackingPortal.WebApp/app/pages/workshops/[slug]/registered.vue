@@ -220,7 +220,7 @@ function downloadCalendarFile() {
     </template>
 
     <template #body>
-      <div class="wr">
+      <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
         <Empty
           v-if="isLoading"
           role="status"
@@ -258,7 +258,7 @@ function downloadCalendarFile() {
 
         <template v-else-if="isRegistered">
           <!-- confirmation -->
-          <header class="wr-head">
+          <header class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <GLabelStrip label="Workshop" />
               <Badge
@@ -268,31 +268,31 @@ function downloadCalendarFile() {
                 You're registered
               </Badge>
             </div>
-            <h1 class="wr-head__title">
+            <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold wrap-anywhere">
               {{ workshop.title }}
             </h1>
-            <p class="wr-head__lead">
+            <p class="m-0 max-w-[65ch] text-gh-muted">
               Your registration is complete. If something below looks wrong, contact the organisers.
             </p>
           </header>
 
           <!-- when, where, calendar -->
           <section
-            class="wr-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="wr-details-title"
           >
             <h2
               id="wr-details-title"
-              class="wr-card__title"
+              class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
             >
               Details
             </h2>
-            <dl class="wr-facts">
+            <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:font-semibold [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
               <div>
                 <dt>When</dt>
                 <dd>
                   {{ formattedDateTime.dateLabel }}
-                  <span class="wr-facts__sub">{{ formattedDateTime.timeLabel }}</span>
+                  <span class="block text-sm font-normal text-gh-muted">{{ formattedDateTime.timeLabel }}</span>
                 </dd>
               </div>
               <div>
@@ -311,9 +311,9 @@ function downloadCalendarFile() {
 
             <div
               v-if="calendarEvent"
-              class="wr-calendar"
+              class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-gh-t border-gh-line-soft pt-4"
             >
-              <p class="wr-calendar__text">
+              <p class="m-0 text-sm text-gh-muted">
                 Add it to your calendar so you have the time and place handy.
               </p>
               <div class="flex flex-wrap gap-2">
@@ -340,7 +340,7 @@ function downloadCalendarFile() {
               </div>
             </div>
 
-            <div class="wr-actions">
+            <div class="-my-2 mr-0 -ml-3 flex flex-wrap gap-2">
               <Button
                 as-child
                 variant="ghost"
@@ -366,12 +366,12 @@ function downloadCalendarFile() {
 
           <!-- answers -->
           <section
-            class="wr-section"
+            class="flex flex-col gap-4"
             aria-labelledby="wr-answers-title"
           >
             <h2
               id="wr-answers-title"
-              class="wr-card__title"
+              class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
             >
               Your answers
             </h2>
@@ -381,17 +381,17 @@ function downloadCalendarFile() {
           <!-- withdraw -->
           <section
             v-if="canWithdraw"
-            class="wr-withdraw"
+            class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-gh-lg border-gh border-dashed border-gh-line p-5"
             aria-labelledby="wr-withdraw-title"
           >
-            <div class="wr-withdraw__body">
+            <div class="min-w-0 flex-[1_1_18rem]">
               <h2
                 id="wr-withdraw-title"
-                class="wr-withdraw__title"
+                class="m-0 text-base font-bold"
               >
                 Can't make it?
               </h2>
-              <p class="wr-withdraw__text">
+              <p class="mt-1 mb-0 max-w-[60ch] text-sm text-gh-muted">
                 Withdraw to free up your spot for someone else. You can register again later if there's still room.
               </p>
             </div>
@@ -443,127 +443,3 @@ function downloadCalendarFile() {
   </Dialog>
 </template>
 
-<style scoped>
-.wr {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 56rem;
-  margin: 0 auto;
-}
-.wr-head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.wr-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.wr-head__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.wr-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .wr-card { padding: 24px; }
-}
-.wr-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.wr-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.wr-facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px 24px;
-  margin: 0;
-}
-@media (min-width: 640px) {
-  .wr-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.wr-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.wr-facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.wr-facts__sub {
-  display: block;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-}
-.wr-calendar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding-top: 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.wr-calendar__text {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.wr-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -8px 0 -8px -12px;
-}
-.wr-withdraw {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  padding: 20px;
-  border: var(--gh-border-width) dashed var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-}
-.wr-withdraw__body {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-.wr-withdraw__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.wr-withdraw__text {
-  max-width: 60ch;
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-</style>

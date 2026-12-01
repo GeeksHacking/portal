@@ -155,7 +155,7 @@ function exportToExcel() {
     </template>
 
     <template #body>
-      <div class="sb">
+      <div class="mx-auto flex w-full max-w-352 flex-col gap-4">
         <Alert
           v-if="loadError && !list.length"
           variant="destructive"
@@ -165,9 +165,9 @@ function exportToExcel() {
           <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
         </Alert>
 
-        <div class="sb-toolbar">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Select v-model="challengeFilter">
-            <SelectTrigger aria-label="Challenge" class="sb-toolbar__select">
+            <SelectTrigger aria-label="Challenge" class="min-w-48 flex-[0_1_18rem]">
               <SelectValue placeholder="Select" />
             </SelectTrigger>
             <SelectContent>
@@ -180,7 +180,7 @@ function exportToExcel() {
               </SelectItem>
             </SelectContent>
           </Select>
-          <InputGroup class="sb-toolbar__search">
+          <InputGroup class="flex-[1_1_18rem]">
             <InputGroupInput
               v-model="searchQuery"
               type="search"
@@ -194,7 +194,7 @@ function exportToExcel() {
         </div>
         <p
           v-if="submissions.length"
-          class="sb-muted"
+          class="m-0 text-gh-muted"
           aria-live="polite"
         >
           {{ visibleSubmissions.length === submissions.length
@@ -209,13 +209,13 @@ function exportToExcel() {
           <template #list>
             <div
               v-if="isLoading"
-              class="sb-box sb-box--loading"
+              class="flex flex-col gap-2 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-3"
               aria-busy="true"
             >
               <Skeleton
                 v-for="i in 5"
                 :key="i"
-                class="sb-skeleton"
+                class="block h-14"
               />
             </div>
             <Empty
@@ -252,7 +252,7 @@ function exportToExcel() {
             </Empty>
             <ul
               v-else-if="visibleSubmissions.length"
-              class="sb-box sb-list"
+              class="m-0 list-none overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 *:border-gh-t *:border-gh-line-soft *:first:border-t-0 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto"
             >
               <li
                 v-for="s in visibleSubmissions"
@@ -260,14 +260,13 @@ function exportToExcel() {
               >
                 <button
                   type="button"
-                  class="sb-row"
-                  :class="{ 'is-selected': s.id === selectedId }"
+                  class="flex w-full cursor-pointer flex-col gap-0.5 border-0 border-l-4 border-transparent bg-transparent px-4 py-3 text-left text-inherit transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gh-focus aria-[current=true]:border-l-gh-highlight-edge aria-[current=true]:bg-gh-highlight aria-[current=true]:text-gh-highlight-ink"
                   :aria-current="s.id === selectedId ? 'true' : undefined"
                   @click="selectedId = s.id ?? null"
                 >
-                  <span class="sb-row__title">{{ s.title || 'Untitled project' }}</span>
-                  <span class="sb-row__meta">{{ s.teamName || 'Unknown team' }} · {{ s.challengeTitle || 'No challenge' }}</span>
-                  <span class="sb-row__meta">{{ formatOrganizerDateTime(s.submittedAt) }}</span>
+                  <span class="font-bold wrap-anywhere">{{ s.title || 'Untitled project' }}</span>
+                  <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">{{ s.teamName || 'Unknown team' }} · {{ s.challengeTitle || 'No challenge' }}</span>
+                  <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">{{ formatOrganizerDateTime(s.submittedAt) }}</span>
                 </button>
               </li>
             </ul>
@@ -287,14 +286,14 @@ function exportToExcel() {
                 </Badge>
               </template>
 
-              <dl class="sb-facts">
+              <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                 <div>
                   <dt>Team</dt>
                   <dd>
                     <NuxtLink
                       v-if="selected.teamId"
                       :to="{ path: `/dash/${hackathonId}/teams`, query: { team: selected.teamId } }"
-                      class="sb-link"
+                      class="text-inherit underline underline-offset-3"
                     >
                       {{ selected.teamName || 'Unknown team' }}
                     </NuxtLink>
@@ -311,21 +310,21 @@ function exportToExcel() {
 
               <Skeleton
                 v-if="!selected.detailsLoaded"
-                class="sb-skeleton"
+                class="block h-14"
               />
               <template v-else>
                 <section
                   v-if="linksOf(selected).length"
-                  class="sb-section"
+                  class="flex flex-col gap-3"
                   aria-labelledby="sb-links"
                 >
                   <h3
                     id="sb-links"
-                    class="sb-section__title"
+                    class="m-0 text-base font-bold"
                   >
                     Links
                   </h3>
-                  <ul class="sb-links">
+                  <ul class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-2 p-0">
                     <li
                       v-for="link in linksOf(selected)"
                       :key="link.label"
@@ -334,20 +333,20 @@ function exportToExcel() {
                         :href="link.href"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="sb-tile"
+                        class="flex items-center gap-3 rounded-gh border-gh border-gh-line bg-gh-surface p-3 text-inherit no-underline transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                       >
                         <Icon
                           :name="link.icon"
-                          class="sb-tile__icon"
+                          class="size-5 shrink-0"
                           aria-hidden="true"
                         />
-                        <span class="sb-tile__text">
-                          <span class="sb-tile__label">{{ link.label }}</span>
-                          <span class="sb-tile__url">{{ link.href }}</span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="font-bold">{{ link.label }}</span>
+                          <span class="truncate text-gh-sm text-gh-muted">{{ link.href }}</span>
                         </span>
                         <Icon
                           name="material-symbols:open-in-new-rounded"
-                          class="sb-tile__open"
+                          class="size-5 shrink-0 text-gh-muted"
                           aria-hidden="true"
                         />
                         <span class="sr-only">(opens in a new tab)</span>
@@ -357,17 +356,17 @@ function exportToExcel() {
                 </section>
 
                 <section
-                  class="sb-section"
+                  class="flex flex-col gap-3"
                   aria-labelledby="sb-summary"
                 >
                   <h3
                     id="sb-summary"
-                    class="sb-section__title"
+                    class="m-0 text-base font-bold"
                   >
                     Summary
                   </h3>
                   <p
-                    :class="selected.description ? 'sb-summary' : 'sb-muted'"
+                    :class="selected.description ? 'm-0 whitespace-pre-line wrap-anywhere' : 'm-0 text-gh-muted'"
                   >
                     {{ selected.description || 'No summary given.' }}
                   </p>
@@ -393,176 +392,3 @@ function exportToExcel() {
   </GPanel>
 </template>
 
-<style scoped>
-.sb {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 88rem;
-  margin: 0 auto;
-}
-.sb-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.sb-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.sb-toolbar__select { flex: 0 1 18rem; min-width: 12rem; }
-.sb-toolbar__search { flex: 1 1 18rem; }
-.sb-box {
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.sb-box--loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-.sb-skeleton {
-  display: block;
-  height: 56px;
-}
-.sb-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: hidden;
-}
-@media (min-width: 1024px) {
-  .sb-list {
-    max-height: calc(100dvh - 8.5rem);
-    overflow-y: auto;
-  }
-}
-.sb-list > li { border-top: var(--gh-border-width) solid var(--gh-line-soft); }
-.sb-list > li:first-child { border-top: 0; }
-.sb-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: 12px 16px;
-  border: 0;
-  border-left: 4px solid transparent;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.sb-row:hover { background: var(--gh-ghost-hover); }
-.sb-row:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: -2px;
-}
-.sb-row.is-selected {
-  border-left-color: var(--gh-highlight-edge);
-  background: var(--gh-highlight);
-  color: var(--gh-highlight-ink);
-}
-.sb-row.is-selected .sb-row__meta { color: inherit; }
-.sb-row__title { font-weight: 700; overflow-wrap: anywhere; }
-.sb-row__meta {
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sb-row { transition: none; }
-}
-
-.sb-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 12px 24px;
-  margin: 0;
-}
-.sb-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.sb-facts dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-.sb-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.sb-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sb-section__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.sb-summary {
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.sb-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sb-tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.sb-tile:hover { background: var(--gh-ghost-hover); }
-.sb-tile:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.sb-tile__icon,
-.sb-tile__open {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-}
-.sb-tile__open { color: var(--gh-text-muted); }
-.sb-tile__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.sb-tile__label { font-weight: 700; }
-.sb-tile__url {
-  overflow: hidden;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sb-tile { transition: none; }
-}
-</style>

@@ -5,6 +5,10 @@ import {
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 
+// sign-ins table cells; under sm each sign-in stacks into a small block
+const HEAD = 'px-4 py-3 text-left align-top text-xs font-semibold tracking-gh-caps text-gh-muted uppercase'
+const CELL = 'border-t border-gh-line-soft px-4 py-3 text-left align-top max-sm:border-t-0 max-sm:p-0'
+
 // ids for label/control wiring
 const uid = useId()
 
@@ -46,12 +50,12 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
     </template>
 
     <template #body>
-      <div class="oh">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <Button
           as-child
           variant="ghost"
           size="sm"
-          class="oh-fit"
+          class="self-start"
         >
           <NuxtLink to="/dash/oauth-applications">
             <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
@@ -97,11 +101,11 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
         </Empty>
 
         <template v-else>
-          <div class="oh-head">
-            <h2 class="oh-title">
+          <div class="flex flex-col gap-1">
+            <h2 class="m-0 text-2xl font-bold wrap-anywhere">
               {{ app.displayName }}
             </h2>
-            <p class="oh-muted">
+            <p class="m-0 text-gh-muted">
               <template v-if="items.length">
                 {{ items.length >= LIMIT ? `The latest ${LIMIT} sign-ins` : `${items.length.toLocaleString()} ${items.length === 1 ? 'sign-in' : 'sign-ins'}` }}
                 by {{ people.toLocaleString() }} {{ people === 1 ? 'person' : 'people' }}, newest first.
@@ -135,7 +139,7 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
           </Empty>
 
           <template v-else>
-            <Field class="oh-search">
+            <Field class="max-w-96">
               <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
               <InputGroup>
                 <InputGroupInput
@@ -152,45 +156,46 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
 
             <p
               v-if="!shown.length"
-              class="oh-muted"
+              class="m-0 text-gh-muted"
             >
               No one matches “{{ search }}”.
             </p>
 
             <div
               v-else
-              class="oh-table-wrap"
+              class="overflow-x-auto rounded-gh-lg border-gh border-gh-line bg-gh-surface"
             >
-              <table class="oh-table">
-                <thead>
+              <table class="w-full border-collapse text-sm max-sm:block">
+                <thead class="max-sm:hidden">
                   <tr>
-                    <th scope="col">
+                    <th scope="col" :class="HEAD">
                       Person
                     </th>
-                    <th scope="col">
+                    <th scope="col" :class="HEAD">
                       When
                     </th>
-                    <th scope="col">
+                    <th scope="col" :class="HEAD">
                       Allowed
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="max-sm:block">
                   <tr
                     v-for="item in shown"
+                    class="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:border-t max-sm:border-gh-line-soft max-sm:px-4 max-sm:py-3 max-sm:first:border-t-0"
                     :key="item.id"
                   >
-                    <th scope="row">
-                      <span class="oh-name">{{ item.userName || 'Unknown' }}</span>
-                      <span class="oh-email">{{ item.userEmail }}</span>
+                    <th scope="row" :class="CELL">
+                      <span class="block font-semibold">{{ item.userName || 'Unknown' }}</span>
+                      <span class="block font-normal wrap-anywhere text-gh-muted">{{ item.userEmail }}</span>
                     </th>
-                    <td class="oh-when">
+                    <td class="whitespace-nowrap max-sm:whitespace-normal max-sm:text-gh-muted" :class="CELL">
                       {{ when(item.creationDate) }}
                     </td>
-                    <td>
+                    <td :class="CELL">
                       <ul
                         v-if="oauthScopesOf(item.scopes).length"
-                        class="oh-scopes"
+                        class="m-0 flex list-none flex-wrap gap-1 p-0 [&_code]:inline-block [&_code]:rounded-gh-pill [&_code]:border [&_code]:border-gh-line-soft [&_code]:px-1.5 [&_code]:py-px [&_code]:text-xs"
                       >
                         <li
                           v-for="scope in oauthScopesOf(item.scopes)"
@@ -201,7 +206,7 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
                       </ul>
                       <span
                         v-else
-                        class="oh-muted"
+                        class="m-0 text-gh-muted"
                       >–</span>
                     </td>
                   </tr>
@@ -215,102 +220,3 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
   </GPanel>
 </template>
 
-<style scoped>
-.oh {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.oh-fit { align-self: flex-start; }
-.oh-head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.oh-title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.oh-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.oh-search { max-width: 24rem; }
-.oh-table-wrap {
-  overflow-x: auto;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.oh-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.oh-table th,
-.oh-table td {
-  padding: 12px 16px;
-  border-top: 1px solid var(--gh-line-soft);
-  text-align: left;
-  vertical-align: top;
-}
-.oh-table thead th {
-  border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.oh-name {
-  display: block;
-  font-weight: 600;
-}
-.oh-email {
-  display: block;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-  overflow-wrap: anywhere;
-}
-.oh-when { white-space: nowrap; }
-.oh-scopes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.oh-scopes code {
-  display: inline-block;
-  padding: 1px 6px;
-  border: 1px solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-pill);
-  font-size: 12px;
-}
-/* phones: each sign-in becomes a small block instead of a wide table */
-@media (max-width: 40rem) {
-  .oh-table,
-  .oh-table tbody { display: block; }
-  .oh-table thead { display: none; }
-  .oh-table tr {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 16px;
-    border-top: 1px solid var(--gh-line-soft);
-  }
-  .oh-table tbody tr:first-child { border-top: 0; }
-  .oh-table th,
-  .oh-table td {
-    padding: 0;
-    border-top: 0;
-  }
-  .oh-when { white-space: normal; color: var(--gh-text-muted); }
-}
-</style>

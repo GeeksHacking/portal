@@ -333,7 +333,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
     <template #body>
       <DefineActions v-slot="{ row, details }">
       <!-- the next step, with Details stacked under it -->
-      <span class="ex-step">
+      <span class="flex flex-col items-start gap-1.5 lg:group-data-[view=list]/list:items-end">
         <template v-if="row.hackathonCard">
           <Button
             v-if="!row.hackathonCard.status?.isParticipant"
@@ -415,23 +415,23 @@ function eventDateRange(start?: string | null, end?: string | null) {
       </Button>
       </DefineActions>
 
-      <div class="ex">
-        <header class="ex-head">
-          <h1 class="ex-head__title">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <header class="flex flex-col gap-2">
+          <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold wrap-anywhere">
             {{ user?.gitHubLogin ? `Welcome back, ${user.gitHubLogin}` : 'Explore' }}
           </h1>
-          <p class="ex-head__lead">
+          <p class="m-0 max-w-[65ch] text-gh-muted">
             Find hackathons and workshops, pick up where you left off, and jump into your events.
           </p>
         </header>
 
         <!-- search, filters, sort, view -->
         <section
-          class="ex-tools"
+          class="flex flex-col gap-3"
           aria-label="Search and filter events"
         >
-          <div class="ex-tools__row">
-            <InputGroup class="ex-tools__search">
+          <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <InputGroup class="lg:flex-[1_1_auto]">
               <InputGroupInput
                 v-model="searchQuery"
                 type="search"
@@ -443,7 +443,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
               </InputGroupAddon>
             </InputGroup>
             <Select v-model="activeAudience">
-              <SelectTrigger aria-label="Filter by whether you've joined" class="ex-tools__select">
+              <SelectTrigger aria-label="Filter by whether you've joined" class="lg:flex-[0_0_11rem]">
                 <Icon name="material-symbols:person-rounded" aria-hidden="true" />
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -458,7 +458,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
               </SelectContent>
             </Select>
             <Select v-model="activeSort">
-              <SelectTrigger aria-label="Sort events" class="ex-tools__select ex-tools__select--wide">
+              <SelectTrigger aria-label="Sort events" class="lg:flex-[0_0_14rem]">
                 <Icon name="material-symbols:swap-vert-rounded" aria-hidden="true" />
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -473,7 +473,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
               </SelectContent>
             </Select>
           </div>
-          <div class="ex-tools__row ex-tools__row--split">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Tabs v-model="eventTypeModel" :unmount-on-hide="false">
               <TabsList size="sm" aria-label="Event type">
                 <TabsTrigger
@@ -487,9 +487,9 @@ function eventDateRange(start?: string | null, end?: string | null) {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-            <div class="ex-tools__meta">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p
-                class="ex-tools__count"
+                class="m-0 text-sm text-gh-muted tabular-nums"
                 aria-live="polite"
               >
                 {{ visibleEvents.length }} of {{ eventRows.length }} events
@@ -523,15 +523,16 @@ function eventDateRange(start?: string | null, end?: string | null) {
         <!-- events -->
         <div
           v-if="isLoadingEvents"
-          class="ex-list"
-          :class="{ 'ex-list--cards': viewMode === 'card' }"
+          class="group/list m-0 list-none p-0 *:min-w-0"
+          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :data-view="viewMode"
           aria-busy="true"
         >
           <span class="sr-only">Loading events…</span>
           <Skeleton
             v-for="index in 4"
             :key="index"
-            class="ex-skeleton"
+            class="block h-[120px] rounded-gh-lg group-data-[view=card]/list:h-[260px]"
           />
         </div>
 
@@ -568,20 +569,22 @@ function eventDateRange(start?: string | null, end?: string | null) {
 
           <ul
             v-else
-            class="ex-list"
-            :class="{ 'ex-list--cards': viewMode === 'card' }"
+            class="group/list m-0 list-none p-0 *:min-w-0"
+            :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :data-view="viewMode"
           >
             <li
               v-for="row in visibleEvents"
               :key="row.key"
             >
+              <!-- registration left unfinished: a yellow edge so it stands out in the list -->
               <article
-                class="ex-event"
-                :class="{ 'ex-event--attention': row.needsAttention }"
+                class="grid h-full grid-cols-1 gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 group-data-[view=card]/list:grid-rows-[1fr_auto_auto] lg:group-data-[view=list]/list:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_auto] lg:group-data-[view=list]/list:items-center lg:group-data-[view=list]/list:gap-6"
+                :class="{ 'shadow-[inset_6px_0_0_var(--gh-accent)]': row.needsAttention }"
                 :aria-labelledby="`ex-${row.key}`"
               >
-                <div class="ex-event__main">
-                  <p class="ex-event__kind">
+                <div class="flex min-w-0 flex-col gap-2">
+                  <p class="m-0 inline-flex items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>*]:size-4 [&>*]:flex-none">
                     <Icon
                       :name="row.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
                       aria-hidden="true"
@@ -590,16 +593,16 @@ function eventDateRange(start?: string | null, end?: string | null) {
                   </p>
                   <h2
                     :id="`ex-${row.key}`"
-                    class="ex-event__name"
+                    class="m-0 font-display text-xl leading-[1.2] font-bold wrap-anywhere"
                   >
                     {{ row.name }}
                   </h2>
                   <GMarkdown
                     inline
                     :value="row.descriptionMarkdown"
-                    class="ex-event__desc"
+                    class="m-0 line-clamp-3 text-sm text-gh-muted lg:group-data-[view=list]/list:line-clamp-1"
                   />
-                  <div class="ex-event__badges">
+                  <div class="flex flex-wrap gap-1.5">
                     <Badge
                       v-if="row.hackathonCard"
                       :variant="badgeVariant(formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).tone)"
@@ -637,7 +640,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
                   </Alert>
                 </div>
 
-                <dl class="ex-event__meta">
+                <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
                   <div>
                     <dt class="sr-only">
                       When
@@ -664,7 +667,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
                   </div>
                 </dl>
 
-                <div class="ex-event__actions">
+                <div class="flex flex-wrap items-center gap-2 lg:group-data-[view=list]/list:justify-end">
                   <ReuseActions
                     :row="row"
                     :details="true"
@@ -682,16 +685,16 @@ function eventDateRange(start?: string | null, end?: string | null) {
           </DialogHeader>
           <div
             v-if="shownDetailsRow"
-            class="ex-details"
+            class="flex flex-col gap-3"
           >
-            <p class="ex-event__kind">
+            <p class="m-0 inline-flex items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>*]:size-4 [&>*]:flex-none">
               <Icon
                 :name="shownDetailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
                 aria-hidden="true"
               />
               {{ shownDetailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
             </p>
-            <dl class="ex-event__meta">
+            <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
               <div>
                 <dt class="sr-only">
                   When
@@ -720,12 +723,12 @@ function eventDateRange(start?: string | null, end?: string | null) {
             <GMarkdown
               :value="shownDetailsRow.descriptionMarkdown"
               :heading-level="3"
-              class="ex-details__desc"
+              class="mt-1 border-gh-t border-gh-line-soft pt-4"
             />
           </div>
 
           <DialogFooter v-if="shownDetailsRow">
-            <div class="ex-details__actions">
+            <div class="flex w-full flex-wrap justify-end gap-2">
               <ReuseActions :row="shownDetailsRow" />
             </div>
           </DialogFooter>
@@ -735,218 +738,3 @@ function eventDateRange(start?: string | null, end?: string | null) {
   </GPanel>
 </template>
 
-<style scoped>
-.ex {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.ex-head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ex-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.ex-head__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-
-/* toolbar */
-.ex-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ex-tools__row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-@media (min-width: 1024px) {
-  .ex-tools__row { flex-direction: row; align-items: center; }
-  .ex-tools__search { flex: 1 1 auto; }
-  .ex-tools__select { flex: 0 0 11rem; }
-  .ex-tools__select--wide { flex-basis: 14rem; }
-}
-.ex-tools__row--split {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.ex-tools__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.ex-tools__count {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* events */
-.ex-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ex-list--cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-@media (min-width: 640px) {
-  .ex-list--cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1280px) {
-  .ex-list--cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.ex-list > li { min-width: 0; }
-.ex-skeleton {
-  display: block;
-  height: 120px;
-  border-radius: var(--radius-gh-lg);
-}
-.ex-list--cards .ex-skeleton { height: 260px; }
-
-.ex-event {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  height: 100%;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-/* list rows: details | when & where | actions */
-@media (min-width: 1024px) {
-  .ex-list:not(.ex-list--cards) .ex-event {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) auto;
-    align-items: center;
-    gap: 24px;
-  }
-  .ex-list:not(.ex-list--cards) .ex-event__actions { justify-content: flex-end; }
-  .ex-list:not(.ex-list--cards) .ex-step { align-items: flex-end; }
-  .ex-list:not(.ex-list--cards) .ex-event__desc { -webkit-line-clamp: 1; line-clamp: 1; }
-}
-/* cards: actions pinned to the bottom */
-.ex-list--cards .ex-event { grid-template-rows: 1fr auto auto; }
-/* registration left unfinished: a yellow edge so it stands out in the list */
-.ex-event--attention {
-  box-shadow: inset 6px 0 0 var(--gh-accent);
-}
-
-.ex-event__main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.ex-event__kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ex-event__kind :deep(svg),
-.ex-event__kind > * { width: 16px; height: 16px; flex: none; }
-.ex-event__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.ex-event__desc {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-.ex-event__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ex-event__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-}
-.ex-event__meta dd {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ex-event__meta dd > :first-child {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-  color: var(--gh-text-muted);
-}
-.ex-details {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ex-details__desc {
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.ex-details__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  width: 100%;
-}
-.ex-event__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* the next-step button with Details stacked under it */
-.ex-step {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-</style>

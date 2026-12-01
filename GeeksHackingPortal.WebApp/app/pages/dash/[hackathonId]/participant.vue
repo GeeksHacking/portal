@@ -256,7 +256,7 @@ function getErrorStatusCode(error: unknown): number | null {
     </template>
 
     <template #body>
-      <div class="ps">
+      <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
         <Empty
           v-if="isLoading"
           role="status"
@@ -303,7 +303,7 @@ function getErrorStatusCode(error: unknown): number | null {
 
         <template v-else>
           <!-- where it stands -->
-          <header class="ps-head">
+          <header class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <GLabelStrip label="Hackathon" />
               <Badge
@@ -313,23 +313,23 @@ function getErrorStatusCode(error: unknown): number | null {
                 {{ stateContent.badge.label }}
               </Badge>
             </div>
-            <h1 class="ps-head__title">
+            <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold wrap-anywhere">
               {{ hackathon.name }}
             </h1>
           </header>
 
           <section
-            class="ps-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="ps-state-title"
           >
             <div class="flex flex-col gap-2">
               <h2
                 id="ps-state-title"
-                class="ps-card__title"
+                class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
               >
                 {{ stateContent.title }}
               </h2>
-              <p class="ps-card__text">
+              <p class="m-0 max-w-[65ch] text-gh-muted">
                 {{ stateContent.description }}
                 <template v-if="reviewedAtLabel && (registrationState === 'approved' || registrationState === 'rejected')">
                   Reviewed {{ reviewedAtLabel }}.
@@ -379,26 +379,26 @@ function getErrorStatusCode(error: unknown): number | null {
 
           <!-- the event -->
           <section
-            class="ps-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="ps-event-title"
           >
             <h2
               id="ps-event-title"
-              class="ps-card__title"
+              class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
             >
               About the event
             </h2>
             <GMarkdown
               v-if="hackathon.description"
               :value="hackathon.description"
-              class="ps-card__text ps-card__text--body"
+              class="m-0 max-w-[65ch] text-gh-text"
             />
-            <dl class="ps-facts">
+            <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:font-semibold [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
               <div>
                 <dt>When</dt>
                 <dd>
                   {{ when.dateLabel }}
-                  <span class="ps-facts__sub">{{ when.timeLabel }}</span>
+                  <span class="block text-sm font-normal text-gh-muted">{{ when.timeLabel }}</span>
                 </dd>
               </div>
               <div>
@@ -408,7 +408,7 @@ function getErrorStatusCode(error: unknown): number | null {
             </dl>
             <div
               v-if="hackathon.homepageUri"
-              class="ps-actions"
+              class="-my-2 mr-0 -ml-3 flex flex-wrap gap-2"
             >
               <Button
                 as-child
@@ -426,17 +426,17 @@ function getErrorStatusCode(error: unknown): number | null {
           <!-- organiser: review the participant in ?userId= -->
           <section
             v-if="isOrganizer && participantUserId"
-            class="ps-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="ps-review-title"
           >
             <div class="flex flex-col gap-2">
               <h2
                 id="ps-review-title"
-                class="ps-card__title"
+                class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
               >
                 Review this participant
               </h2>
-              <p class="ps-card__text">
+              <p class="m-0 max-w-[65ch] text-gh-muted">
                 As an organiser you can approve or reject this participant's application.
               </p>
             </div>
@@ -460,17 +460,17 @@ function getErrorStatusCode(error: unknown): number | null {
           <!-- withdraw -->
           <section
             v-if="isParticipant"
-            class="ps-withdraw"
+            class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-gh-lg border-gh border-dashed border-gh-line p-5"
             aria-labelledby="ps-withdraw-title"
           >
-            <div class="ps-withdraw__body">
+            <div class="min-w-0 flex-[1_1_18rem]">
               <h2
                 id="ps-withdraw-title"
-                class="ps-withdraw__title"
+                class="m-0 text-base font-bold"
               >
                 Can't make it?
               </h2>
-              <p class="ps-withdraw__text">
+              <p class="mt-1 mb-0 max-w-[60ch] text-sm text-gh-muted">
                 Withdraw to give up your place. If you're in a team, leave it first.
               </p>
             </div>
@@ -575,111 +575,3 @@ function getErrorStatusCode(error: unknown): number | null {
   </Dialog>
 </template>
 
-<style scoped>
-.ps {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
-}
-.ps-head {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ps-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.ps-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .ps-card { padding: 24px; }
-}
-.ps-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.ps-card__text {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ps-card__text--body {
-  color: var(--gh-text);
-}
-.ps-facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px 24px;
-  margin: 0;
-}
-@media (min-width: 640px) {
-  .ps-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.ps-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ps-facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.ps-facts__sub {
-  display: block;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--gh-text-muted);
-}
-.ps-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -8px 0 -8px -12px;
-}
-.ps-withdraw {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  padding: 20px;
-  border: var(--gh-border-width) dashed var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-}
-.ps-withdraw__body {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-.ps-withdraw__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.ps-withdraw__text {
-  max-width: 60ch;
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-</style>

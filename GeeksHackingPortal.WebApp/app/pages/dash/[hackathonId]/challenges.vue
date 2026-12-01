@@ -228,10 +228,10 @@ async function confirmDelete() {
     </template>
 
     <template #body>
-      <div class="ch">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <p
           v-if="challenges.length"
-          class="ch-muted"
+          class="m-0 text-gh-muted"
         >
           {{ challenges.length }} {{ challenges.length === 1 ? 'challenge' : 'challenges' }} · {{ publishedCount }} published.
           Participants only see published ones.
@@ -248,13 +248,13 @@ async function confirmDelete() {
 
         <div
           v-if="isLoading"
-          class="ch-list"
+          class="m-0 flex list-none flex-col gap-3 p-0"
           aria-busy="true"
         >
           <Skeleton
             v-for="i in 3"
             :key="i"
-            class="ch-skeleton"
+            class="block h-[120px]"
           />
         </div>
 
@@ -281,24 +281,24 @@ async function confirmDelete() {
 
         <ul
           v-else
-          class="ch-list"
+          class="m-0 flex list-none flex-col gap-3 p-0"
         >
           <li
             v-for="challenge in challenges"
             :key="challenge.id"
-            class="ch-card"
+            class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 rounded-gh-lg border-gh border-gh-line bg-gh-surface px-6 py-5"
           >
-            <div class="ch-card__main">
+            <div class="flex min-w-0 flex-[1_1_24rem] flex-col gap-1.5">
               <p
                 v-if="challenge.sponsor"
-                class="ch-card__sponsor"
+                class="m-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase"
               >
                 {{ challenge.sponsor }}
               </p>
-              <h2 class="ch-card__title">
+              <h2 class="m-0 font-display text-gh-h3 leading-tight font-bold wrap-anywhere">
                 {{ challenge.title || 'Untitled challenge' }}
               </h2>
-              <div class="ch-card__meta">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gh-muted">
                 <Badge
                   :variant="badgeVariant(challenge.isPublished ? 'ok' : 'neutral')"
                   size="sm"
@@ -312,12 +312,12 @@ async function confirmDelete() {
               </div>
               <p
                 v-if="challenge.description"
-                class="ch-card__desc"
+                class="mt-1 mb-0 line-clamp-2 whitespace-pre-line"
               >
                 {{ challenge.description }}
               </p>
             </div>
-            <div class="ch-card__actions">
+            <div class="flex items-center gap-1">
               <Button
                 variant="secondary"
                 size="sm"
@@ -349,7 +349,7 @@ async function confirmDelete() {
           </DialogHeader>
           <form
             id="ch-form"
-            class="ch-form"
+            class="flex flex-col gap-5"
             novalidate
             @submit.prevent="save"
           >
@@ -392,25 +392,25 @@ async function confirmDelete() {
             </Field>
 
             <fieldset
-              class="ch-rule"
+              class="m-0 flex flex-col gap-2 border-0 p-0"
               :aria-describedby="errors.count || errors.rule ? 'ch-rule-error' : 'ch-rule-hint'"
             >
-              <legend class="ch-rule__legend">
+              <legend class="p-0 text-sm font-semibold">
                 Who can pick it
               </legend>
               <p
                 id="ch-rule-hint"
-                class="ch-muted ch-rule__hint"
+                class="m-0 text-sm text-gh-muted"
               >
                 Checked when a team submits: teams that don't qualify can't submit to this challenge.
               </p>
               <div
                 v-for="option in ruleOptions"
                 :key="option.kind"
-                class="ch-rule__option"
-                :class="{ 'is-on': rule.kind === option.kind }"
+                class="flex min-h-12 flex-wrap items-center gap-2 rounded-gh border-gh px-3 py-1.5"
+                :class="rule.kind === option.kind ? 'border-gh-line' : 'border-gh-line-soft'"
               >
-                <label class="ch-rule__label">
+                <label class="inline-flex cursor-pointer items-center gap-2.5 [&_input]:m-0 [&_input]:size-[18px] [&_input]:accent-gh-text">
                   <input
                     v-model="rule.kind"
                     type="radio"
@@ -425,7 +425,7 @@ async function confirmDelete() {
                     type="number"
                     min="1"
                     inputmode="numeric"
-                    class="ch-rule__count min-h-[34px] px-2.5 text-[13px]"
+                    class="w-22 min-h-[34px] px-2.5 text-gh-sm"
                     :disabled="rule.kind !== option.kind"
                     :aria-label="`Number of ${option.unit.split(' ')[0]}`"
                     :aria-invalid="rule.kind === option.kind && !!errors.count || undefined"
@@ -436,11 +436,11 @@ async function confirmDelete() {
 
               <div
                 v-if="rule.kind === 'custom'"
-                class="ch-rule__custom"
+                class="flex flex-col gap-2 border-l-3 border-gh-line-soft pl-3"
               >
                 <Textarea
                   v-model="rule.expression"
-                  class="ch-rule__code min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
+                  class="font-mono text-sm min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
                   aria-label="Custom rule (JavaScript)"
                   placeholder="e.g. teamSize >= 3 && currentTeamsInChallenge < 10"
                   spellcheck="false"
@@ -448,10 +448,10 @@ async function confirmDelete() {
                   autocomplete="off"
                   :aria-invalid="!!errors.rule || undefined"
                 />
-                <p class="ch-muted ch-rule__vars">
+                <p class="m-0 text-sm text-gh-muted [&_code]:font-mono [&_code]:text-gh-text">
                   A JavaScript expression that must be <code>true</code> for a team to submit. You can use:
                 </p>
-                <ul class="ch-rule__varlist">
+                <ul class="m-0 flex flex-col gap-0.5 pl-[18px] text-sm text-gh-muted [&_code]:font-mono [&_code]:text-gh-text">
                   <li
                     v-for="variable in CHALLENGE_RULE_VARIABLES"
                     :key="variable.name"
@@ -463,17 +463,17 @@ async function confirmDelete() {
               <p
                 v-if="errors.count || errors.rule"
                 id="ch-rule-error"
-                class="ch-error"
+                class="m-0 text-sm text-gh-err"
               >
                 {{ errors.count || errors.rule }}
               </p>
             </fieldset>
 
-            <Label class="items-start gap-2.5 text-[15px] font-normal">
+            <Label class="items-start gap-2.5 text-gh-md font-normal">
               <Checkbox v-model="form.isPublished" />
               <span class="grid gap-0.5">
                 <span>Published</span>
-                <span class="text-[13px] text-gh-muted">Participants can see it and teams can pick it.</span>
+                <span class="text-gh-sm text-gh-muted">Participants can see it and teams can pick it.</span>
               </span>
             </Label>
 
@@ -517,7 +517,7 @@ async function confirmDelete() {
           </DialogHeader>
           <p
             v-if="deleting && (teamCountById.get(deleting.id ?? '') ?? 0) > 0"
-            class="ch-delete-note"
+            class="mt-0 mb-3"
           >
             {{ teamCountLabel(deleting) }} picked it.
           </p>
@@ -554,162 +554,3 @@ async function confirmDelete() {
   </GPanel>
 </template>
 
-<style scoped>
-.ch {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-.ch-muted {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ch-error {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-err);
-}
-.ch-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-skeleton {
-  display: block;
-  height: 120px;
-}
-.ch-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding: 20px 24px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.ch-card__main {
-  display: flex;
-  flex: 1 1 24rem;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.ch-card__sponsor {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ch-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.ch-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.ch-card__desc {
-  display: -webkit-box;
-  margin: 4px 0 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: pre-line;
-}
-.ch-card__actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* form */
-.ch-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.ch-rule {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.ch-rule__legend {
-  padding: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ch-rule__hint { font-size: 14px; }
-.ch-rule__option {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 6px 12px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-}
-.ch-rule__option.is-on { border-color: var(--gh-line); }
-.ch-rule__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-.ch-rule__label input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--gh-text);
-}
-.ch-rule__count { width: 5.5rem; }
-.ch-rule__custom {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-left: 12px;
-  border-left: 3px solid var(--gh-line-soft);
-}
-.ch-rule__code :deep(textarea) {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 14px;
-}
-.ch-rule__vars { font-size: 14px; }
-.ch-rule__varlist {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding-left: 18px;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.ch-rule__varlist code,
-.ch-rule__vars code {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  color: var(--gh-text);
-}
-.ch-delete-note { margin: 0 0 12px; }
-</style>

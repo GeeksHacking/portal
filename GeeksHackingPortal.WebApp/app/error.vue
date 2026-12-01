@@ -42,39 +42,39 @@ function retry() {
 </script>
 
 <template>
-  <main class="gh-error">
-    <div class="gh-error__card">
+  <main class="grid min-h-dvh place-items-center bg-gh-bg px-4 py-6 font-body tracking-gh text-gh-text">
+    <div class="flex w-full max-w-[520px] flex-col items-start gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface px-7 py-8">
       <GLogo
         :wordmark="false"
         size="md"
         decorative
       />
-      <div class="gh-error__head">
+      <div class="flex w-full items-end gap-[18px] border-t-2 border-gh-text pt-3">
         <span
-          class="gh-error__code"
+          class="flex-none font-display text-gh-numeral leading-[0.8] font-semibold max-[480px]:text-gh-display"
           aria-hidden="true"
         >{{ code }}</span>
-        <div class="gh-error__titles">
+        <div class="flex min-w-0 flex-col items-start gap-2">
           <GLabelStrip
             size="sm"
             :label="`Error ${code}`"
           />
-          <h1 class="gh-error__title">
+          <h1 class="m-0 font-display text-[28px] leading-[1.15] font-bold max-[480px]:text-2xl max-[480px]:leading-[1.15]">
             {{ copy.title }}
           </h1>
         </div>
       </div>
-      <p class="gh-error__body">
+      <p class="m-0 max-w-[60ch] text-gh-md leading-[1.55] text-gh-muted">
         {{ copy.body }}
       </p>
       <details
         v-if="details"
-        class="gh-error__details"
+        class="w-full text-gh-sm text-gh-muted"
       >
-        <summary>Details</summary>
-        <code>{{ details }}</code>
+        <summary class="cursor-pointer font-semibold text-gh-text focus-visible:rounded-[2px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">Details</summary>
+        <code class="mt-2 block rounded-gh-sm bg-gh-sunken px-3 py-2.5 font-mono text-xs tracking-normal wrap-anywhere text-gh-text">{{ details }}</code>
       </details>
-      <div class="gh-error__actions">
+      <div class="flex flex-wrap gap-3">
         <Button
           @click="goHome"
         >
@@ -93,99 +93,3 @@ function retry() {
   </main>
 </template>
 
-<style scoped>
-.gh-error {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  padding: 24px 16px;
-  background: var(--gh-bg);
-  color: var(--gh-text);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.gh-error__card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 20px;
-  width: 100%;
-  max-width: 520px;
-  padding: 32px 28px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.gh-error__head {
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-  padding-top: 12px;
-  border-top: 2px solid var(--gh-text);
-  width: 100%;
-}
-.gh-error__code {
-  flex: none;
-  font-family: var(--font-display);
-  font-size: 72px;
-  font-weight: 600;
-  line-height: 0.8;
-}
-.gh-error__titles {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-.gh-error__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-.gh-error__body {
-  margin: 0;
-  max-width: 60ch;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--gh-text-muted);
-}
-.gh-error__details {
-  width: 100%;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.gh-error__details summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--gh-text);
-}
-.gh-error__details summary:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.gh-error__details code {
-  display: block;
-  margin-top: 8px;
-  padding: 10px 12px;
-  overflow-wrap: anywhere;
-  border-radius: var(--radius-gh-sm);
-  background: var(--gh-surface-sunken);
-  color: var(--gh-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0;
-}
-.gh-error__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-@media (max-width: 480px) {
-  .gh-error__code { font-size: 56px; }
-  .gh-error__title { font-size: 24px; }
-}
-</style>

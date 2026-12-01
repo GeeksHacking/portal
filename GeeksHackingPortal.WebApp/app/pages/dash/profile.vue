@@ -106,12 +106,12 @@ function handleSubmit(event: Event) {
     </template>
 
     <template #body>
-      <div class="pf">
-        <header class="pf-head">
-          <h1 class="pf-head__title">
+      <div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <header class="flex flex-col gap-2">
+          <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold">
             Your profile
           </h1>
-          <p class="pf-head__lead">
+          <p class="m-0 max-w-[65ch] text-gh-muted">
             Your name belongs to your account, not to one registration. Changes apply to every hackathon and workshop you join.
           </p>
         </header>
@@ -139,27 +139,27 @@ function handleSubmit(event: Event) {
         <template v-else>
           <!-- name -->
           <section
-            class="pf-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="pf-name-title"
           >
             <div class="flex flex-col gap-1">
               <h2
                 id="pf-name-title"
-                class="pf-card__title"
+                class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
               >
                 Your name
               </h2>
-              <p class="pf-card__text">
+              <p class="m-0 text-gh-muted">
                 Organisers see it on registrations and check-in, and it's used in event emails.
               </p>
             </div>
 
             <form
-              class="pf-form"
+              class="flex flex-col gap-5"
               novalidate
               @submit.prevent="handleSubmit"
             >
-              <div class="pf-form__names">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field :data-invalid="!!firstNameError || undefined">
                   <FieldLabel :for="`${uid}-first-name`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
                   <Input
@@ -197,7 +197,7 @@ function handleSubmit(event: Event) {
                 <AlertDescription>{{ saveError }}</AlertDescription>
               </Alert>
 
-              <div class="pf-form__actions">
+              <div class="flex flex-wrap justify-end gap-2">
                 <Button
                   v-if="isDirty"
                   variant="ghost"
@@ -220,31 +220,31 @@ function handleSubmit(event: Event) {
 
           <!-- from GitHub -->
           <section
-            class="pf-card"
+            class="flex min-w-0 flex-col gap-5 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
             aria-labelledby="pf-account-title"
           >
-            <div class="pf-account">
+            <div class="flex items-center gap-4">
               <img
                 v-if="user.gitHubLogin"
                 :src="`https://github.com/${user.gitHubLogin}.png?size=128`"
                 alt=""
-                class="pf-account__avatar"
+                class="size-14 flex-none rounded-full border-gh border-gh-line bg-gh-line-soft"
                 width="56"
                 height="56"
               >
               <div class="flex min-w-0 flex-col gap-1">
                 <h2
                   id="pf-account-title"
-                  class="pf-card__title"
+                  class="m-0 font-display text-gh-h3 leading-[1.2] font-bold"
                 >
                   Account
                 </h2>
-                <p class="pf-card__text">
+                <p class="m-0 text-gh-muted">
                   These come from your GitHub account. Change them on GitHub.
                 </p>
               </div>
             </div>
-            <dl class="pf-facts">
+            <dl class="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:font-semibold [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
               <div>
                 <dt>GitHub</dt>
                 <dd>
@@ -253,7 +253,7 @@ function handleSubmit(event: Event) {
                     :href="`https://github.com/${user.gitHubLogin}`"
                     target="_blank"
                     rel="noopener"
-                    class="pf-link"
+                    class="text-inherit underline underline-offset-3 hover:decoration-2 focus-visible:rounded-[2px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                   >@{{ user.gitHubLogin }}<span class="sr-only"> (opens in a new tab)</span></a>
                   <span v-else>Not available</span>
                 </dd>
@@ -270,118 +270,3 @@ function handleSubmit(event: Event) {
   </GPanel>
 </template>
 
-<style scoped>
-.pf {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 42rem;
-  margin: 0 auto;
-}
-.pf-head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pf-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-}
-.pf-head__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.pf-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .pf-card { padding: 24px; }
-}
-.pf-card__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.pf-card__text {
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.pf-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.pf-form__names {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-@media (min-width: 640px) {
-  .pf-form__names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.pf-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.pf-account {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.pf-account__avatar {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: 999px;
-  background: var(--gh-line-soft);
-}
-.pf-facts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px 24px;
-  margin: 0;
-}
-@media (min-width: 640px) {
-  .pf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.pf-facts dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.pf-facts dd {
-  margin: 2px 0 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.pf-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pf-link:hover { text-decoration-thickness: 2px; }
-.pf-link:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-</style>

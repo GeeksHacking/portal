@@ -321,7 +321,7 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
     </template>
 
     <template #body>
-      <div class="pq">
+      <div class="mx-auto flex w-full max-w-352 flex-col gap-4">
         <Alert
           v-if="participantsError && !participants.length"
           variant="destructive"
@@ -341,12 +341,12 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
         </Alert>
 
         <!-- toolbar -->
-        <div class="pq-toolbar">
+        <div class="flex flex-col gap-3">
           <Tabs v-model="filterModel" :unmount-on-hide="false">
             <TabsList
               size="sm"
               aria-label="Show participants"
-              class="pq-toolbar__filters"
+              class="max-w-full overflow-x-auto"
             >
               <TabsTrigger
                 v-for="item in filterTabs"
@@ -359,8 +359,8 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <div class="pq-toolbar__row">
-            <InputGroup class="pq-toolbar__search">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <InputGroup class="flex-[1_1_18rem]">
               <InputGroupInput
                 v-model="searchQuery"
                 type="search"
@@ -371,9 +371,9 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
                 <Icon name="material-symbols:search-rounded" aria-hidden="true" />
               </InputGroupAddon>
             </InputGroup>
-            <div class="pq-toolbar__sort">
+            <div class="flex items-center gap-1">
               <Select v-model="sortModel">
-                <SelectTrigger aria-label="Sort by" class="pq-toolbar__select">
+                <SelectTrigger aria-label="Sort by" class="w-36">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
@@ -420,13 +420,13 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
           <template #list>
             <div
               v-if="isLoadingParticipants"
-              class="pq-box pq-box--loading"
+              class="flex flex-col gap-2 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-3"
               aria-busy="true"
             >
               <Skeleton
                 v-for="i in 6"
                 :key="i"
-                class="pq-skeleton"
+                class="block h-[52px]"
               />
             </div>
 
@@ -468,34 +468,34 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
             <div
               v-else-if="viewMode === 'list'"
               v-bind="containerProps"
-              class="pq-box pq-scroll"
+              class="max-h-[min(70vh,42rem)] overflow-y-auto rounded-gh-lg border-gh border-gh-line bg-gh-surface lg:max-h-[calc(100dvh-8.5rem)]"
             >
               <ul
                 v-bind="wrapperProps"
-                class="pq-list"
+                class="m-0 list-none p-0 *:h-[76px] *:border-gh-t *:border-gh-line-soft *:first:border-t-0"
                 :aria-label="`${visibleParticipants.length} participants`"
               >
+                <!-- picked: the highlight surface + edge (pale yellow in light, yellow edge in dark) -->
                 <li
                   v-for="{ data: p, index } in virtualRows"
                   :key="p.id ?? index"
                 >
                   <button
                     type="button"
-                    class="pq-row"
-                    :class="{ 'is-selected': p.id === selectedId }"
+                    class="flex h-full w-full cursor-pointer items-center justify-between gap-3 border-0 border-l-4 border-transparent bg-transparent px-4 text-left text-inherit transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gh-focus aria-[current=true]:border-l-gh-highlight-edge aria-[current=true]:bg-gh-highlight aria-[current=true]:text-gh-highlight-ink"
                     :aria-current="p.id === selectedId ? 'true' : undefined"
                     @click="select(p.id)"
                   >
-                    <span class="pq-row__main">
-                      <span class="pq-row__name">{{ p.name || 'Unnamed participant' }}</span>
-                      <span class="pq-row__meta">
+                    <span class="flex min-w-0 flex-col gap-0.5">
+                      <span class="truncate font-bold">{{ p.name || 'Unnamed participant' }}</span>
+                      <span class="truncate text-sm text-gh-muted in-aria-[current=true]:text-inherit">
                         {{ p.teamName || 'No team' }}
                         <template v-if="applicationTimeOf(p)">
                           · applied {{ waitedFor(applicationTimeOf(p)) }}
                         </template>
                       </span>
                     </span>
-                    <span class="pq-row__badges">
+                    <span class="flex shrink-0 items-center gap-1">
                       <Badge
                         v-if="isReviewOverdue(p)"
                         variant="destructive"
@@ -526,19 +526,19 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
               manual-sort
               :virtualize="{ estimateSize: 64, overscan: 12 }"
               caption="Participants and their registration answers"
-              class="pq-table"
+              class="max-h-[calc(100dvh-12rem)]"
             >
               <template #name-cell="{ row }">
                 <button
                   type="button"
-                  class="pq-name-link"
+                  class="cursor-pointer border-0 bg-transparent p-0 text-left font-bold text-inherit underline underline-offset-3 focus-visible:rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                   @click="select(row.original.id)"
                 >
                   {{ row.original.name }}
                 </button>
               </template>
               <template #status-cell="{ row }">
-                <span class="pq-table__badges">
+                <span class="flex shrink-0 items-center gap-1">
                   <Badge
                     :variant="badgeVariant(reviewStateBadge[row.original.state as ReviewState].tone, row.original.state === 'pending' ? 'solid' : 'soft')"
                     size="sm"
@@ -590,142 +590,3 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
   </GPanel>
 </template>
 
-<style scoped>
-.pq {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 88rem;
-  margin: 0 auto;
-}
-
-.pq-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.pq-toolbar__filters { max-width: 100%; overflow-x: auto; }
-.pq-toolbar__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.pq-toolbar__search { flex: 1 1 18rem; }
-.pq-toolbar__sort {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.pq-toolbar__select { width: 9rem; }
-
-.pq-box {
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.pq-box--loading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-}
-.pq-skeleton {
-  display: block;
-  height: 52px;
-}
-.pq-scroll {
-  max-height: min(70vh, 42rem);
-  overflow-y: auto;
-}
-@media (min-width: 1024px) {
-  .pq-scroll { max-height: calc(100dvh - 8.5rem); }
-}
-.pq-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.pq-list > li {
-  height: 76px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.pq-list > li:first-child { border-top: 0; }
-
-.pq-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  height: 100%;
-  padding: 0 16px;
-  border: 0;
-  border-left: 4px solid transparent;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--gh-dur-fast) var(--ease-gh);
-}
-.pq-row:hover { background: var(--gh-ghost-hover); }
-.pq-row:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: -2px;
-}
-/* picked: the highlight surface + edge (pale yellow in light, yellow edge in dark) */
-.pq-row.is-selected {
-  border-left-color: var(--gh-highlight-edge);
-  background: var(--gh-highlight);
-  color: var(--gh-highlight-ink);
-}
-.pq-row.is-selected .pq-row__meta { color: inherit; }
-.pq-row__main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.pq-row__name,
-.pq-row__meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pq-row__name { font-weight: 700; }
-.pq-row__meta {
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.pq-row__badges,
-.pq-table__badges {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pq-row { transition: none; }
-}
-
-.pq-table { max-height: calc(100dvh - 12rem); }
-.pq-name-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.pq-name-link:focus-visible {
-  outline: 2px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-</style>

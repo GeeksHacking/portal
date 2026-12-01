@@ -64,7 +64,7 @@ async function refresh() {
         <template #right>
           <span
             v-if="analyticsQuery.dataUpdatedAt.value"
-            class="ws-updated"
+            class="text-gh-sm text-gh-muted"
           >Updated {{ new Date(analyticsQuery.dataUpdatedAt.value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }}</span>
           <Button
             variant="secondary"
@@ -80,7 +80,7 @@ async function refresh() {
     </template>
 
     <template #body>
-      <div class="ws">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <Alert
           v-if="analyticsQuery.error.value && !a"
           variant="destructive"
@@ -90,7 +90,7 @@ async function refresh() {
           <AlertDescription>{{ getApiErrorMessage(analyticsQuery.error.value, 'Refresh to try again.') }}</AlertDescription>
         </Alert>
 
-        <div class="ws-tiles">
+        <div class="grid grid-cols-2 gap-4 min-[60rem]:grid-cols-4">
           <GStatTile
             label="Registered"
             :value="registered"
@@ -127,8 +127,8 @@ async function refresh() {
 
         <div
           v-if="!isLoading && a"
-          class="ws-grid"
-          :class="{ 'is-refreshing': isRefreshing }"
+          class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-6 transition-opacity duration-(--gh-dur-fast) ease-gh"
+          :class="{ 'opacity-60': isRefreshing }"
         >
           <OrganizersStatsCard
             id="ws-signups"
@@ -169,30 +169,3 @@ async function refresh() {
   </GPanel>
 </template>
 
-<style scoped>
-.ws {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.ws-updated {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.ws-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (min-width: 60rem) { .ws-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ws-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
-  gap: 24px;
-  transition: opacity var(--gh-dur-fast) var(--ease-gh);
-}
-.ws-grid.is-refreshing { opacity: 0.6; }
-</style>

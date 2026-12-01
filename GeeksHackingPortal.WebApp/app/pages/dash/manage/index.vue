@@ -506,7 +506,7 @@ useHead({ title: 'Workspace' })
       <!-- quieter links, stacked: View page (or Website) above Details -->
       <span
         v-if="((row.kind === 'workshop' || row.isOrganizing) && (hasViewPage(row) || row.homepageUri)) || (details && row.hasMoreDetails)"
-        class="ws-links"
+        class="flex flex-col items-start gap-0.5 lg:group-data-[view=list]/list:items-end"
       >
         <template v-if="row.kind === 'workshop' || row.isOrganizing">
           <Button
@@ -547,19 +547,19 @@ useHead({ title: 'Workspace' })
       </span>
       </DefineActions>
 
-      <div class="ws">
-        <header class="ws-head">
-          <div class="ws-head__text">
-            <h1 class="ws-head__title">
+      <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div class="flex min-w-0 flex-[1_1_28rem] flex-col gap-2">
+            <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold">
               Your events
             </h1>
-            <p class="ws-head__lead">
+            <p class="m-0 max-w-[65ch] text-gh-muted">
               Every hackathon and workshop you run, drafts included. Open one to manage participants, check-ins and more.
             </p>
           </div>
           <div
             v-if="isAdmin"
-            class="ws-head__actions"
+            class="flex flex-wrap gap-2"
           >
             <Button
               as-child
@@ -581,7 +581,7 @@ useHead({ title: 'Workspace' })
           </div>
         </header>
 
-        <div class="ws-stats">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <GStatTile
             label="Events"
             :value="stats.total"
@@ -612,11 +612,11 @@ useHead({ title: 'Workspace' })
 
         <!-- search, filters, sort, view -->
         <section
-          class="ws-tools"
+          class="flex flex-col gap-3"
           aria-label="Search and filter events"
         >
-          <div class="ws-tools__row">
-            <InputGroup class="ws-tools__search">
+          <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <InputGroup class="lg:flex-[1_1_auto]">
               <InputGroupInput
                 v-model="searchQuery"
                 type="search"
@@ -628,7 +628,7 @@ useHead({ title: 'Workspace' })
               </InputGroupAddon>
             </InputGroup>
             <Select v-model="activeLifecycle">
-              <SelectTrigger aria-label="Filter by time" class="ws-tools__select">
+              <SelectTrigger aria-label="Filter by time" class="lg:flex-[0_0_12rem]">
                 <Icon name="material-symbols:calendar-today-rounded" aria-hidden="true" />
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -643,7 +643,7 @@ useHead({ title: 'Workspace' })
               </SelectContent>
             </Select>
             <Select v-model="activePublishState">
-              <SelectTrigger aria-label="Filter by published or draft" class="ws-tools__select">
+              <SelectTrigger aria-label="Filter by published or draft" class="lg:flex-[0_0_12rem]">
                 <Icon name="material-symbols:public" aria-hidden="true" />
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -658,7 +658,7 @@ useHead({ title: 'Workspace' })
               </SelectContent>
             </Select>
             <Select v-model="activeInvolvement">
-              <SelectTrigger aria-label="Filter by your involvement" class="ws-tools__select">
+              <SelectTrigger aria-label="Filter by your involvement" class="lg:flex-[0_0_12rem]">
                 <Icon name="material-symbols:person-rounded" aria-hidden="true" />
                 <SelectValue placeholder="Select" />
               </SelectTrigger>
@@ -673,7 +673,7 @@ useHead({ title: 'Workspace' })
               </SelectContent>
             </Select>
           </div>
-          <div class="ws-tools__row ws-tools__row--split">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Tabs v-model="eventTypeModel" :unmount-on-hide="false">
               <TabsList size="sm" aria-label="Event type">
                 <TabsTrigger
@@ -687,9 +687,9 @@ useHead({ title: 'Workspace' })
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-            <div class="ws-tools__meta">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p
-                class="ws-tools__count"
+                class="m-0 text-sm text-gh-muted tabular-nums"
                 aria-live="polite"
               >
                 {{ visibleEvents.length }} of {{ eventRows.length }} events
@@ -706,7 +706,7 @@ useHead({ title: 'Workspace' })
               <Select v-model="activeSort">
                 <SelectTrigger
                   aria-label="Sort events"
-                  class="ws-tools__sort"
+                  class="w-56"
                   size="sm"
                 >
                   <Icon name="material-symbols:swap-vert-rounded" aria-hidden="true" />
@@ -742,15 +742,16 @@ useHead({ title: 'Workspace' })
         <!-- events -->
         <div
           v-if="isLoadingEvents"
-          class="ws-list"
-          :class="{ 'ws-list--cards': viewMode === 'card' }"
+          class="group/list m-0 list-none p-0 *:min-w-0"
+          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :data-view="viewMode"
           aria-busy="true"
         >
           <span class="sr-only">Loading events…</span>
           <Skeleton
             v-for="index in 4"
             :key="index"
-            class="ws-skeleton"
+            class="block h-[120px] rounded-gh-lg group-data-[view=card]/list:h-[260px]"
           />
         </div>
 
@@ -798,20 +799,22 @@ useHead({ title: 'Workspace' })
 
         <ul
           v-else
-          class="ws-list"
-          :class="{ 'ws-list--cards': viewMode === 'card' }"
+          class="group/list m-0 list-none p-0 *:min-w-0"
+          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :data-view="viewMode"
         >
           <li
             v-for="row in visibleEvents"
             :key="row.key"
           >
+            <!-- drafts and unfinished registrations get a yellow edge -->
             <article
-              class="ws-event"
-              :class="{ 'ws-event--attention': row.needsAttention }"
+              class="grid h-full grid-cols-1 gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 group-data-[view=card]/list:grid-rows-[1fr_auto_auto] lg:group-data-[view=list]/list:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_auto] lg:group-data-[view=list]/list:items-center lg:group-data-[view=list]/list:gap-6"
+              :class="{ 'shadow-[inset_6px_0_0_var(--gh-accent)]': row.needsAttention }"
               :aria-labelledby="`ws-${row.key}`"
             >
-              <div class="ws-event__main">
-                <p class="ws-event__kind">
+              <div class="flex min-w-0 flex-col gap-2">
+                <p class="m-0 inline-flex flex-wrap items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>:first-child]:size-4 [&>:first-child]:flex-none">
                   <Icon
                     :name="row.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
                     aria-hidden="true"
@@ -819,12 +822,12 @@ useHead({ title: 'Workspace' })
                   {{ row.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
                   <span
                     v-if="row.shortCode"
-                    class="ws-event__code"
+                    class="font-semibold tracking-normal normal-case"
                   >· {{ row.shortCode }}</span>
                 </p>
                 <h2
                   :id="`ws-${row.key}`"
-                  class="ws-event__name"
+                  class="m-0 font-display text-xl leading-[1.2] font-bold wrap-anywhere"
                 >
                   {{ row.name || 'Untitled event' }}
                 </h2>
@@ -832,9 +835,9 @@ useHead({ title: 'Workspace' })
                   v-if="row.descriptionMarkdown"
                   inline
                   :value="row.descriptionMarkdown"
-                  class="ws-event__desc"
+                  class="m-0 line-clamp-3 text-sm text-gh-muted lg:group-data-[view=list]/list:line-clamp-1"
                 />
-                <div class="ws-event__badges">
+                <div class="flex flex-wrap gap-1.5">
                   <Badge
                     :variant="badgeVariant(row.isPublished ? 'ok' : 'pending', row.isPublished ? 'soft' : 'solid')"
                   >
@@ -864,7 +867,7 @@ useHead({ title: 'Workspace' })
                 </div>
               </div>
 
-              <dl class="ws-event__meta">
+              <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
                 <div>
                   <dt class="sr-only">
                     When
@@ -893,21 +896,21 @@ useHead({ title: 'Workspace' })
                   <dt class="sr-only">
                     Places
                   </dt>
-                  <dd class="ws-cap">
+                  <dd>
                     <Icon
                       name="material-symbols:group-rounded"
                       aria-hidden="true"
                     />
-                    <span class="ws-cap__body">
+                    <span class="flex min-w-0 flex-[1_1_auto] flex-col gap-1.5">
                       <span>{{ capacity(row).label }}</span>
                       <span
                         v-if="capacity(row).known"
-                        class="ws-cap__track"
+                        class="block h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-gh-viz-track"
                         role="img"
                         :aria-label="`${capacity(row).percent}% full`"
                       >
                         <span
-                          class="ws-cap__bar"
+                          class="block h-full rounded-full bg-gh-viz-1"
                           :style="{ width: `${capacity(row).percent}%` }"
                         />
                       </span>
@@ -916,7 +919,7 @@ useHead({ title: 'Workspace' })
                 </div>
               </dl>
 
-              <div class="ws-event__actions">
+              <div class="flex flex-wrap items-center gap-2 lg:group-data-[view=list]/list:max-w-68 lg:group-data-[view=list]/list:justify-end">
                 <ReuseActions
                   :row="row"
                   :details="true"
@@ -928,7 +931,7 @@ useHead({ title: 'Workspace' })
 
         <p
           v-if="!isLoadingEvents && stats.attention && activeSort !== 'attention'"
-          class="ws-foot"
+          class="m-0 flex justify-center"
         >
           <Button
             variant="ghost"
@@ -947,9 +950,9 @@ useHead({ title: 'Workspace' })
           </DialogHeader>
           <div
             v-if="shownDetailsRow"
-            class="ws-details"
+            class="flex flex-col gap-3"
           >
-            <p class="ws-event__kind">
+            <p class="m-0 inline-flex flex-wrap items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>:first-child]:size-4 [&>:first-child]:flex-none">
               <Icon
                 :name="shownDetailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
                 aria-hidden="true"
@@ -957,10 +960,10 @@ useHead({ title: 'Workspace' })
               {{ shownDetailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
               <span
                 v-if="shownDetailsRow.shortCode"
-                class="ws-event__code"
+                class="font-semibold tracking-normal normal-case"
               >· {{ shownDetailsRow.shortCode }}</span>
             </p>
-            <dl class="ws-event__meta">
+            <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
               <div>
                 <dt class="sr-only">
                   When
@@ -989,12 +992,12 @@ useHead({ title: 'Workspace' })
             <GMarkdown
               :value="shownDetailsRow.descriptionMarkdown"
               :heading-level="3"
-              class="ws-details__desc"
+              class="mt-1 border-gh-t border-gh-line-soft pt-4"
             />
           </div>
 
           <DialogFooter v-if="shownDetailsRow">
-            <div class="ws-details__actions">
+            <div class="flex w-full flex-wrap justify-end gap-2">
               <ReuseActions :row="shownDetailsRow" />
             </div>
           </DialogFooter>
@@ -1004,274 +1007,3 @@ useHead({ title: 'Workspace' })
   </GPanel>
 </template>
 
-<style scoped>
-.ws {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 80rem;
-  margin: 0 auto;
-}
-.ws-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 24px;
-}
-.ws-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 28rem;
-}
-.ws-head__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4.5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-}
-.ws-head__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ws-head__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ws-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (min-width: 1024px) {
-  .ws-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-/* toolbar */
-.ws-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ws-tools__row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-@media (min-width: 1024px) {
-  .ws-tools__row { flex-direction: row; align-items: center; }
-  .ws-tools__search { flex: 1 1 auto; }
-  .ws-tools__select { flex: 0 0 12rem; }
-}
-.ws-tools__row--split {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.ws-tools__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.ws-tools__count {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.ws-tools__sort { width: 14rem; }
-
-/* events */
-.ws-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ws-list--cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-@media (min-width: 640px) {
-  .ws-list--cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1280px) {
-  .ws-list--cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.ws-list > li { min-width: 0; }
-.ws-skeleton {
-  display: block;
-  height: 120px;
-  border-radius: var(--radius-gh-lg);
-}
-.ws-list--cards .ws-skeleton { height: 260px; }
-
-.ws-event {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  height: 100%;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-/* list rows: details | when, where, places | actions */
-@media (min-width: 1024px) {
-  .ws-list:not(.ws-list--cards) .ws-event {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.3fr) auto;
-    align-items: center;
-    gap: 24px;
-  }
-  .ws-list:not(.ws-list--cards) .ws-event__actions {
-    justify-content: flex-end;
-    max-width: 17rem;
-  }
-  .ws-list:not(.ws-list--cards) .ws-links { align-items: flex-end; }
-  .ws-list:not(.ws-list--cards) .ws-event__desc { -webkit-line-clamp: 1; line-clamp: 1; }
-}
-.ws-list--cards .ws-event { grid-template-rows: 1fr auto auto; }
-/* drafts and unfinished registrations: a yellow edge */
-.ws-event--attention {
-  box-shadow: inset 6px 0 0 var(--gh-accent);
-}
-
-.ws-event__main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.ws-event__kind {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.ws-event__kind > :first-child { width: 16px; height: 16px; flex: none; }
-.ws-event__code {
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.ws-event__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.ws-event__desc {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-.ws-event__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ws-event__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  font-size: 14px;
-}
-.ws-event__meta dd {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ws-event__meta dd > :first-child {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 1px;
-  color: var(--gh-text-muted);
-}
-.ws-cap__body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.ws-cap__track {
-  display: block;
-  width: 100%;
-  max-width: 12rem;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--gh-viz-track);
-}
-.ws-cap__bar {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--gh-viz-1);
-}
-.ws-details {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ws-details__desc {
-  margin-top: 4px;
-  padding-top: 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.ws-details__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  width: 100%;
-}
-.ws-event__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* View page / Website with Details stacked under it */
-.ws-links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-.ws-foot {
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-</style>

@@ -352,24 +352,24 @@ const followLinks = [
 
 <template>
   <div
-    class="reg-form"
-    :class="{ 'reg-form--embedded': embedded }"
+    class="flex justify-center font-body tracking-gh text-gh-text"
+    :class="embedded ? 'pb-8' : 'px-4 pt-8 pb-24'"
   >
     <form
       v-if="isDataReady"
-      class="reg-form__inner"
+      class="flex w-full max-w-3xl flex-col gap-12"
       novalidate
       @submit.prevent="onSubmit"
     >
       <div
         v-if="!embedded"
-        class="reg-form__intro"
+        class="flex flex-col items-start gap-3"
       >
         <GLabelStrip label="Registration" />
-        <h1 class="reg-form__title">
+        <h1 class="m-0 font-display text-[clamp(28px,5vw,40px)] leading-[1.1] font-bold">
           {{ hackathon?.name ? `Register for ${hackathon.name}` : 'Register' }}
         </h1>
-        <p class="reg-form__lead">
+        <p class="m-0 max-w-[60ch] text-gh-muted">
           It takes about five minutes. Questions marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required, and your answers are only shared with the organisers.
         </p>
         <RegistrationAboutEvent
@@ -382,7 +382,7 @@ const followLinks = [
       <section
         v-for="section in formattedSections"
         :key="section.sectionIndex"
-        class="reg-form__section"
+        class="flex flex-col gap-6"
         :aria-labelledby="`reg-section-${section.sectionIndex}`"
       >
         <GSectionHeading
@@ -396,7 +396,7 @@ const followLinks = [
         <!-- profile name: lives on the user profile, shown in Personal Details -->
         <div
           v-if="section.sectionIndex === 0"
-          class="reg-form__grid"
+          class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2"
         >
           <Field>
             <FieldLabel :for="`${uid}-first-name-${section.sectionIndex}`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
@@ -416,12 +416,12 @@ const followLinks = [
               required
             />
           </Field>
-          <p class="reg-form__note">
+          <p class="-mt-2 mb-0 text-gh-sm text-gh-muted md:col-span-full">
             This is your GeeksHacking profile name. Organizers of every hackathon and workshop you join see it, and changing it here updates it everywhere.
           </p>
         </div>
 
-        <div class="reg-form__grid">
+        <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
           <template
             v-for="category in section.categories"
             :key="category.name"
@@ -432,19 +432,19 @@ const followLinks = [
             >
               <div
                 v-if="isQuestionVisible(question.conditionalLogic)"
-                class="reg-form__question"
-                :class="{ 'reg-form__question--wide': shouldBeFullWidth(question, category.questions) }"
+                class="flex min-w-0 flex-col gap-3"
+                :class="{ 'md:col-span-full': shouldBeFullWidth(question, category.questions) }"
               >
                 <!-- a single option (e.g. consent): a labelled checkbox under the question; the checkbox carries the required mark -->
                 <fieldset
                   v-if="question.hasOptions && !question.isMultiSelect && question.items.length === 1"
-                  class="reg-form__fieldset"
+                  class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
                   :aria-describedby="[question.helpText ? `q-${question.id}-hint` : '', fieldErrors[question.questionKey ?? ''] ? `q-${question.id}-error` : ''].filter(Boolean).join(' ') || undefined"
                 >
-                  <legend class="reg-form__legend">
+                  <legend class="mb-2 p-0 text-sm font-semibold">
                     {{ question.questionText ?? '' }}
                   </legend>
-                  <Label class="items-start gap-2.5 text-[15px] font-normal">
+                  <Label class="items-start gap-2.5 text-gh-md font-normal">
                     <Checkbox
                       :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                       :required="isRequiredQuestion(question)"
@@ -462,14 +462,14 @@ const followLinks = [
                   <p
                     v-if="question.helpText"
                     :id="`q-${question.id}-hint`"
-                    class="reg-form__hint"
+                    class="m-0 text-gh-sm text-gh-muted"
                   >
                     {{ question.helpText }}
                   </p>
                   <p
                     v-if="fieldErrors[question.questionKey ?? '']"
                     :id="`q-${question.id}-error`"
-                    class="reg-form__error"
+                    class="m-0 text-gh-sm text-gh-err"
                   >
                     {{ fieldErrors[question.questionKey ?? ''] }}
                   </p>
@@ -537,7 +537,7 @@ const followLinks = [
                 <Field
                   v-for="followUpOption in getSelectedFollowUpOptions(question.questionKey ?? '', question.items)"
                   :key="`${question.questionKey}-${followUpOption.value}-followup`"
-                  class="reg-form__followup"
+                  class="border-l-3 border-gh-accent pl-3.5"
                 >
                   <FieldLabel :for="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`">{{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
                   <Input
@@ -551,15 +551,15 @@ const followLinks = [
                 <button
                   v-if="question.questionKey === 'tshirt_size'"
                   type="button"
-                  class="reg-form__guide"
+                  class="group flex cursor-zoom-in flex-col overflow-hidden rounded-gh border-gh border-gh-line bg-gh-surface p-0 text-left font-[inherit] text-gh-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
                   @click="isTshirtImageModalOpen = true"
                 >
                   <img
                     src="/appendix/tshirtsize.jpg"
                     alt=""
-                    class="reg-form__guide-img"
+                    class="block max-h-[220px] w-full object-cover object-top"
                   >
-                  <span class="reg-form__guide-label">
+                  <span class="flex items-center gap-1.5 border-gh-t border-gh-line px-3 py-2.5 text-sm font-semibold group-hover:bg-gh-ghost-hover">
                     <Icon
                       name="material-symbols:zoom-in-rounded"
                       aria-hidden="true"
@@ -575,16 +575,16 @@ const followLinks = [
 
       <!-- follow us -->
       <section
-        class="reg-form__follow"
+        class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft pt-5"
         aria-labelledby="reg-follow"
       >
         <h2
           id="reg-follow"
-          class="reg-form__follow-title"
+          class="m-0 font-display text-lg font-bold"
         >
           Follow GeeksHacking
         </h2>
-        <p class="reg-form__note">
+        <p class="m-0 text-gh-sm text-gh-muted">
           Event updates and new workshops go out on our socials first.
         </p>
         <ul class="flex gap-2">
@@ -617,10 +617,10 @@ const followLinks = [
       </Alert>
 
       <!-- submit -->
-      <div class="reg-form__submit">
-        <div class="reg-form__submit-row">
+      <div class="sticky bottom-0 z-5 -mx-4 -mb-8 flex flex-col gap-3 border-gh-t border-gh-line bg-gh-bg p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <p
-            class="reg-form__remaining"
+            class="m-0 text-sm font-semibold text-gh-muted"
             aria-live="polite"
           >
             <template v-if="missingAnswers.length">
@@ -653,7 +653,7 @@ const followLinks = [
             href="/appendix/tshirtsize.jpg"
             target="_blank"
             rel="noopener noreferrer"
-            class="reg-form__guide-full"
+            class="block cursor-zoom-in overflow-hidden rounded-gh border-gh border-gh-line focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
           >
             <img
               src="/appendix/tshirtsize.jpg"
@@ -689,195 +689,3 @@ const followLinks = [
   </div>
 </template>
 
-<style scoped>
-.reg-form {
-  display: flex;
-  justify-content: center;
-  padding: 32px 16px 96px;
-  color: var(--gh-text);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.reg-form--embedded {
-  padding: 0 0 32px;
-}
-.reg-form__inner {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-  width: 100%;
-  max-width: 48rem;
-}
-
-.reg-form__intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.reg-form__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 5vw, 40px);
-  font-weight: 700;
-  line-height: 1.1;
-}
-.reg-form__lead {
-  max-width: 60ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-
-.reg-form__section {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.reg-form__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px 24px;
-}
-@media (min-width: 768px) {
-  .reg-form__grid { grid-template-columns: 1fr 1fr; }
-  .reg-form__question--wide,
-  .reg-form__note { grid-column: 1 / -1; }
-}
-.reg-form__question {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.reg-form__note {
-  margin: -8px 0 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.reg-form__followup {
-  padding-left: 14px;
-  border-left: 3px solid var(--gh-accent);
-}
-
-/* single-checkbox question */
-.reg-form__fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.reg-form__legend {
-  padding: 0;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.reg-form__required,
-.reg-form__error {
-  color: var(--gh-err);
-}
-.reg-form__hint,
-.reg-form__error {
-  margin: 0;
-  font-size: 13px;
-}
-.reg-form__hint {
-  color: var(--gh-text-muted);
-}
-
-/* T-shirt guide */
-.reg-form__guide {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  overflow: hidden;
-  padding: 0;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  color: var(--gh-text);
-  font: inherit;
-  text-align: left;
-  cursor: zoom-in;
-}
-.reg-form__guide:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.reg-form__guide-img {
-  display: block;
-  width: 100%;
-  max-height: 220px;
-  object-fit: cover;
-  object-position: top;
-}
-.reg-form__guide-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
-  border-top: var(--gh-border-width) solid var(--gh-line);
-  font-size: 14px;
-  font-weight: 600;
-}
-.reg-form__guide:hover .reg-form__guide-label {
-  background: var(--gh-ghost-hover);
-}
-.reg-form__guide-full {
-  display: block;
-  overflow: hidden;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  cursor: zoom-in;
-}
-.reg-form__guide-full:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-
-.reg-form__follow {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.reg-form__follow .reg-form__note {
-  margin: 0;
-}
-.reg-form__follow-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.reg-form__submit {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0 -16px -32px;
-  padding: 16px;
-  border-top: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-bg);
-}
-.reg-form__submit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.reg-form__remaining {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-</style>

@@ -16,17 +16,17 @@ const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackath
 </script>
 
 <template>
-  <header class="reg-header">
-    <div class="reg-header__inner">
-      <span class="reg-header__brand">
+  <header class="sticky top-0 z-40 border-gh-b border-gh-line bg-gh-bg">
+    <div class="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4">
+      <span class="flex min-w-0 items-center gap-2.5">
         <GLogo
           :wordmark="false"
           size="sm"
           decorative
         />
-        <span class="reg-header__text">
-          <span class="reg-header__name">GeeksHacking</span>
-          <span class="reg-header__event">{{ hackathon?.name ? `Registration · ${hackathon.name}` : 'Registration' }}</span>
+        <span class="flex min-w-0 flex-col leading-[1.2]">
+          <span class="font-display text-base leading-[1.2] font-bold">GeeksHacking</span>
+          <span class="truncate text-xs leading-[1.2] font-semibold text-gh-muted">{{ hackathon?.name ? `Registration · ${hackathon.name}` : 'Registration' }}</span>
         </span>
       </span>
       <Button
@@ -45,47 +45,3 @@ const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackath
   </header>
 </template>
 
-<style scoped>
-.reg-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  border-bottom: var(--gh-border-width) solid var(--gh-line);
-  background: var(--gh-bg);
-}
-.reg-header__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 56rem;
-  height: 64px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-.reg-header__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.reg-header__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-.reg-header__name {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-}
-.reg-header__event {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

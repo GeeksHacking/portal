@@ -116,8 +116,8 @@ async function joinHackathonFromRegistration() {
 
 <template>
   <div
-    class="reg-page"
-    :class="{ 'reg-page--embedded': embedded }"
+    class="flex flex-col font-body tracking-gh text-gh-text"
+    :class="embedded ? 'min-h-0' : 'min-h-dvh bg-gh-bg'"
   >
     <RegistrationFormHeader
       v-if="!embedded"
@@ -126,7 +126,7 @@ async function joinHackathonFromRegistration() {
 
     <div
       v-if="!hackathonId"
-      class="reg-page__notice"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
       <Alert
         variant="attention"
@@ -159,7 +159,7 @@ async function joinHackathonFromRegistration() {
 
     <div
       v-else-if="statusError"
-      class="reg-page__notice"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
       <Alert
         variant="destructive"
@@ -172,7 +172,7 @@ async function joinHackathonFromRegistration() {
 
     <div
       v-else-if="setupError"
-      class="reg-page__notice"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
       <Alert
         :variant="alertVariant(canJoinFromHere ? 'attention' : 'err')"
@@ -211,7 +211,7 @@ async function joinHackathonFromRegistration() {
 
     <div
       v-else-if="error"
-      class="reg-page__notice"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
       <Alert
         variant="destructive"
@@ -231,27 +231,3 @@ async function joinHackathonFromRegistration() {
   </div>
 </template>
 
-<style scoped>
-.reg-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-  background: var(--gh-bg);
-  color: var(--gh-text);
-  font-family: var(--font-body);
-  letter-spacing: var(--gh-tracking);
-}
-.reg-page--embedded {
-  min-height: 0;
-  background: none;
-}
-.reg-page__notice {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 32px 16px;
-}
-</style>

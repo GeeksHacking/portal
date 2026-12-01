@@ -354,47 +354,47 @@ async function submitRegistration() {
 <template>
   <form
     ref="formEl"
-    class="ws-form"
+    class="flex min-w-0 flex-col gap-8"
     novalidate
     @submit.prevent="submitRegistration"
   >
-    <p class="ws-form__lead">
+    <p class="m-0 max-w-[65ch] text-gh-muted">
       Questions marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required. Your answers are only shared with the organisers and can't be changed after you submit.
     </p>
 
     <section
       v-for="(category, categoryIndex) in formattedCategories"
       :key="category.name"
-      class="ws-form__section"
+      class="flex flex-col gap-4"
       :aria-labelledby="`ws-category-${categoryIndex}`"
     >
       <h3
         :id="`ws-category-${categoryIndex}`"
-        class="ws-form__section-title"
+        class="m-0 border-gh-b border-gh-line-soft pb-2 font-display text-lg font-bold"
       >
         {{ category.name }}
       </h3>
 
-      <div class="ws-form__grid">
+      <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
         <template
           v-for="question in category.questions"
           :key="question.key"
         >
           <div
             v-if="isQuestionVisible(question.conditionalLogic)"
-            class="ws-form__question"
-            :class="{ 'ws-form__question--wide': shouldSpanFullWidth(question) }"
+            class="flex min-w-0 flex-col gap-3"
+            :class="{ 'md:col-span-full': shouldSpanFullWidth(question) }"
           >
             <!-- a single option (e.g. consent): a labelled checkbox under the question; the checkbox carries the required mark -->
             <fieldset
               v-if="question.hasOptions && !question.isMultiSelect && question.items.length === 1"
-              class="ws-form__fieldset"
+              class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
               :aria-describedby="[question.helpText ? `ws-q-${question.key}-hint` : '', fieldErrors[question.questionKey ?? ''] ? `ws-q-${question.key}-error` : ''].filter(Boolean).join(' ') || undefined"
             >
-              <legend class="ws-form__legend">
+              <legend class="mb-2 p-0 text-sm font-semibold">
                 {{ question.questionText ?? '' }}
               </legend>
-              <Label class="items-start gap-2.5 text-[15px] font-normal">
+              <Label class="items-start gap-2.5 text-gh-md font-normal">
                 <Checkbox
                   :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                   :required="isRequiredQuestion(question)"
@@ -412,14 +412,14 @@ async function submitRegistration() {
               <p
                 v-if="question.helpText"
                 :id="`ws-q-${question.key}-hint`"
-                class="ws-form__hint"
+                class="m-0 text-gh-sm text-gh-muted"
               >
                 {{ question.helpText }}
               </p>
               <p
                 v-if="fieldErrors[question.questionKey ?? '']"
                 :id="`ws-q-${question.key}-error`"
-                class="ws-form__error"
+                class="m-0 text-gh-sm text-gh-err"
               >
                 {{ fieldErrors[question.questionKey ?? ''] }}
               </p>
@@ -501,7 +501,7 @@ async function submitRegistration() {
             <Field
               v-for="followUpOption in getSelectedFollowUpOptions(question.questionKey ?? '', question.items)"
               :key="`${question.key}-${followUpOption.value}-follow-up`"
-              class="ws-form__followup"
+              class="border-l-3 border-gh-accent pl-3.5"
             >
               <FieldLabel :for="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`">{{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
               <Input
@@ -524,9 +524,9 @@ async function submitRegistration() {
       <AlertDescription>Check the highlighted questions, then submit again.</AlertDescription>
     </Alert>
 
-    <div class="ws-form__submit">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-gh-t border-gh-line-soft pt-5">
       <p
-        class="ws-form__remaining"
+        class="m-0 text-sm font-semibold text-gh-muted"
         aria-live="polite"
       >
         <template v-if="missingAnswers.length">
@@ -548,90 +548,3 @@ async function submitRegistration() {
   </form>
 </template>
 
-<style scoped>
-.ws-form {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  min-width: 0;
-}
-.ws-form__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.ws-form__section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ws-form__section-title {
-  margin: 0;
-  padding-bottom: 8px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line-soft);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-}
-.ws-form__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px 24px;
-}
-@media (min-width: 768px) {
-  .ws-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ws-form__question--wide { grid-column: 1 / -1; }
-}
-.ws-form__question {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.ws-form__followup {
-  padding-left: 14px;
-  border-left: 3px solid var(--gh-accent);
-}
-.ws-form__fieldset {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.ws-form__legend {
-  padding: 0;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ws-form__required,
-.ws-form__error {
-  color: var(--gh-err);
-}
-.ws-form__hint,
-.ws-form__error {
-  margin: 0;
-  font-size: 13px;
-}
-.ws-form__hint {
-  color: var(--gh-text-muted);
-}
-.ws-form__submit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  padding-top: 20px;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.ws-form__remaining {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-</style>

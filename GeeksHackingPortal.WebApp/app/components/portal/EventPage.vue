@@ -31,7 +31,7 @@ useHead({
 
     <template #body>
       <!-- one centred column for every event page: the event strip lines up with the content -->
-      <div class="event-page">
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-6">
         <GLabelStrip
           v-if="hackathon?.name"
           :label="hackathon.name"
@@ -53,16 +53,3 @@ useHead({
   </GPanel>
 </template>
 
-<style scoped>
-.event-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 72rem;
-  margin: 0 auto;
-}
-@media (min-width: 640px) {
-  .event-page { gap: 24px; }
-}
-</style>

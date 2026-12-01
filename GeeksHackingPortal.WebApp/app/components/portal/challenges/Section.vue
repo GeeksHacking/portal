@@ -69,7 +69,7 @@ watch([selectedId, () => challenges.value.length], async () => {
 
 <template>
   <section
-    class="challenges"
+    class="w-full"
     aria-label="Challenge statements"
   >
     <Empty
@@ -110,28 +110,30 @@ watch([selectedId, () => challenges.value.length], async () => {
       v-model="selectedId"
       :orientation="isWide ? 'vertical' : 'horizontal'"
       activation-mode="automatic"
-      class="challenges__layout"
+      class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(260px,340px)_1fr] lg:items-start lg:gap-8"
     >
-      <div class="challenges__aside">
-        <p class="challenges__intro">
+      <div class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-0">
+        <p class="m-0 text-gh-sm text-gh-muted">
           {{ challenges.length }} challenge statements. Team counts update every 30 seconds.
         </p>
+        <!-- a scrolling row of cards on small screens, a column on wide ones -->
         <TabsList
-          class="challenges__list"
+          variant="custom"
+          class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-1 pb-2 lg:m-0 lg:flex-col lg:overflow-visible lg:p-0"
           aria-label="Challenges"
         >
           <TabsTrigger
             v-for="challenge in challenges"
             :key="challenge.id!"
             :value="challenge.id!"
-            class="challenges__tab"
+            class="group flex flex-[0_0_min(260px,78%)] snap-start flex-col items-start gap-1.5 rounded-gh border-gh border-gh-line bg-gh-surface px-4 py-3.5 text-left font-normal text-gh-text transition-[background-color] duration-(--gh-dur-fast) ease-gh not-data-[state=active]:hover:bg-gh-ghost-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus data-[state=active]:border-gh-ink data-[state=active]:bg-gh-accent data-[state=active]:text-gh-on-accent lg:flex-none"
           >
             <span
               v-if="challenge.sponsor"
-              class="challenges__sponsor"
+              class="text-[11px] font-bold tracking-gh-caps text-gh-muted uppercase group-data-[state=active]:text-gh-on-accent"
             >{{ challenge.sponsor }}</span>
-            <span class="challenges__tab-title">{{ challenge.title }}</span>
-            <span class="challenges__count">
+            <span class="font-display text-base leading-[1.25] font-bold">{{ challenge.title }}</span>
+            <span class="inline-flex items-center gap-1 text-gh-sm font-semibold text-gh-muted group-data-[state=active]:text-gh-on-accent">
               <Icon
                 name="material-symbols:groups-rounded"
                 aria-hidden="true"
@@ -146,27 +148,28 @@ watch([selectedId, () => challenges.value.length], async () => {
         v-for="(challenge, index) in challenges"
         :key="challenge.id!"
         :value="challenge.id!"
-        class="challenges__detail"
+        class="flex min-w-0 flex-col gap-6 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-6 focus-visible:rounded-gh-lg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
       >
-        <div class="challenges__detail-head">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-gh-b border-gh-line-soft pb-5">
           <div class="flex min-w-0 flex-col items-start gap-2">
             <GLabelStrip
               :label="`Challenge ${index + 1} of ${challenges.length}`"
               size="sm"
             />
-            <h2 class="challenges__title">
+            <h2 class="m-0 font-display text-[clamp(24px,3vw,32px)] leading-[1.15] font-bold">
               {{ challenge.title }}
             </h2>
             <p
               v-if="challenge.sponsor"
-              class="challenges__by"
+              class="m-0 text-sm font-semibold text-gh-muted"
             >
               Set by {{ challenge.sponsor }} · {{ teamLabel(challenge.teamCount) }}
             </p>
           </div>
+          <!-- logos are full colour: always on white -->
           <div
             v-if="challenge.sponsor && sponsorLogos[challenge.sponsor]"
-            class="challenges__logo"
+            class="grid h-20 w-40 flex-none place-items-center rounded-gh border-gh border-gh-line-soft bg-white px-3.5 py-2.5 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain"
           >
             <img
               :src="sponsorLogos[challenge.sponsor]"
@@ -175,11 +178,11 @@ watch([selectedId, () => challenges.value.length], async () => {
           </div>
         </div>
 
-        <div class="challenges__block">
-          <h3 class="challenges__block-title">
+        <div class="flex flex-col gap-2">
+          <h3 class="m-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase">
             Challenge statement
           </h3>
-          <p class="challenges__text">
+          <p class="m-0 max-w-[70ch] text-base leading-[1.65] whitespace-pre-line">
             {{ descriptionOf(index) || 'The full statement will be posted soon.' }}
           </p>
         </div>
@@ -187,12 +190,12 @@ watch([selectedId, () => challenges.value.length], async () => {
         <!-- the stored criteria is a rule the API checks on submit; only describe the ones we can put into words -->
         <div
           v-if="describeChallengeRule(challenge.selectionCriteriaStmt, true)"
-          class="challenges__block"
+          class="flex flex-col gap-2"
         >
-          <h3 class="challenges__block-title">
+          <h3 class="m-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase">
             Who can pick it
           </h3>
-          <p class="challenges__text">
+          <p class="m-0 max-w-[70ch] text-base leading-[1.65] whitespace-pre-line">
             {{ describeChallengeRule(challenge.selectionCriteriaStmt, true) }}
           </p>
         </div>
@@ -201,187 +204,3 @@ watch([selectedId, () => challenges.value.length], async () => {
   </section>
 </template>
 
-<style scoped>
-.challenges {
-  width: 100%;
-}
-.challenges__layout {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-@media (min-width: 1024px) {
-  .challenges__layout {
-    display: grid;
-    grid-template-columns: minmax(260px, 340px) 1fr;
-    align-items: start;
-    gap: 32px;
-  }
-  .challenges__aside {
-    position: sticky;
-    top: 0;
-  }
-}
-.challenges__aside {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-.challenges__intro {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-
-/* the list: a scrolling row on small screens, a column on wide ones */
-.challenges__list {
-  display: flex;
-  gap: 10px;
-  margin: 0 -16px;
-  padding: 4px 16px 8px;
-  overflow-x: auto;
-  scroll-padding-inline: 16px;
-  scroll-snap-type: x mandatory;
-}
-@media (min-width: 1024px) {
-  .challenges__list {
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-}
-.challenges__tab {
-  display: flex;
-  flex: 0 0 min(260px, 78%);
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px 16px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-  color: var(--gh-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  scroll-snap-align: start;
-  transition: background-color var(--gh-dur-fast, 120ms) var(--ease-gh);
-}
-@media (min-width: 1024px) {
-  .challenges__tab { flex: none; }
-}
-.challenges__tab:hover {
-  background: var(--gh-ghost-hover);
-}
-.challenges__tab:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.challenges__tab[data-state='active'] {
-  border-color: var(--color-gh-ink);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.challenges__sponsor {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.challenges__tab[data-state='active'] .challenges__sponsor,
-.challenges__tab[data-state='active'] .challenges__count {
-  color: var(--gh-on-accent);
-}
-.challenges__tab-title {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.challenges__count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-
-/* the selected challenge */
-.challenges__detail {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-  padding: 24px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.challenges__detail:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.challenges__detail-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 20px;
-  border-bottom: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.challenges__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
-  line-height: 1.15;
-}
-.challenges__by {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-/* logos are full colour: always on white */
-.challenges__logo {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 160px;
-  height: 80px;
-  padding: 10px 14px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh);
-  background: #fff;
-}
-.challenges__logo img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-.challenges__block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.challenges__block-title {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.challenges__text {
-  max-width: 70ch;
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.65;
-  white-space: pre-line;
-}
-</style>

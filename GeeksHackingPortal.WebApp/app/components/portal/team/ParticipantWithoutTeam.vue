@@ -78,30 +78,30 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="no-team">
-    <div class="no-team__intro">
-      <h2 class="no-team__title">
+  <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-1.5">
+      <h2 class="m-0 font-display text-[clamp(24px,3vw,30px)] leading-[1.15] font-bold">
         You don't have a team yet
       </h2>
-      <p class="no-team__lead">
+      <p class="m-0 max-w-[60ch] text-gh-muted">
         Start a team and invite up to four others, or join a team with the invite code they shared.
       </p>
     </div>
 
     <div
-      class="no-team__grid"
-      :class="{ 'no-team__grid--invite': fromInvite }"
+      class="grid grid-cols-1 gap-4 md:grid-cols-2"
+      :class="{ '[&>:last-child]:-order-1': fromInvite }"
     >
       <!-- start a team -->
       <form
-        class="no-team__card"
+        class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
         novalidate
         aria-labelledby="create-team-title"
         @submit.prevent="handleCreateTeam"
       >
         <h3
           id="create-team-title"
-          class="no-team__card-title"
+          class="m-0 font-display text-xl font-bold"
         >
           Start a team
         </h3>
@@ -142,20 +142,20 @@ onMounted(async () => {
 
       <!-- join a team -->
       <form
-        class="no-team__card"
+        class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5"
         novalidate
         aria-labelledby="join-team-title"
         @submit.prevent="handleJoinTeam"
       >
         <h3
           id="join-team-title"
-          class="no-team__card-title"
+          class="m-0 font-display text-xl font-bold"
         >
           Join a team
         </h3>
         <p
           v-if="fromInvite"
-          class="no-team__note"
+          class="-mt-2 mb-0 text-sm text-gh-muted"
         >
           You opened an invite link, so its code is filled in for you.
         </p>
@@ -166,7 +166,7 @@ onMounted(async () => {
               v-model="joinCode"
               autocomplete="off"
               spellcheck="false"
-              class="no-team__code"
+              class="font-mono tracking-[0.04em]"
               :id="`${uid}-invite-code`"
               :aria-describedby="describedBy(`${uid}-invite-code-hint`, joinError && `${uid}-invite-code-error`)"
               required
@@ -191,64 +191,3 @@ onMounted(async () => {
   </div>
 </template>
 
-<style scoped>
-.no-team {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.no-team__intro {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.no-team__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 30px);
-  font-weight: 700;
-  line-height: 1.15;
-}
-.no-team__lead {
-  max-width: 60ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.no-team__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-@media (min-width: 768px) {
-  .no-team__grid { grid-template-columns: 1fr 1fr; }
-}
-/* arriving from an invite: the join form comes first */
-.no-team__grid--invite > :last-child {
-  order: -1;
-}
-.no-team__card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.no-team__card-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-}
-.no-team__note {
-  margin: -8px 0 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-.no-team__code :deep(input) {
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-}
-</style>

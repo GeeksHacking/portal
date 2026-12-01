@@ -25,23 +25,32 @@ function stateOf(index: number): 'done' | 'current' | 'failed' | 'todo' {
   return 'todo'
 }
 
+// the rail between marks is each item's ::after (none after the last)
+const ITEM = { done: 'text-gh-text', current: 'text-gh-text', failed: 'text-gh-err', todo: 'text-gh-muted' }
+const MARK = {
+  done: 'border-gh-line bg-gh-text text-gh-bg',
+  current: 'border-gh-ink bg-gh-accent text-gh-on-accent',
+  failed: 'border-gh-err bg-gh-err text-gh-bg',
+  todo: 'border-gh-line-soft bg-gh-surface',
+}
 const srState = { done: 'done', current: 'current step', failed: 'not approved', todo: 'not started' }
 </script>
 
 <template>
   <ol
-    class="reg-steps"
+    class="m-0 flex list-none flex-col p-0"
     aria-label="Registration progress"
   >
     <li
       v-for="(step, index) in steps"
       :key="step"
-      class="reg-steps__item"
-      :class="`reg-steps__item--${stateOf(index)}`"
+      class="relative flex items-center gap-3 py-1.5 text-sm font-semibold not-last:after:absolute not-last:after:top-[calc(50%+14px)] not-last:after:left-[13px] not-last:after:h-[calc(100%-16px)] not-last:after:w-[1.5px] not-last:after:bg-gh-line-soft"
+      :class="ITEM[stateOf(index)]"
       :aria-current="stateOf(index) === 'current' ? 'step' : undefined"
     >
       <span
-        class="reg-steps__mark"
+        class="grid size-7 flex-none place-items-center rounded-gh-pill border-gh font-display text-gh-sm font-bold [&_:is(.iconify,svg)]:size-[18px]"
+        :class="MARK[stateOf(index)]"
         aria-hidden="true"
       >
         <Icon
@@ -54,84 +63,9 @@ const srState = { done: 'done', current: 'current step', failed: 'not approved',
         />
         <template v-else>{{ index + 1 }}</template>
       </span>
-      <span class="reg-steps__label">{{ step }}</span>
+      <span :class="{ 'font-bold': stateOf(index) === 'current' }">{{ step }}</span>
       <span class="sr-only">({{ srState[stateOf(index)] }})</span>
     </li>
   </ol>
 </template>
 
-<style scoped>
-.reg-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.reg-steps__item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-/* the rail between marks */
-.reg-steps__item:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: calc(50% + 14px);
-  left: 13px;
-  width: 1.5px;
-  height: calc(100% - 28px + 12px);
-  background: var(--gh-line-soft);
-}
-.reg-steps__mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: var(--gh-border-width) solid var(--gh-line-soft);
-  border-radius: var(--radius-gh-pill);
-  background: var(--gh-surface);
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-}
-.reg-steps__mark :deep(svg),
-.reg-steps__mark .iconify {
-  width: 18px;
-  height: 18px;
-}
-.reg-steps__item--done {
-  color: var(--gh-text);
-}
-.reg-steps__item--done .reg-steps__mark {
-  border-color: var(--gh-line);
-  background: var(--gh-text);
-  color: var(--gh-bg);
-}
-.reg-steps__item--current {
-  color: var(--gh-text);
-}
-.reg-steps__item--current .reg-steps__mark {
-  border-color: var(--color-gh-ink);
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.reg-steps__item--current .reg-steps__label {
-  font-weight: 700;
-}
-.reg-steps__item--failed {
-  color: var(--gh-err);
-}
-.reg-steps__item--failed .reg-steps__mark {
-  border-color: var(--gh-err);
-  background: var(--gh-err);
-  color: var(--gh-bg);
-}
-</style>

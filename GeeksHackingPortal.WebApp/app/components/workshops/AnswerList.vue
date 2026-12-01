@@ -16,34 +16,34 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <div class="ws-answers">
+  <div class="flex flex-col gap-4">
     <template v-if="groups.length">
       <div
         v-for="group in groups"
         :key="group.name"
-        class="ws-answers__card"
+        class="flex min-w-0 flex-col gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
       >
         <component
           :is="`h${headingLevel}`"
-          class="ws-answers__group"
+          class="m-0 text-base font-bold"
         >
           {{ group.name }}
         </component>
-        <dl class="ws-answers__list">
+        <dl class="m-0 flex flex-col">
           <div
             v-for="detail in group.details"
             :key="detail.key"
-            class="ws-answers__row"
+            class="grid grid-cols-1 gap-x-6 gap-y-1 border-gh-t border-gh-line-soft py-3 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
-            <dt>{{ detail.question }}</dt>
-            <dd>
+            <dt class="text-xs font-bold tracking-gh-caps text-gh-muted uppercase md:text-sm md:font-semibold md:tracking-normal md:text-gh-text md:normal-case">{{ detail.question }}</dt>
+            <dd class="m-0 flex flex-col gap-1.5 wrap-anywhere">
               <span>{{ detail.answers.join(', ') }}</span>
               <span
                 v-for="followUp in detail.followUps"
                 :key="`${detail.key}-${followUp.label}`"
-                class="ws-answers__followup"
+                class="border-l-3 border-gh-line-soft pl-3 text-sm"
               >
-                <span class="ws-answers__followup-label">{{ followUp.label }}</span>
+                <span class="block text-xs text-gh-muted">{{ followUp.label }}</span>
                 {{ followUp.value }}
               </span>
             </dd>
@@ -61,81 +61,3 @@ withDefaults(defineProps<{
   </div>
 </template>
 
-<style scoped>
-.ws-answers {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.ws-answers__card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .ws-answers__card { padding: 24px; }
-}
-.ws-answers__group {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-.ws-answers__list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-.ws-answers__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px 24px;
-  padding: 12px 0;
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.ws-answers__row:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.ws-answers__row:last-child {
-  padding-bottom: 0;
-}
-.ws-answers__row dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-@media (min-width: 768px) {
-  .ws-answers__row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .ws-answers__row dt {
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: normal;
-    text-transform: none;
-    color: var(--gh-text);
-  }
-}
-.ws-answers__row dd {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ws-answers__followup {
-  padding-left: 12px;
-  border-left: 3px solid var(--gh-line-soft);
-  font-size: 14px;
-}
-.ws-answers__followup-label {
-  display: block;
-  font-size: 12px;
-  color: var(--gh-text-muted);
-}
-</style>

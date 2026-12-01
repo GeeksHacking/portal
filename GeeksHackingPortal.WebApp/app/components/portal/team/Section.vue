@@ -41,21 +41,21 @@ const hasHackathonStarted = computed(() => {
 
 <template>
   <section
-    class="team-page"
+    class="flex w-full flex-col gap-8"
     aria-label="Team"
   >
     <!-- survival guide -->
-    <div class="team-guide">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-gh-lg border-gh border-gh-line bg-gh-surface px-4 py-3.5">
       <Icon
         name="material-symbols:menu-book-rounded"
-        class="team-guide__icon"
+        class="size-7 flex-none"
         aria-hidden="true"
       />
-      <div class="team-guide__body">
-        <p class="team-guide__title">
+      <div class="min-w-0 flex-[1_1_14rem]">
+        <p class="m-0 font-bold">
           Participant survival guide
         </p>
-        <p class="team-guide__text">
+        <p class="m-0 text-sm text-gh-muted">
           Event details, reminders and logistics, all in one place.
         </p>
       </div>
@@ -119,39 +119,3 @@ const hasHackathonStarted = computed(() => {
   </section>
 </template>
 
-<style scoped>
-.team-page {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  width: 100%;
-}
-.team-guide {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 14px 16px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.team-guide__icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-.team-guide__body {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
-.team-guide__title {
-  margin: 0;
-  font-weight: 700;
-}
-.team-guide__text {
-  margin: 0;
-  font-size: 14px;
-  color: var(--gh-text-muted);
-}
-</style>

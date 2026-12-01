@@ -8,11 +8,13 @@ import { TabsList } from "reka-ui"
 /**
  * segmented  outlined pill row; the active tab is a yellow fill. For switching views.
  * underline  a rule under the row; the active tab gets a dark underline. Scrolls sideways.
+ * custom     no look of its own: the caller styles the list and its triggers (e.g. the
+ *            challenge cards). The triggers keep only their base classes.
  * The triggers read `variant` and `size` from here, so they're set once on the list.
  */
 const props = withDefaults(defineProps<TabsListProps & {
   class?: HTMLAttributes["class"]
-  variant?: "segmented" | "underline"
+  variant?: "segmented" | "underline" | "custom"
   size?: "sm" | "default"
 }>(), {
   variant: "segmented",

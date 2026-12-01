@@ -91,7 +91,7 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
 
 <template>
   <section
-    class="schedule"
+    class="flex w-full flex-col gap-4"
     aria-label="Event schedule"
   >
     <Empty
@@ -114,15 +114,15 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
         <AlertTitle>We couldn't load the latest schedule</AlertTitle>
         <AlertDescription>This is the standard timetable. Refresh to try again.</AlertDescription>
       </Alert>
-      <p class="schedule__note">
+      <p class="m-0 text-gh-sm text-gh-muted">
         All times are {{ HACKATHON_TIME_ZONE_LABEL }} (Singapore time).
       </p>
 
-      <div class="schedule__days">
+      <div class="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-2">
         <section
           v-for="day in days"
           :key="day.key"
-          class="schedule__day"
+          class="flex min-w-0 flex-col gap-4"
           :aria-label="day.accessibleName"
         >
           <GSectionHeading
@@ -131,30 +131,31 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
             :title="day.title"
             :level="2"
           />
-          <ol class="schedule__list">
+          <ol class="m-0 flex list-none flex-col overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0">
             <li
               v-for="row in day.rows"
               :key="row.key"
-              class="schedule__row"
-              :class="{ 'schedule__row--now': row.isNow }"
+              class="grid grid-cols-[7.5rem_1fr] gap-3 px-4 py-3 not-first:border-gh-t not-first:border-gh-line-soft max-[480px]:grid-cols-[5.5rem_1fr]"
+              :class="{ 'bg-gh-accent text-gh-on-accent': row.isNow }"
               :aria-current="row.isNow ? 'time' : undefined"
             >
-              <span class="schedule__time">
+              <span class="flex flex-col font-display text-gh-md font-bold tabular-nums">
                 {{ row.time }}<template v-if="row.endTime">
-                  <span class="schedule__time-end">– {{ row.endTime }}</span>
+                  <span class="text-xs font-semibold" :class="row.isNow ? 'text-gh-on-accent' : 'text-gh-muted'">– {{ row.endTime }}</span>
                 </template>
               </span>
-              <span class="schedule__what">
-                <span class="schedule__title">
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="flex flex-wrap items-center gap-2 text-gh-md font-semibold">
                   {{ row.title }}
                   <span
                     v-if="row.isNow"
-                    class="schedule__now"
+                    class="rounded-gh-pill bg-gh-ink px-2 py-px text-[11px] font-bold tracking-gh-caps text-gh-yellow uppercase"
                   >Now</span>
                 </span>
                 <span
                   v-if="row.description"
-                  class="schedule__desc"
+                  class="text-gh-sm"
+                  :class="row.isNow ? 'text-gh-on-accent' : 'text-gh-muted'"
                 >{{ row.description }}</span>
               </span>
             </li>
@@ -165,102 +166,3 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
   </section>
 </template>
 
-<style scoped>
-.schedule {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-}
-.schedule__note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.schedule__days {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 40px 32px;
-}
-@media (min-width: 1024px) {
-  .schedule__days { grid-template-columns: 1fr 1fr; }
-}
-.schedule__day {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.schedule__list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-  overflow: hidden;
-}
-.schedule__row {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr;
-  gap: 12px;
-  padding: 12px 16px;
-}
-.schedule__row + .schedule__row {
-  border-top: var(--gh-border-width) solid var(--gh-line-soft);
-}
-.schedule__row--now {
-  background: var(--gh-accent);
-  color: var(--gh-on-accent);
-}
-.schedule__time {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.schedule__time-end {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--gh-text-muted);
-}
-.schedule__row--now .schedule__time-end,
-.schedule__row--now .schedule__desc {
-  color: var(--gh-on-accent);
-}
-.schedule__what {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.schedule__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.schedule__now {
-  padding: 1px 8px;
-  border-radius: var(--radius-gh-pill);
-  background: var(--color-gh-ink);
-  color: var(--color-gh-yellow);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.schedule__desc {
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-@media (max-width: 480px) {
-  .schedule__row { grid-template-columns: 5.5rem 1fr; }
-}
-</style>

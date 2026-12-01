@@ -76,25 +76,25 @@ async function saveChoice() {
 
 <template>
   <section
-    class="pick"
+    class="flex flex-col gap-4 border-gh-t border-gh-line pt-6"
     aria-labelledby="pick-title"
   >
     <div class="flex flex-col gap-1">
       <h2
         id="pick-title"
-        class="pick__title"
+        class="m-0 font-display text-2xl font-bold"
       >
         Your challenge
       </h2>
       <p
         v-if="isClosed"
-        class="pick__lead"
+        class="m-0 max-w-[65ch] text-gh-muted [&_strong]:text-gh-text"
       >
         The challenge statement {{ teamName }} is working on.
       </p>
       <p
         v-else
-        class="pick__lead"
+        class="m-0 max-w-[65ch] text-gh-muted [&_strong]:text-gh-text"
       >
         Pick the challenge statement {{ teamName }} will work on.
         <template v-if="deadlineText && !isClosed">
@@ -122,7 +122,7 @@ async function saveChoice() {
         <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
           <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle class="text-[15px]">No challenges yet</EmptyTitle>
+        <EmptyTitle class="text-gh-md">No challenges yet</EmptyTitle>
         <EmptyDescription>Once the organisers release the challenge statements you can pick one here.</EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -136,17 +136,17 @@ async function saveChoice() {
       </Alert>
       <div
         v-if="currentChallenge"
-        class="pick__locked"
+        class="flex items-center gap-2.5 rounded-gh-lg border-gh border-gh-line bg-gh-surface px-4 py-3.5"
       >
         <Icon
           name="material-symbols:lock-rounded"
           aria-hidden="true"
         />
         <span>
-          <span class="pick__locked-title">{{ currentChallenge.title }}</span>
+          <span class="font-bold">{{ currentChallenge.title }}</span>
           <span
             v-if="currentChallenge.sponsor"
-            class="pick__locked-by"
+            class="text-gh-muted"
           > · {{ currentChallenge.sponsor }}</span>
         </span>
       </div>
@@ -155,7 +155,7 @@ async function saveChoice() {
     <!-- open -->
     <form
       v-else
-      class="pick__form"
+      class="flex flex-wrap items-start gap-3"
       novalidate
       @submit.prevent="saveChoice"
     >
@@ -188,7 +188,7 @@ async function saveChoice() {
       <Button
         :disabled="!isDirty || selectChallengeMutation.isPending.value"
         type="submit"
-        class="pick__save"
+        class="mt-[27px]"
       >
         <Spinner v-if="selectChallengeMutation.isPending.value" aria-label="Saving" />
         Save choice
@@ -198,7 +198,7 @@ async function saveChoice() {
     <NuxtLink
       v-if="challenges.length"
       :to="`/${hackathon?.shortCode ?? ''}/challenges`"
-      class="pick__link"
+      class="inline-flex items-center gap-1 self-start rounded-[2px] text-sm font-semibold text-gh-text underline underline-offset-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
     >
       Read the full challenge statements
       <Icon
@@ -209,67 +209,3 @@ async function saveChoice() {
   </section>
 </template>
 
-<style scoped>
-.pick {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-top: 24px;
-  border-top: var(--gh-border-width) solid var(--gh-line);
-}
-.pick__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-}
-.pick__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.pick__lead strong {
-  color: var(--gh-text);
-}
-.pick__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-}
-/* line the button up with the control, not the label */
-.pick__save {
-  margin-top: 27px;
-}
-.pick__locked {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-.pick__locked-title {
-  font-weight: 700;
-}
-.pick__locked-by {
-  color: var(--gh-text-muted);
-}
-.pick__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gh-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.pick__link:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-</style>

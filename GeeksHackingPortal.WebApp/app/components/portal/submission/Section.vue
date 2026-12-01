@@ -211,7 +211,7 @@ const submittedLinks = computed(() => {
 
 <template>
   <section
-    class="sub"
+    class="flex w-full flex-col gap-5"
     aria-label="Submission"
   >
     <Empty
@@ -271,17 +271,17 @@ const submittedLinks = computed(() => {
         <AlertDescription>{{ `Sent ${formatWhen(toDate(submission.submittedAt))}. Submissions can't be changed; talk to the organisers if something is wrong.` }}</AlertDescription>
       </Alert>
 
-      <article class="sub__card">
+      <article class="flex min-w-0 flex-col gap-[18px] rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6">
         <div class="flex flex-col gap-1">
-          <p class="sub__eyebrow">
+          <p class="m-0 text-xs font-bold tracking-gh-label text-gh-muted uppercase">
             {{ teamData?.name }}
           </p>
-          <h2 class="sub__title">
+          <h2 class="m-0 font-display text-[clamp(24px,3vw,30px)] leading-[1.15] font-bold wrap-anywhere">
             {{ submission.title }}
           </h2>
           <p
             v-if="submittedChallenge"
-            class="sub__challenge"
+            class="m-0 inline-flex items-center gap-1.5 self-start text-sm font-semibold"
           >
             <Icon
               name="material-symbols:flag-rounded"
@@ -293,14 +293,16 @@ const submittedLinks = computed(() => {
 
         <p
           v-if="submission.summary"
-          class="sub__summary"
+          class="m-0 max-w-[70ch] whitespace-pre-line wrap-anywhere"
         >
           {{ submission.summary }}
         </p>
 
+        <!-- minmax(0, …): long URLs truncate instead of widening the tile past the card.
+             From md, one equal column per tile, so two or three tiles always fill the card. -->
         <ul
           v-if="submittedLinks.length"
-          class="sub__links"
+          class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2.5 p-0 md:auto-cols-[minmax(0,1fr)] md:grid-flow-col md:grid-cols-none"
         >
           <li
             v-for="link in submittedLinks"
@@ -310,20 +312,20 @@ const submittedLinks = computed(() => {
               :href="link.href"
               target="_blank"
               rel="noopener noreferrer"
-              class="sub__link"
+              class="flex h-full items-center gap-2.5 rounded-gh-sm border-gh border-gh-line px-3.5 py-3 text-gh-text no-underline hover:border-gh-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
             >
               <Icon
                 :name="link.icon"
-                class="sub__link-icon"
+                class="size-[22px] flex-none"
                 aria-hidden="true"
               />
               <span class="min-w-0">
-                <span class="sub__link-label">{{ link.label }}<span class="sr-only"> (opens in a new tab)</span></span>
-                <span class="sub__link-url">{{ link.href }}</span>
+                <span class="block font-bold">{{ link.label }}<span class="sr-only"> (opens in a new tab)</span></span>
+                <span class="block truncate text-gh-sm text-gh-muted">{{ link.href }}</span>
               </span>
               <Icon
                 name="material-symbols:open-in-new-rounded"
-                class="sub__link-out"
+                class="ml-auto size-[18px] flex-none text-gh-muted"
                 aria-hidden="true"
               />
             </a>
@@ -349,10 +351,10 @@ const submittedLinks = computed(() => {
     <!-- form -->
     <template v-else>
       <div class="flex flex-col gap-1">
-        <h2 class="sub__heading">
+        <h2 class="m-0 font-display text-[clamp(24px,3vw,30px)] leading-[1.15] font-bold">
           Submit your project
         </h2>
-        <p class="sub__lead">
+        <p class="m-0 max-w-[65ch] text-gh-muted [&_strong]:whitespace-nowrap [&_strong]:text-gh-text">
           One submission per team, and it's final once sent.
           <template v-if="closesAt">
             Submit by <strong>{{ formatWhen(closesAt) }}</strong>.
@@ -391,14 +393,14 @@ const submittedLinks = computed(() => {
 
       <form
         ref="formEl"
-        class="sub__card"
+        class="flex min-w-0 flex-col gap-[18px] rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
         novalidate
         aria-label="Project submission"
         @submit.prevent="review"
       >
         <p
           v-if="teamChallenge"
-          class="sub__challenge"
+          class="m-0 inline-flex items-center gap-1.5 self-start text-sm font-semibold"
         >
           <Icon
             name="material-symbols:flag-rounded"
@@ -442,7 +444,7 @@ const submittedLinks = computed(() => {
           <FieldError v-if="errors.summary" :id="`${uid}-summary-error`">{{ errors.summary }}</FieldError>
         </Field>
 
-        <div class="sub__grid">
+        <div class="grid grid-cols-1 gap-[18px] md:grid-cols-2">
           <Field
             :data-invalid="!!errors.repoUri || undefined"
             :data-disabled="!isOpen || undefined"
@@ -527,7 +529,7 @@ const submittedLinks = computed(() => {
           <DialogTitle>Submit this project?</DialogTitle>
           <DialogDescription>Check everything carefully. You can't edit the submission after it's sent.</DialogDescription>
         </DialogHeader>
-        <dl class="sub__review">
+        <dl class="m-0 flex flex-col gap-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
           <div>
             <dt>Team</dt>
             <dd>{{ teamData?.name }}</dd>
@@ -548,19 +550,19 @@ const submittedLinks = computed(() => {
           </div>
           <div>
             <dt>Repository</dt>
-            <dd class="sub__review-url">
+            <dd class="font-mono text-sm">
               {{ form.repoUri.trim() }}
             </dd>
           </div>
           <div>
             <dt>Slides</dt>
-            <dd class="sub__review-url">
+            <dd class="font-mono text-sm">
               {{ form.slidesUri.trim() }}
             </dd>
           </div>
           <div>
             <dt>Demo</dt>
-            <dd :class="form.demoUri.trim() ? 'sub__review-url' : 'sub__review-none'">
+            <dd :class="form.demoUri.trim() ? 'font-mono text-sm' : 'text-gh-muted'">
               {{ form.demoUri.trim() || 'None' }}
             </dd>
           </div>
@@ -595,162 +597,3 @@ const submittedLinks = computed(() => {
   </section>
 </template>
 
-<style scoped>
-.sub {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 100%;
-}
-.sub__heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 30px);
-  font-weight: 700;
-  line-height: 1.15;
-}
-.sub__lead {
-  max-width: 65ch;
-  margin: 0;
-  color: var(--gh-text-muted);
-}
-.sub__lead strong {
-  color: var(--gh-text);
-  white-space: nowrap;
-}
-.sub__card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-  padding: 20px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-lg);
-  background: var(--gh-surface);
-}
-@media (min-width: 640px) {
-  .sub__card { padding: 24px; }
-}
-.sub__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
-}
-@media (min-width: 768px) {
-  .sub__grid { grid-template-columns: 1fr 1fr; }
-}
-.sub__challenge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.sub__eyebrow {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.sub__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 30px);
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-.sub__summary {
-  max-width: 70ch;
-  margin: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.sub__links {
-  display: grid;
-  /* minmax(0, …): long URLs truncate instead of widening the tile past the card */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@media (min-width: 768px) {
-  /* one equal column per tile, so two or three tiles always fill the card */
-  .sub__links {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-}
-.sub__link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 100%;
-  padding: 12px 14px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh-sm);
-  color: var(--gh-text);
-  text-decoration: none;
-}
-.sub__link:hover {
-  border-color: var(--gh-text);
-}
-.sub__link:focus-visible {
-  outline: 3px solid var(--gh-focus);
-  outline-offset: 2px;
-}
-.sub__link-icon {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-.sub__link-label {
-  display: block;
-  font-weight: 700;
-}
-.sub__link-url {
-  display: block;
-  overflow: hidden;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sub__link-out {
-  flex: none;
-  margin-left: auto;
-  width: 18px;
-  height: 18px;
-  color: var(--gh-text-muted);
-}
-.sub__review {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-}
-.sub__review dt {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gh-text-muted);
-}
-.sub__review dd {
-  margin: 2px 0 0;
-  overflow-wrap: anywhere;
-}
-.sub__review-url {
-  font-family: var(--font-mono);
-  font-size: 14px;
-}
-.sub__review-none {
-  color: var(--gh-text-muted);
-}
-</style>

@@ -65,34 +65,33 @@ function onPaste(index: number, event: ClipboardEvent) {
 
 <template>
   <div
-    class="ul"
+    class="flex min-w-0 flex-col gap-1.5"
     role="group"
     :aria-labelledby="labelId"
   >
     <p
       :id="labelId"
-      class="ul__label"
+      class="m-0 text-sm font-semibold"
     >
       {{ label }}<span
         v-if="required"
-        class="ul__req"
+        class="text-gh-err"
         aria-hidden="true"
       > *</span>
     </p>
     <p
       v-if="hint"
-      class="ul__hint"
+      class="m-0 text-gh-sm text-gh-muted"
     >
       {{ hint }}
     </p>
 
-    <ol class="ul__rows">
+    <ol class="mt-0.5 mb-0 flex list-none flex-col gap-2 p-0">
       <li
         v-for="(uri, index) in uris"
         :key="index"
-        class="ul__row"
       >
-        <div class="ul__line">
+        <div class="flex items-center gap-1.5">
           <Input
             :id="inputId(index)"
             :model-value="uri"
@@ -103,7 +102,7 @@ function onPaste(index: number, event: ClipboardEvent) {
             autocomplete="off"
             spellcheck="false"
             autocapitalize="off"
-            class="ul__input"
+            class="min-w-0 flex-[1_1_auto]"
             @update:model-value="(value: string | number) => updateUri(index, String(value))"
             @paste="onPaste(index, $event)"
             :aria-invalid="!!rowErrors?.[index] || undefined"
@@ -121,7 +120,7 @@ function onPaste(index: number, event: ClipboardEvent) {
         <p
           v-if="rowErrors?.[index]"
           :id="`${inputId(index)}-error`"
-          class="ul__error"
+          class="mt-1 mb-0 flex items-center gap-1.5 text-gh-sm text-gh-err"
         >
           <Icon
             name="material-symbols:error-rounded"
@@ -134,7 +133,7 @@ function onPaste(index: number, event: ClipboardEvent) {
 
     <p
       v-if="error"
-      class="ul__error"
+      class="mt-1 mb-0 flex items-center gap-1.5 text-gh-sm text-gh-err"
       role="alert"
     >
       <Icon
@@ -148,7 +147,7 @@ function onPaste(index: number, event: ClipboardEvent) {
       variant="secondary"
       size="sm"
       :id="`${baseId}-add`"
-      class="ul__add"
+      class="mt-1 self-start"
       @click="addUri"
     >
       <Icon name="material-symbols:add-rounded" aria-hidden="true" />
@@ -157,51 +156,3 @@ function onPaste(index: number, event: ClipboardEvent) {
   </div>
 </template>
 
-<style scoped>
-.ul {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.ul__label {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ul__req { color: var(--gh-err); }
-.ul__hint {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gh-text-muted);
-}
-.ul__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ul__line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ul__input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.ul__error {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--gh-err);
-}
-.ul__add {
-  align-self: flex-start;
-  margin-top: 4px;
-}
-</style>

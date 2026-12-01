@@ -37,20 +37,21 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <section
     v-if="description?.trim()"
-    class="about"
+    class="flex w-full flex-col gap-2.5 rounded-gh border-gh border-gh-line bg-gh-surface px-[18px] py-4"
     :aria-labelledby="`${id}-title`"
   >
     <h2
       :id="`${id}-title`"
-      class="about__title"
+      class="m-0 font-display text-lg leading-[1.25] font-bold"
     >
       {{ name ? `About ${name}` : 'About this event' }}
     </h2>
+    <!-- cut-off text fades into the card -->
     <div
       :id="`${id}-body`"
       ref="body"
-      class="about__body"
-      :class="{ 'about__body--collapsed': overflowing && !expanded }"
+      class="relative overflow-hidden text-gh-md"
+      :class="{ 'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-16 after:bg-linear-to-b after:from-transparent after:to-gh-surface': overflowing && !expanded }"
       :style="overflowing && !expanded ? { maxHeight: `${collapsedHeight}px` } : undefined"
     >
       <GMarkdown
@@ -73,36 +74,3 @@ onBeforeUnmount(() => observer?.disconnect())
   </section>
 </template>
 
-<style scoped>
-.about {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  padding: 16px 18px;
-  border: var(--gh-border-width) solid var(--gh-line);
-  border-radius: var(--radius-gh);
-  background: var(--gh-surface);
-}
-.about__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.about__body {
-  position: relative;
-  overflow: hidden;
-  font-size: 15px;
-}
-/* cut-off text fades into the card */
-.about__body--collapsed::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 64px;
-  background: linear-gradient(to bottom, transparent, var(--gh-surface));
-  pointer-events: none;
-}
-</style>

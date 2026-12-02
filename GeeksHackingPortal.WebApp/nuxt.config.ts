@@ -1,12 +1,5 @@
 /* eslint-disable node/prefer-global/process */
-import { createRequire } from 'node:module'
 import tailwindcss from '@tailwindcss/vite'
-import * as vueCompiler from 'vue/compiler-sfc'
-
-// shadcn/vue components declare props with types imported from reka-ui. Vue's SFC compiler
-// resolves those through TypeScript's JS API, which TypeScript 7 doesn't ship yet, so hand it
-// TypeScript 5 for that job only (the project itself still builds and checks with 7).
-vueCompiler.registerTS(() => createRequire(import.meta.url)('typescript-5'))
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({

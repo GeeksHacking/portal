@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import QRCode from 'qrcode'
+import { toast } from 'vue-sonner'
 
 /**
  * A registered participant's workshop check-in code: a button that opens the QR code in a
@@ -53,8 +53,8 @@ async function show() {
     :variant="variant"
     :size="size"
     :disabled="!userId"
-    @click="show"
     :class="{ 'w-full': block }"
+    @click="show"
   >
     <Icon name="material-symbols:qr-code-2-rounded" aria-hidden="true" />
     {{ label }}

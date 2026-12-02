@@ -153,7 +153,9 @@ async function joinHackathonFromRegistration() {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading registration questions…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading registration questions…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -205,7 +207,9 @@ async function joinHackathonFromRegistration() {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Preparing your registration form…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Preparing your registration form…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -230,4 +234,3 @@ async function joinHackathonFromRegistration() {
     />
   </div>
 </template>
-

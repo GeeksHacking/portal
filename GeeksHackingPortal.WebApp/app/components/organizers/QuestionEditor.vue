@@ -2,6 +2,14 @@
 import type { GeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListQuestionDto } from '@geekshacking/portal-sdk'
 import type { QuestionCondition, QuestionLimits, QuestionType } from '~/utils/registration-question'
 
+const props = defineProps<{
+  kind: 'hackathon' | 'workshop'
+  /** null to add a question */
+  question: Question | null
+  questions: Question[]
+  save: (payload: QuestionPayload) => Promise<void>
+}>()
+
 // ids for label/control wiring
 const fieldUid = useId()
 
@@ -24,13 +32,6 @@ export interface QuestionPayload {
   options: { id?: string, optionText: string, optionValue: string, displayOrder: number, hasFollowUpText: boolean, followUpPlaceholder: string | null }[]
 }
 
-const props = defineProps<{
-  kind: 'hackathon' | 'workshop'
-  /** null to add a question */
-  question: Question | null
-  questions: Question[]
-  save: (payload: QuestionPayload) => Promise<void>
-}>()
 const open = defineModel<boolean>('open', { default: false })
 
 interface OptionRow { uid: number, id?: string, label: string, value: string, isNew: boolean, hasFollowUp: boolean, followUpPlaceholder: string }
@@ -305,14 +306,16 @@ const limitLabels: Record<keyof QuestionLimits, string> = {
   maxDate: 'Latest date',
 }
 const rangeLimitKeys = computed(() => limitKeys.value.filter(k => k !== 'pattern' && k !== 'patternMessage'))
-const limitNumber = (key: keyof QuestionLimits) => computed({
-  get: () => (form.limits[key] ?? null) as number | string | null,
-  set: (v) => {
-    const isText = key === 'pattern' || key === 'patternMessage' || key === 'minDate' || key === 'maxDate'
-    const blank = v === '' || v === null || v === undefined
+function limitNumber(key: keyof QuestionLimits) {
+  return computed({
+    get: () => (form.limits[key] ?? null) as number | string | null,
+    set: (v) => {
+      const isText = key === 'pattern' || key === 'patternMessage' || key === 'minDate' || key === 'maxDate'
+      const blank = v === '' || v === null || v === undefined
     ;(form.limits as Record<string, unknown>)[key] = blank ? null : isText ? String(v) : Number(v)
-  },
-})
+    },
+  })
+}
 const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof QuestionLimits)[]).map(k => [k, limitNumber(k)])) as Record<keyof QuestionLimits, ReturnType<typeof limitNumber>>
 </script>
 
@@ -335,32 +338,42 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
       >
         <!-- the question -->
         <Field :data-invalid="!!errors.text || undefined">
-          <FieldLabel :for="`${fieldUid}-question`">Question<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${fieldUid}-question`">
+            Question<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Textarea
-            class="min-h-[calc(2*1.5em+22px)]"
-            v-model="form.text"
-            autofocus
             :id="`${fieldUid}-question`"
+            v-model="form.text"
+            class="min-h-[calc(2*1.5em+22px)]"
+            autofocus
             :aria-describedby="describedBy(errors.text && `${fieldUid}-question-error`)"
             required
             :aria-invalid="!!errors.text || undefined"
           />
-          <FieldError v-if="errors.text" :id="`${fieldUid}-question-error`">{{ errors.text }}</FieldError>
+          <FieldError v-if="errors.text" :id="`${fieldUid}-question-error`">
+            {{ errors.text }}
+          </FieldError>
         </Field>
 
         <Field>
-          <FieldLabel :for="`${fieldUid}-help-text`">Help text</FieldLabel>
+          <FieldLabel :for="`${fieldUid}-help-text`">
+            Help text
+          </FieldLabel>
           <Input
-            v-model="form.helpText"
             :id="`${fieldUid}-help-text`"
+            v-model="form.helpText"
             :aria-describedby="describedBy(`${fieldUid}-help-text-hint`)"
           />
-          <FieldDescription :id="`${fieldUid}-help-text-hint`">Shown under the question. Optional.</FieldDescription>
+          <FieldDescription :id="`${fieldUid}-help-text-hint`">
+            Shown under the question. Optional.
+          </FieldDescription>
         </Field>
 
         <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4">
           <Field>
-            <FieldLabel :for="`${fieldUid}-answer-type`">Answer type</FieldLabel>
+            <FieldLabel :for="`${fieldUid}-answer-type`">
+              Answer type
+            </FieldLabel>
             <Select v-model="form.type">
               <SelectTrigger :id="`${fieldUid}-answer-type`" :aria-describedby="describedBy(typeHint && `${fieldUid}-answer-type-hint`)">
                 <SelectValue placeholder="Select" />
@@ -375,14 +388,18 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                 </SelectItem>
               </SelectContent>
             </Select>
-            <FieldDescription v-if="typeHint" :id="`${fieldUid}-answer-type-hint`">{{ typeHint }}</FieldDescription>
+            <FieldDescription v-if="typeHint" :id="`${fieldUid}-answer-type-hint`">
+              {{ typeHint }}
+            </FieldDescription>
           </Field>
 
           <Field
             v-if="kind === 'hackathon'"
             :data-invalid="!!errors.category || undefined"
           >
-            <FieldLabel :for="`${fieldUid}-where-it-goes`">Where it goes<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${fieldUid}-where-it-goes`">
+              Where it goes<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Select v-model="form.category" required>
               <SelectTrigger
                 :id="`${fieldUid}-where-it-goes`"
@@ -401,16 +418,22 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                 </SelectItem>
               </SelectContent>
             </Select>
-            <FieldDescription :id="`${fieldUid}-where-it-goes-hint`">The form page and section it shows in.</FieldDescription>
-            <FieldError v-if="errors.category" :id="`${fieldUid}-where-it-goes-error`">{{ errors.category }}</FieldError>
+            <FieldDescription :id="`${fieldUid}-where-it-goes-hint`">
+              The form page and section it shows in.
+            </FieldDescription>
+            <FieldError v-if="errors.category" :id="`${fieldUid}-where-it-goes-error`">
+              {{ errors.category }}
+            </FieldError>
           </Field>
           <Field v-else>
-            <FieldLabel :for="`${fieldUid}-section`">Section</FieldLabel>
+            <FieldLabel :for="`${fieldUid}-section`">
+              Section
+            </FieldLabel>
             <Input
+              :id="`${fieldUid}-section`"
               v-model="form.category"
               list="qe-sections"
               placeholder="e.g. About you"
-              :id="`${fieldUid}-section`"
               :aria-describedby="describedBy(`${fieldUid}-section-hint`)"
             />
             <datalist id="qe-sections">
@@ -420,7 +443,9 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                 :value="c"
               />
             </datalist>
-            <FieldDescription :id="`${fieldUid}-section-hint`">Questions with the same section are shown together. Optional.</FieldDescription>
+            <FieldDescription :id="`${fieldUid}-section-hint`">
+              Questions with the same section are shown together. Optional.
+            </FieldDescription>
           </Field>
         </div>
 
@@ -436,20 +461,26 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           v-if="isNew"
           :data-invalid="!!errors.key || undefined"
         >
-          <FieldLabel :for="`${fieldUid}-answer-key`">Answer key<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${fieldUid}-answer-key`">
+            Answer key<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${fieldUid}-answer-key`"
             v-model="form.key"
             class="font-mono"
             autocomplete="off"
             spellcheck="false"
-            @input="form.keyTouched = true"
-            :id="`${fieldUid}-answer-key`"
             :aria-describedby="describedBy(`${fieldUid}-answer-key-hint`, errors.key && `${fieldUid}-answer-key-error`)"
             required
             :aria-invalid="!!errors.key || undefined"
+            @input="form.keyTouched = true"
           />
-          <FieldDescription :id="`${fieldUid}-answer-key-hint`">Names this answer in exports and conditions. It can't be changed later.</FieldDescription>
-          <FieldError v-if="errors.key" :id="`${fieldUid}-answer-key-error`">{{ errors.key }}</FieldError>
+          <FieldDescription :id="`${fieldUid}-answer-key-hint`">
+            Names this answer in exports and conditions. It can't be changed later.
+          </FieldDescription>
+          <FieldError v-if="errors.key" :id="`${fieldUid}-answer-key-error`">
+            {{ errors.key }}
+          </FieldError>
         </Field>
         <p
           v-else
@@ -480,7 +511,9 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                   class="min-w-0 flex-1"
                   :data-invalid="!!(errors[`option-${row.uid}`]) || undefined"
                 >
-                  <FieldLabel :for="`${fieldUid}-field-${row.uid}`" class="sr-only">{{ `Option ${index + 1}` }}</FieldLabel>
+                  <FieldLabel :for="`${fieldUid}-field-${row.uid}`" class="sr-only">
+                    {{ `Option ${index + 1}` }}
+                  </FieldLabel>
                   <Input
                     :id="`qe-option-${row.uid}`"
                     v-model="row.label"
@@ -488,7 +521,9 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                     :aria-describedby="describedBy(errors[`option-${row.uid}`] && `${fieldUid}-field-${row.uid}-error`)"
                     :aria-invalid="!!(errors[`option-${row.uid}`]) || undefined"
                   />
-                  <FieldError v-if="errors[`option-${row.uid}`]" :id="`${fieldUid}-field-${row.uid}-error`">{{ errors[`option-${row.uid}`] }}</FieldError>
+                  <FieldError v-if="errors[`option-${row.uid}`]" :id="`${fieldUid}-field-${row.uid}-error`">
+                    {{ errors[`option-${row.uid}`] }}
+                  </FieldError>
                 </Field>
                 <div class="flex flex-none gap-0.5">
                   <Button
@@ -528,11 +563,13 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               <Field
                 v-if="row.hasFollowUp"
               >
-                <FieldLabel :for="`${fieldUid}-detail-box-label-${row.uid}`">Detail box label</FieldLabel>
+                <FieldLabel :for="`${fieldUid}-detail-box-label-${row.uid}`">
+                  Detail box label
+                </FieldLabel>
                 <Input
+                  :id="`${fieldUid}-detail-box-label-${row.uid}`"
                   v-model="row.followUpPlaceholder"
                   :placeholder="`Tell us more about “${row.label || 'this'}”`"
-                  :id="`${fieldUid}-detail-box-label-${row.uid}`"
                 />
               </Field>
             </li>
@@ -572,17 +609,23 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
               v-if="form.conditionsRaw !== null"
               :data-invalid="!!errors.conditionsRaw || undefined"
             >
-              <FieldLabel :for="`${fieldUid}-condition-json`">Condition (JSON)</FieldLabel>
+              <FieldLabel :for="`${fieldUid}-condition-json`">
+                Condition (JSON)
+              </FieldLabel>
               <Textarea
+                :id="`${fieldUid}-condition-json`"
                 v-model="form.conditionsRaw"
                 class="font-mono field-sizing-fixed min-h-0"
-                :id="`${fieldUid}-condition-json`"
                 :aria-describedby="describedBy(`${fieldUid}-condition-json-hint`, errors.conditionsRaw && `${fieldUid}-condition-json-error`)"
                 :aria-invalid="!!errors.conditionsRaw || undefined"
                 :rows="3"
               />
-              <FieldDescription :id="`${fieldUid}-condition-json-hint`">This condition isn't in a shape the builder can show, so it's shown as stored.</FieldDescription>
-              <FieldError v-if="errors.conditionsRaw" :id="`${fieldUid}-condition-json-error`">{{ errors.conditionsRaw }}</FieldError>
+              <FieldDescription :id="`${fieldUid}-condition-json-hint`">
+                This condition isn't in a shape the builder can show, so it's shown as stored.
+              </FieldDescription>
+              <FieldError v-if="errors.conditionsRaw" :id="`${fieldUid}-condition-json-error`">
+                {{ errors.conditionsRaw }}
+              </FieldError>
             </Field>
             <template v-else>
               <div
@@ -597,7 +640,9 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                 <Field
                   :data-invalid="!!(errors[`cond-${index}`]) || undefined"
                 >
-                  <FieldLabel :for="`${fieldUid}-field-2-${index}`" class="sr-only">{{ `Condition ${index + 1}: question` }}</FieldLabel>
+                  <FieldLabel :for="`${fieldUid}-field-2-${index}`" class="sr-only">
+                    {{ `Condition ${index + 1}: question` }}
+                  </FieldLabel>
                   <Select v-model="condition.key" @update:model-value="condition.values = []">
                     <SelectTrigger
                       :id="`${fieldUid}-field-2-${index}`"
@@ -616,14 +661,18 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                  <FieldError v-if="errors[`cond-${index}`]" :id="`${fieldUid}-field-2-${index}-error`">{{ errors[`cond-${index}`] }}</FieldError>
+                  <FieldError v-if="errors[`cond-${index}`]" :id="`${fieldUid}-field-2-${index}-error`">
+                    {{ errors[`cond-${index}`] }}
+                  </FieldError>
                 </Field>
                 <span
                   class="pt-2.5 font-semibold whitespace-nowrap"
                   aria-hidden="true"
                 >is</span>
                 <Field>
-                  <FieldLabel :for="`${fieldUid}-field-3-${index}`" class="sr-only">{{ `Condition ${index + 1}: answer` }}</FieldLabel>
+                  <FieldLabel :for="`${fieldUid}-field-3-${index}`" class="sr-only">
+                    {{ `Condition ${index + 1}: answer` }}
+                  </FieldLabel>
                   <Select
                     v-if="valueItemsFor(condition.key)"
                     v-model="condition.values"
@@ -691,17 +740,23 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
             v-if="form.limitsRaw !== null"
             :data-invalid="!!errors.limitsRaw || undefined"
           >
-            <FieldLabel :for="`${fieldUid}-rules-json`">Rules (JSON)</FieldLabel>
+            <FieldLabel :for="`${fieldUid}-rules-json`">
+              Rules (JSON)
+            </FieldLabel>
             <Textarea
+              :id="`${fieldUid}-rules-json`"
               v-model="form.limitsRaw"
               class="font-mono field-sizing-fixed min-h-0"
-              :id="`${fieldUid}-rules-json`"
               :aria-describedby="describedBy(`${fieldUid}-rules-json-hint`, errors.limitsRaw && `${fieldUid}-rules-json-error`)"
               :aria-invalid="!!errors.limitsRaw || undefined"
               :rows="3"
             />
-            <FieldDescription :id="`${fieldUid}-rules-json-hint`">These rules aren't in a shape the builder can show, so they're shown as stored.</FieldDescription>
-            <FieldError v-if="errors.limitsRaw" :id="`${fieldUid}-rules-json-error`">{{ errors.limitsRaw }}</FieldError>
+            <FieldDescription :id="`${fieldUid}-rules-json-hint`">
+              These rules aren't in a shape the builder can show, so they're shown as stored.
+            </FieldDescription>
+            <FieldError v-if="errors.limitsRaw" :id="`${fieldUid}-rules-json-error`">
+              {{ errors.limitsRaw }}
+            </FieldError>
           </Field>
           <template v-else>
             <p class="m-0 text-sm text-gh-muted">
@@ -713,43 +768,57 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
                 :key="key"
                 :data-invalid="!!(limitErrors[key]) || undefined"
               >
-                <FieldLabel :for="`${fieldUid}-field-4-${key}`">{{ limitLabels[key] }}</FieldLabel>
+                <FieldLabel :for="`${fieldUid}-field-4-${key}`">
+                  {{ limitLabels[key] }}
+                </FieldLabel>
                 <Input
+                  :id="`${fieldUid}-field-4-${key}`"
                   v-model="limitModels[key].value"
                   :type="form.type === 'Date' ? 'date' : 'number'"
                   :inputmode="form.type === 'Date' ? undefined : 'numeric'"
-                  :id="`${fieldUid}-field-4-${key}`"
                   :aria-describedby="describedBy(limitErrors[key] && `${fieldUid}-field-4-${key}-error`)"
                   :aria-invalid="!!(limitErrors[key]) || undefined"
                 />
-                <FieldError v-if="limitErrors[key]" :id="`${fieldUid}-field-4-${key}-error`">{{ limitErrors[key] }}</FieldError>
+                <FieldError v-if="limitErrors[key]" :id="`${fieldUid}-field-4-${key}-error`">
+                  {{ limitErrors[key] }}
+                </FieldError>
               </Field>
             </div>
             <details
               v-if="limitKeys.includes('pattern')"
               :open="!!form.limits.pattern"
             >
-              <summary class="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">Pattern</summary>
+              <summary class="w-fit cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">
+                Pattern
+              </summary>
               <div class="mt-3 flex flex-col gap-3">
                 <Field :data-invalid="!!limitErrors.pattern || undefined">
-                  <FieldLabel :for="`${fieldUid}-field-5`">{{ limitLabels.pattern }}</FieldLabel>
+                  <FieldLabel :for="`${fieldUid}-field-5`">
+                    {{ limitLabels.pattern }}
+                  </FieldLabel>
                   <Input
+                    :id="`${fieldUid}-field-5`"
                     v-model="limitModels.pattern.value"
                     class="font-mono"
                     spellcheck="false"
-                    :id="`${fieldUid}-field-5`"
                     :aria-describedby="describedBy(`${fieldUid}-field-5-hint`, limitErrors.pattern && `${fieldUid}-field-5-error`)"
                     :aria-invalid="!!limitErrors.pattern || undefined"
                   />
-                  <FieldDescription :id="`${fieldUid}-field-5-hint`">e.g. ^@\w+$ for a Telegram handle.</FieldDescription>
-                  <FieldError v-if="limitErrors.pattern" :id="`${fieldUid}-field-5-error`">{{ limitErrors.pattern }}</FieldError>
+                  <FieldDescription :id="`${fieldUid}-field-5-hint`">
+                    e.g. ^@\w+$ for a Telegram handle.
+                  </FieldDescription>
+                  <FieldError v-if="limitErrors.pattern" :id="`${fieldUid}-field-5-error`">
+                    {{ limitErrors.pattern }}
+                  </FieldError>
                 </Field>
                 <Field>
-                  <FieldLabel :for="`${fieldUid}-field-6`">{{ limitLabels.patternMessage }}</FieldLabel>
+                  <FieldLabel :for="`${fieldUid}-field-6`">
+                    {{ limitLabels.patternMessage }}
+                  </FieldLabel>
                   <Input
+                    :id="`${fieldUid}-field-6`"
                     v-model="limitModels.patternMessage.value"
                     placeholder="e.g. Start with @"
-                    :id="`${fieldUid}-field-6`"
                   />
                 </Field>
               </div>
@@ -766,7 +835,6 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
           <AlertDescription>{{ formError }}</AlertDescription>
         </Alert>
       </form>
-
 
       <DialogFooter>
         <Button
@@ -788,4 +856,3 @@ const limitModels = Object.fromEntries((Object.keys(limitLabels) as (keyof Quest
     </DialogContent>
   </Dialog>
 </template>
-

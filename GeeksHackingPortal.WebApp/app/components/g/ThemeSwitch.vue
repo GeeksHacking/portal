@@ -80,4 +80,3 @@ function cycle() {
     </label>
   </fieldset>
 </template>
-

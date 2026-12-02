@@ -79,7 +79,9 @@ const hasHackathonStarted = computed(() => {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading your team…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading your team…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -118,4 +120,3 @@ const hasHackathonStarted = computed(() => {
     </template>
   </section>
 </template>
-

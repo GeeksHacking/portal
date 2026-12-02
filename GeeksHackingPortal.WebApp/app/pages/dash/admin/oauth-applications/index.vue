@@ -62,7 +62,9 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading apps…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading apps…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -100,14 +102,14 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
             <EmptyDescription>Apps added by any admin show here.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                as-child
-                variant="secondary"
-              >
-                <NuxtLink to="/dash/oauth-applications">
-                  Go to My OAuth apps
-                </NuxtLink>
-              </Button>
+            <Button
+              as-child
+              variant="secondary"
+            >
+              <NuxtLink to="/dash/oauth-applications">
+                Go to My OAuth apps
+              </NuxtLink>
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -117,7 +119,9 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
             <NuxtLink
               to="/dash/oauth-applications"
               class="font-semibold text-gh-text underline underline-offset-3"
-            >My OAuth apps</NuxtLink>.
+            >
+              My OAuth apps
+            </NuxtLink>.
           </p>
 
           <div class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">
@@ -156,13 +160,15 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
               </TabsList>
             </Tabs>
             <Field class="flex-[0_1_24rem]">
-              <FieldLabel :for="`${uid}-find-an-app`" class="sr-only">Find an app</FieldLabel>
+              <FieldLabel :for="`${uid}-find-an-app`" class="sr-only">
+                Find an app
+              </FieldLabel>
               <InputGroup>
                 <InputGroupInput
+                  :id="`${uid}-find-an-app`"
                   v-model="search"
                   type="search"
                   placeholder="Find by name, client ID or owner"
-                  :id="`${uid}-find-an-app`"
                 />
                 <InputGroupAddon>
                   <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -188,10 +194,10 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
               </caption>
               <thead class="max-md:hidden">
                 <tr>
-                  <th scope="col" :class="[HEAD, 'text-left']">
+                  <th scope="col" class="text-left" :class="[HEAD]">
                     App
                   </th>
-                  <th scope="col" :class="[HEAD, 'text-left']">
+                  <th scope="col" class="text-left" :class="[HEAD]">
                     Owner
                   </th>
                   <th
@@ -206,7 +212,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                   >
                     People
                   </th>
-                  <th scope="col" :class="[HEAD, 'text-left']">
+                  <th scope="col" class="text-left" :class="[HEAD]">
                     Last sign-in
                   </th>
                 </tr>
@@ -218,7 +224,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                   :key="app.id"
                   class="relative hover:bg-gh-ghost-hover max-md:grid max-md:grid-cols-3 max-md:gap-x-3 max-md:gap-y-2 max-md:border-t max-md:border-gh-line-soft max-md:px-4 max-md:py-3.5 max-md:first:border-t-0"
                 >
-                  <th scope="row" :class="[CELL, 'text-left max-md:col-span-full']">
+                  <th scope="row" class="text-left max-md:col-span-full" :class="[CELL]">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <NuxtLink
                         :to="`/dash/admin/oauth-applications/${app.id}`"
@@ -236,7 +242,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                     </div>
                     <code class="mt-0.5 block text-gh-sm font-normal wrap-anywhere text-gh-muted">{{ app.clientId }}</code>
                   </th>
-                  <td :class="[CELL, 'text-left max-md:col-span-full']">
+                  <td class="text-left max-md:col-span-full" :class="[CELL]">
                     <template v-if="app.ownerName || app.ownerEmail">
                       <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         {{ app.ownerName }}
@@ -260,7 +266,7 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
                   <td :class="[CELL, NUM]">
                     <span class="hidden max-md:block max-md:text-xs max-md:text-gh-muted">People</span>{{ (app.uniqueUsers ?? 0).toLocaleString() }}
                   </td>
-                  <td :class="[CELL, 'text-left', { 'text-gh-muted': !app.lastAuthorizedAt }]">
+                  <td class="text-left" :class="[CELL, { 'text-gh-muted': !app.lastAuthorizedAt }]">
                     <span class="hidden max-md:block max-md:text-xs max-md:text-gh-muted">Last sign-in</span>{{ when(app.lastAuthorizedAt) }}
                   </td>
                 </tr>
@@ -272,4 +278,3 @@ const isMine = (ownerUserId: string | null | undefined) => !!ownerUserId && owne
     </template>
   </GPanel>
 </template>
-

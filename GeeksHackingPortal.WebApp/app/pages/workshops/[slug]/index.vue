@@ -182,7 +182,9 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading the workshop…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading the workshop…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -198,15 +200,15 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
             <EmptyDescription>It may no longer be public, or the link may be wrong.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                as-child
-                variant="secondary"
-              >
-                <NuxtLink to="/dash">
-                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
-                  Explore events
-                </NuxtLink>
-              </Button>
+            <Button
+              as-child
+              variant="secondary"
+            >
+              <NuxtLink to="/dash">
+                <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                Explore events
+              </NuxtLink>
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -301,7 +303,9 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                     <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                       <Icon name="material-symbols:help-rounded" aria-hidden="true" />
                     </EmptyMedia>
-                    <EmptyTitle class="text-gh-md">No questions yet</EmptyTitle>
+                    <EmptyTitle class="text-gh-md">
+                      No questions yet
+                    </EmptyTitle>
                     <EmptyDescription>The organisers haven't set up the registration questions. Check back soon.</EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -373,16 +377,16 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   <AlertTitle>This workshop has ended</AlertTitle>
                   <AlertDescription>Registration is closed.</AlertDescription>
                   <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
-                      <Button
-                        as-child
-                        variant="secondary"
-                        size="sm"
-                      >
-                        <NuxtLink to="/dash">
-                          Explore events
-                          <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
-                        </NuxtLink>
-                      </Button>
+                    <Button
+                      as-child
+                      variant="secondary"
+                      size="sm"
+                    >
+                      <NuxtLink to="/dash">
+                        Explore events
+                        <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+                      </NuxtLink>
+                    </Button>
                   </div>
                 </Alert>
 
@@ -393,7 +397,9 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                 >
                   <EmptyHeader>
                     <Spinner class="size-6" aria-hidden="true" />
-                    <EmptyDescription class="font-semibold">Loading your registration…</EmptyDescription>
+                    <EmptyDescription class="font-semibold">
+                      Loading your registration…
+                    </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
 
@@ -461,24 +467,30 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
                   @submit.prevent="startRegistration"
                 >
                   <Field>
-                    <FieldLabel :for="`${uid}-first-name`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <FieldLabel :for="`${uid}-first-name`">
+                      First name<span class="text-gh-err" aria-hidden="true"> *</span>
+                    </FieldLabel>
                     <Input
+                      :id="`${uid}-first-name`"
                       v-model="profileName.firstName"
                       autocomplete="given-name"
-                      :id="`${uid}-first-name`"
                       required
                     />
                   </Field>
                   <Field>
-                    <FieldLabel :for="`${uid}-last-name`">Last name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <FieldLabel :for="`${uid}-last-name`">
+                      Last name<span class="text-gh-err" aria-hidden="true"> *</span>
+                    </FieldLabel>
                     <Input
+                      :id="`${uid}-last-name`"
                       v-model="profileName.lastName"
                       autocomplete="family-name"
-                      :id="`${uid}-last-name`"
                       :aria-describedby="describedBy(`${uid}-last-name-hint`)"
                       required
                     />
-                    <FieldDescription :id="`${uid}-last-name-hint`">Your GeeksHacking profile name. Organisers of every event you join see it, and changing it here updates it everywhere.</FieldDescription>
+                    <FieldDescription :id="`${uid}-last-name-hint`">
+                      Your GeeksHacking profile name. Organisers of every event you join see it, and changing it here updates it everywhere.
+                    </FieldDescription>
                   </Field>
                   <Alert
                     v-if="joinError"
@@ -514,6 +526,4 @@ const showFormInMain = computed(() => registrationState.value === 'incomplete')
       </div>
     </template>
   </GPanel>
-
 </template>
-

@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { Button } from '~/components/ui/button'
-import { Toggle } from '~/components/ui/toggle'
 import type { ChainedCommands, Editor } from '@tiptap/vue-3'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-
-// ids for label/control wiring
-const uid = useId()
+import { Button } from '~/components/ui/button'
+import { Toggle } from '~/components/ui/toggle'
 
 /**
  * GMarkdownEditor: rich-text editing that reads and writes Markdown (TipTap underneath).
@@ -39,6 +36,9 @@ const props = withDefaults(defineProps<{
   minRows: 8,
 })
 
+// ids for label/control wiring
+const uid = useId()
+
 const model = defineModel<string | null>({ default: '' })
 
 const attrs = useAttrs()
@@ -59,7 +59,7 @@ let lastEmitted: string | null = null
 function normalise(markdown: string) {
   const text = markdown
     .replace(/\s+$/, '')
-    .split(/(^```[\s\S]*?^```)/m)
+    .split(/(^```[\s\S]+?^```)/m)
     .map((part, index) => (index % 2 ? part : part.replace(/\n{3,}/g, '\n\n')))
     .join('')
   return text.replace(/&nbsp;|\u00A0/g, '').trim() ? text : ''
@@ -230,7 +230,7 @@ function applyLink() {
     linkError.value = 'Add a web address or an email.'
     return
   }
-  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(url))
+  if (/^[^\s@/]+@[^\s/@][^\s./@]*\.[^\s/@]+$/.test(url))
     url = `mailto:${url}`
   else if (!/^[a-z][a-z\d+.-]*:/i.test(url))
     url = `https://${url}`
@@ -372,8 +372,8 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
         spellcheck="true"
         class="g-mde__textarea max-h-[calc(40*1.5em+22px)]"
         :style="{ minHeight: `calc(${minRows} * 1.5em + 22px)` }"
-        @update:model-value="model = $event"
         :aria-label="attrs['aria-label'] ? `${attrs['aria-label']} (Markdown)` : undefined"
+        @update:model-value="model = $event"
       />
     </div>
 
@@ -389,8 +389,11 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
           @submit.prevent="applyLink"
         >
           <Field :data-invalid="!!linkError || undefined">
-            <FieldLabel :for="`${uid}-web-address-or`">Web address or email</FieldLabel>
+            <FieldLabel :for="`${uid}-web-address-or`">
+              Web address or email
+            </FieldLabel>
             <Input
+              :id="`${uid}-web-address-or`"
               v-model="linkUrl"
               type="url"
               inputmode="url"
@@ -399,21 +402,26 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
               spellcheck="false"
               autocapitalize="off"
               autofocus
-              @update:model-value="linkError = ''"
-              :id="`${uid}-web-address-or`"
               :aria-describedby="describedBy(linkError && `${uid}-web-address-or-error`)"
               :aria-invalid="!!linkError || undefined"
+              @update:model-value="linkError = ''"
             />
-            <FieldError v-if="linkError" :id="`${uid}-web-address-or-error`">{{ linkError }}</FieldError>
+            <FieldError v-if="linkError" :id="`${uid}-web-address-or-error`">
+              {{ linkError }}
+            </FieldError>
           </Field>
           <Field v-if="linkNeedsText">
-            <FieldLabel :for="`${uid}-text-to-show`">Text to show</FieldLabel>
+            <FieldLabel :for="`${uid}-text-to-show`">
+              Text to show
+            </FieldLabel>
             <Input
-              v-model="linkText"
               :id="`${uid}-text-to-show`"
+              v-model="linkText"
               :aria-describedby="describedBy(`${uid}-text-to-show-hint`)"
             />
-            <FieldDescription :id="`${uid}-text-to-show-hint`">Optional. Uses the address if left empty.</FieldDescription>
+            <FieldDescription :id="`${uid}-text-to-show-hint`">
+              Optional. Uses the address if left empty.
+            </FieldDescription>
           </Field>
         </form>
 

@@ -125,4 +125,3 @@ const titleId = useId()
     </g>
   </svg>
 </template>
-

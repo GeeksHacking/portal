@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonVenueOverviewParticipantCheckInDto } from '@geekshacking/portal-sdk'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonVenueHistoryEndpoint1QueryKey,
@@ -18,6 +17,7 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL, parseHackathonDateTimeValue } from '~/utils/hackathon-date-time'
 
 /**
@@ -437,12 +437,12 @@ watch(isScannerOpen, (open) => {
           <EmptyDescription>Try another name, or show everyone.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-            <Button
-              variant="secondary"
-              @click="searchQuery = ''; presenceFilter = 'all'"
-            >
-              Show everyone
-            </Button>
+          <Button
+            variant="secondary"
+            @click="searchQuery = ''; presenceFilter = 'all'"
+          >
+            Show everyone
+          </Button>
         </EmptyContent>
       </Empty>
       <ul
@@ -563,7 +563,9 @@ watch(isScannerOpen, (open) => {
             v-if="rawQrData"
             class="text-sm"
           >
-            <summary class="cursor-pointer">Show what the code contains</summary>
+            <summary class="cursor-pointer">
+              Show what the code contains
+            </summary>
             <pre class="mt-2 mb-0 overflow-auto rounded-gh-sm bg-gh-line-soft p-2 break-all whitespace-pre-wrap">{{ rawQrData }}</pre>
           </details>
           <Button
@@ -661,7 +663,9 @@ watch(isScannerOpen, (open) => {
       >
         <EmptyHeader>
           <Spinner class="size-6" aria-hidden="true" />
-          <EmptyDescription class="font-semibold">Loading history…</EmptyDescription>
+          <EmptyDescription class="font-semibold">
+            Loading history…
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
       <Alert
@@ -693,4 +697,3 @@ watch(isScannerOpen, (open) => {
     </DialogContent>
   </Dialog>
 </template>
-

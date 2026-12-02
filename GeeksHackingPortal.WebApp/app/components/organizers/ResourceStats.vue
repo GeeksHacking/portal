@@ -12,6 +12,12 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonResourcesStatisticsEndpoint2,
 } from '@geekshacking/portal-sdk/hooks'
 
+const props = defineProps<{
+  kind: 'hackathon' | 'workshop'
+  eventId: string
+  teams?: { id?: string, name?: string, memberCount?: number }[]
+}>()
+
 // ids for label/control wiring
 const uid = useId()
 
@@ -25,12 +31,6 @@ const uid = useId()
 type Stats = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesStatisticsResponse
 type TeamRow = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesStatisticsTeamBreakdownItem
 type PersonRow = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesStatisticsParticipantBreakdownItem
-
-const props = defineProps<{
-  kind: 'hackathon' | 'workshop'
-  eventId: string
-  teams?: { id?: string, name?: string, memberCount?: number }[]
-}>()
 
 const isHackathon = props.kind === 'hackathon'
 const path = computed(() => ({ activityId: props.eventId }))
@@ -184,12 +184,12 @@ function fileName(ext: 'xlsx' | 'csv') {
 function personRows() {
   return (stats.value?.teamBreakdown ?? []).flatMap(team => (team.participants ?? []).map(p => ({
     ...(isHackathon ? { Team: team.teamId ? (team.teamName ?? '') : 'Not in a team' } : {}),
-    'Name': p.userName ?? '',
-    'Redemptions': p.redemptionCount ?? 0,
-    'Resources': multiResource.value ? resourcesOf(p) : (selected.value?.name ?? stats.value?.resourceName ?? ''),
-    'First': when(p.firstRedeemedAt),
-    'Latest': when(p.lastRedeemedAt),
-    'Timeline': (p.redemptions ?? []).map(r => `${multiResource.value ? `${r.resourceName}: ` : ''}${when(r.timestamp)}`).join(' | '),
+    Name: p.userName ?? '',
+    Redemptions: p.redemptionCount ?? 0,
+    Resources: multiResource.value ? resourcesOf(p) : (selected.value?.name ?? stats.value?.resourceName ?? ''),
+    First: when(p.firstRedeemedAt),
+    Latest: when(p.lastRedeemedAt),
+    Timeline: (p.redemptions ?? []).map(r => `${multiResource.value ? `${r.resourceName}: ` : ''}${when(r.timestamp)}`).join(' | '),
   })))
 }
 async function download(format: 'xlsx' | 'csv') {
@@ -230,11 +230,11 @@ async function download(format: 'xlsx' | 'csv') {
       ...(isHackathon ? [{ Figure: 'Flag teams with fewer redeemers than', Value: minRedeemers.value }, { Figure: 'Flagged teams', Value: flaggedCount.value }] : []),
     ])
     sheet('Resources', (s.resourceSummaries ?? []).map(r => ({
-      'Resource': r.resourceName ?? '',
-      'Published': r.isPublished ? 'Yes' : 'No',
-      'Redemptions': r.totalRedemptions ?? 0,
-      'People': r.uniqueRedeemers ?? 0,
-      'Latest': when(r.lastRedeemedAt),
+      Resource: r.resourceName ?? '',
+      Published: r.isPublished ? 'Yes' : 'No',
+      Redemptions: r.totalRedemptions ?? 0,
+      People: r.uniqueRedeemers ?? 0,
+      Latest: when(r.lastRedeemedAt),
     })))
     if (isHackathon) {
       sheet('Teams', teamRows.value.map(t => ({
@@ -277,7 +277,9 @@ async function download(format: 'xlsx' | 'csv') {
         v-if="resources.length"
         class="min-w-56"
       >
-        <FieldLabel :for="`${uid}-show`">Show</FieldLabel>
+        <FieldLabel :for="`${uid}-show`">
+          Show
+        </FieldLabel>
         <Select v-model="scope">
           <SelectTrigger :id="`${uid}-show`" size="sm">
             <SelectValue placeholder="Select" />
@@ -358,18 +360,20 @@ async function download(format: 'xlsx' | 'csv') {
         <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
           <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle class="text-gh-md">No resources yet</EmptyTitle>
+        <EmptyTitle class="text-gh-md">
+          No resources yet
+        </EmptyTitle>
         <EmptyDescription>Add resources such as swag or meals, then track who has redeemed them here.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-          <Button
-            as-child
-            variant="secondary"
-          >
-            <NuxtLink :to="resourcesPage">
-              Go to Resources
-            </NuxtLink>
-          </Button>
+        <Button
+          as-child
+          variant="secondary"
+        >
+          <NuxtLink :to="resourcesPage">
+            Go to Resources
+          </NuxtLink>
+        </Button>
       </EmptyContent>
     </Empty>
 
@@ -387,8 +391,12 @@ async function download(format: 'xlsx' | 'csv') {
             v-for="fact in facts"
             :key="fact.label"
           >
-            <dt class="text-gh-sm text-gh-muted">{{ fact.label }}</dt>
-            <dd class="mt-0.5 mb-0 font-bold">{{ fact.value }}</dd>
+            <dt class="text-gh-sm text-gh-muted">
+              {{ fact.label }}
+            </dt>
+            <dd class="mt-0.5 mb-0 font-bold">
+              {{ fact.value }}
+            </dd>
           </div>
         </dl>
       </div>
@@ -464,24 +472,28 @@ async function download(format: 'xlsx' | 'csv') {
         </h3>
         <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
           <Field class="w-80 max-w-full [&_input]:max-w-28">
-            <FieldLabel :for="`${uid}-flag-teams-where`">Flag teams where fewer members than this have redeemed</FieldLabel>
+            <FieldLabel :for="`${uid}-flag-teams-where`">
+              Flag teams where fewer members than this have redeemed
+            </FieldLabel>
             <Input
+              :id="`${uid}-flag-teams-where`"
               v-model.number="threshold"
               type="number"
               min="1"
               step="1"
               inputmode="numeric"
-              :id="`${uid}-flag-teams-where`"
             />
           </Field>
           <Field class="max-w-96 flex-[1_1_14rem]">
-            <FieldLabel :for="`${uid}-find-a-team`" class="sr-only">Find a team or person</FieldLabel>
+            <FieldLabel :for="`${uid}-find-a-team`" class="sr-only">
+              Find a team or person
+            </FieldLabel>
             <InputGroup>
               <InputGroupInput
+                :id="`${uid}-find-a-team`"
                 v-model="search"
                 type="search"
                 placeholder="Find a team or person"
-                :id="`${uid}-find-a-team`"
               />
               <InputGroupAddon>
                 <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -571,13 +583,15 @@ async function download(format: 'xlsx' | 'csv') {
           v-if="people.length || search"
           class="max-w-96 flex-[1_1_14rem]"
         >
-          <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+          <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">
+            Find a person
+          </FieldLabel>
           <InputGroup>
             <InputGroupInput
+              :id="`${uid}-find-a-person`"
               v-model="search"
               type="search"
               placeholder="Find a person"
-              :id="`${uid}-find-a-person`"
             />
             <InputGroupAddon>
               <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -599,4 +613,3 @@ async function download(format: 'xlsx' | 'csv') {
     </template>
   </OrganizersStatsCard>
 </template>
-

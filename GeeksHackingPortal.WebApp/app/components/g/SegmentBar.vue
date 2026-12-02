@@ -103,4 +103,3 @@ function share(value: number) {
     </ul>
   </div>
 </template>
-

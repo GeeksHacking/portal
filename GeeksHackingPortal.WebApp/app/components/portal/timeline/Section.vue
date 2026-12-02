@@ -55,7 +55,7 @@ const apiDays = computed<ScheduleDay[]>(() => {
   const days = new Map<string, ScheduleDay>()
   for (const item of items) {
     const key = dayKeyFormatter.format(item.start)
-    if (!days.has(key))
+    if (!days.has(key)) {
       days.set(key, {
         key,
         numeral: dayNumberFormatter.format(item.start),
@@ -64,6 +64,7 @@ const apiDays = computed<ScheduleDay[]>(() => {
         accessibleName: dayLabelFormatter.format(item.start),
         rows: [],
       })
+    }
     const hasEnd = !Number.isNaN(item.end.getTime()) && item.end > item.start
     days.get(key)!.rows.push({
       key: item.id ?? `${key}-${item.title}`,
@@ -101,7 +102,9 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading the schedule…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading the schedule…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -165,4 +168,3 @@ const days = computed(() => (apiDays.value.length ? apiDays.value : fallbackDays
     </template>
   </section>
 </template>
-

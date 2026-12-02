@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryKey,
@@ -14,6 +13,7 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonWithdrawEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
 
 // ids for label/control wiring
@@ -264,7 +264,9 @@ function getErrorStatusCode(error: unknown): number | null {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading your status…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading your status…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -280,15 +282,15 @@ function getErrorStatusCode(error: unknown): number | null {
             <EmptyDescription>It may have ended or no longer be public, or the link may be wrong.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                as-child
-                variant="secondary"
-              >
-                <NuxtLink to="/dash">
-                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
-                  Explore events
-                </NuxtLink>
-              </Button>
+            <Button
+              as-child
+              variant="secondary"
+            >
+              <NuxtLink to="/dash">
+                <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                Explore events
+              </NuxtLink>
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -533,16 +535,20 @@ function getErrorStatusCode(error: unknown): number | null {
         @submit.prevent="handleReview"
       >
         <Field>
-          <FieldLabel :for="`${uid}-field`">{{ reviewForm.decision === 'accept' ? 'Note (optional)' : 'Reason (optional)' }}</FieldLabel>
+          <FieldLabel :for="`${uid}-field`">
+            {{ reviewForm.decision === 'accept' ? 'Note (optional)' : 'Reason (optional)' }}
+          </FieldLabel>
           <Textarea
-            class="field-sizing-fixed min-h-0"
-            v-model="reviewForm.reason"
-            :placeholder="reviewForm.decision === 'accept' ? 'Add a note for the participant' : 'Explain why, if you can'"
             :id="`${uid}-field`"
+            v-model="reviewForm.reason"
+            class="field-sizing-fixed min-h-0"
+            :placeholder="reviewForm.decision === 'accept' ? 'Add a note for the participant' : 'Explain why, if you can'"
             :aria-describedby="describedBy(`${uid}-field-hint`)"
             :rows="3"
           />
-          <FieldDescription :id="`${uid}-field-hint`">The participant sees this on their status page.</FieldDescription>
+          <FieldDescription :id="`${uid}-field-hint`">
+            The participant sees this on their status page.
+          </FieldDescription>
         </Field>
         <Alert
           v-if="reviewError"
@@ -574,4 +580,3 @@ function getErrorStatusCode(error: unknown): number | null {
     </DialogContent>
   </Dialog>
 </template>
-

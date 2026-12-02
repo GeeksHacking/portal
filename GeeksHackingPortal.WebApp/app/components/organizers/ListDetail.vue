@@ -72,7 +72,9 @@ defineExpose({ docked })
 
   <Dialog v-model:open="dialogOpen">
     <DialogContent class="max-w-[760px] gap-0 p-0">
-      <DialogTitle class="sr-only">{{ label }}</DialogTitle>
+      <DialogTitle class="sr-only">
+        {{ label }}
+      </DialogTitle>
       <slot
         name="detail"
         :close="close"
@@ -80,4 +82,3 @@ defineExpose({ docked })
     </DialogContent>
   </Dialog>
 </template>
-

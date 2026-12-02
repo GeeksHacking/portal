@@ -45,11 +45,12 @@ useHead({
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Checking your session…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
     </template>
   </GPanel>
 </template>
-

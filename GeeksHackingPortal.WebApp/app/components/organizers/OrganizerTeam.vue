@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonOrganizersInvitesListEndpointQueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonOrganizersListEndpointQueryKey,
@@ -19,9 +18,7 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
-
-// ids for label/control wiring
-const uid = useId()
+import { toast } from 'vue-sonner'
 
 /**
  * The organiser team of one event (hackathon or standalone workshop): who's on it, and the
@@ -31,6 +28,9 @@ const props = defineProps<{
   kind: 'hackathon' | 'workshop'
   eventId: string
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 type Role = 'Admin' | 'Volunteer'
 interface Organizer { userId?: string, name?: string, email?: string, type?: string }
@@ -98,6 +98,7 @@ const amAdmin = computed(() => organizers.value.some(o => o.userId === me.value?
 const isMe = (organizer: Organizer) => !!me.value?.id && organizer.userId === me.value.id
 
 const confirmingRemoval = ref<string | null>(null)
+const confirmingRevoke = ref<string | null>(null)
 const removalError = ref<{ userId: string, message: string } | null>(null)
 
 function askRemove(organizer: Organizer) {
@@ -164,7 +165,6 @@ async function copyLink(code: string | undefined) {
   }
 }
 
-const confirmingRevoke = ref<string | null>(null)
 const revokeError = ref<{ inviteId: string, message: string } | null>(null)
 
 function askRevoke(invite: Invite) {
@@ -427,17 +427,19 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                 <Icon name="material-symbols:link-rounded" aria-hidden="true" />
               </EmptyMedia>
-              <EmptyTitle class="text-gh-md">{{ endedInvites.length ? 'No working links' : 'No invite links yet' }}</EmptyTitle>
+              <EmptyTitle class="text-gh-md">
+                {{ endedInvites.length ? 'No working links' : 'No invite links yet' }}
+              </EmptyTitle>
               <EmptyDescription>{{ `Make a link and send it to the people helping you run this ${eventNoun}.` }}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-                <Button
-                  variant="secondary"
-                  @click="openInvite"
-                >
-                  <Icon name="material-symbols:add-link-rounded" aria-hidden="true" />
-                  Make an invite link
-                </Button>
+              <Button
+                variant="secondary"
+                @click="openInvite"
+              >
+                <Icon name="material-symbols:add-link-rounded" aria-hidden="true" />
+                Make an invite link
+              </Button>
             </EmptyContent>
           </Empty>
 
@@ -615,8 +617,8 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                 :class="inviteForm.role === choice.value ? 'bg-gh-accent text-gh-on-accent shadow-[3px_3px_0_var(--gh-line)]' : 'bg-gh-surface hover:bg-gh-ghost-hover'"
               >
                 <input
-                  class="pointer-events-none absolute opacity-0"
                   v-model="inviteForm.role"
+                  class="pointer-events-none absolute opacity-0"
                   type="radio"
                   name="ot-role"
                   :value="choice.value"
@@ -643,20 +645,24 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               v-if="inviteForm.limitUses"
               :data-invalid="!!maxUsesError || undefined"
             >
-              <FieldLabel :for="`${uid}-number-of-people`">Number of people<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <FieldLabel :for="`${uid}-number-of-people`">
+                Number of people<span class="text-gh-err" aria-hidden="true"> *</span>
+              </FieldLabel>
               <Input
+                :id="`${uid}-number-of-people`"
                 v-model.number="inviteForm.maxUses"
                 type="number"
                 min="1"
                 step="1"
                 inputmode="numeric"
                 class="max-w-40"
-                :id="`${uid}-number-of-people`"
                 :aria-describedby="describedBy(maxUsesError && `${uid}-number-of-people-error`)"
                 required
                 :aria-invalid="!!maxUsesError || undefined"
               />
-              <FieldError v-if="maxUsesError" :id="`${uid}-number-of-people-error`">{{ maxUsesError }}</FieldError>
+              <FieldError v-if="maxUsesError" :id="`${uid}-number-of-people-error`">
+                {{ maxUsesError }}
+              </FieldError>
             </Field>
 
             <Alert
@@ -668,7 +674,6 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
               <AlertDescription>{{ inviteError }}</AlertDescription>
             </Alert>
           </form>
-
 
           <DialogFooter>
             <template v-if="created">
@@ -708,4 +713,3 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
     </template>
   </GPanel>
 </template>
-

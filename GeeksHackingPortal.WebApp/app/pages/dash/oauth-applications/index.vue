@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsAdminOAuthApplicationsSharedOAuthApplicationPlatformKey,
   GeeksHackingPortalApiEndpointsAdminOAuthApplicationsSharedOAuthApplicationResponse,
@@ -16,6 +15,7 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
+import { toast } from 'vue-sonner'
 
 // ids for label/control wiring
 const uid = useId()
@@ -45,7 +45,6 @@ const analyticsQuery = useGeeksHackingPortalApiEndpointsAdminOAuthApplicationsAn
 const apps = computed(() => [...(listQuery.data.value?.items ?? [])]
   .sort((a, b) => (a.displayName ?? '').localeCompare(b.displayName ?? '')))
 const usage = computed(() => new Map((analyticsQuery.data.value?.items ?? []).map(item => [item.applicationId, item])))
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 const PLATFORMS: { value: Platform, label: string, icon: string, description: string }[] = [
   { value: 'Web', label: 'Web', icon: 'material-symbols:dns-rounded', description: 'Runs on a server that can keep a secret. Gets a client secret.' },
@@ -313,7 +312,9 @@ function toggleUris(id: string) {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading your apps…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading your apps…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -351,12 +352,12 @@ function toggleUris(id: string) {
             <EmptyDescription>Add an app to let people sign in to it with their GeeksHacking account.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                @click="openAdd"
-              >
-                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
-                Add app
-              </Button>
+            <Button
+              @click="openAdd"
+            >
+              <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+              Add app
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -588,34 +589,44 @@ function toggleUris(id: string) {
           >
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field :data-invalid="!!errors.displayName || undefined">
-                <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-name`">
+                  Name<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Input
+                  :id="`${uid}-name`"
                   v-model="form.displayName"
                   autocomplete="off"
                   placeholder="Hackathon judging app"
                   autofocus
-                  :id="`${uid}-name`"
                   :aria-describedby="describedBy(errors.displayName && `${uid}-name-error`)"
                   required
                   :aria-invalid="!!errors.displayName || undefined"
                 />
-                <FieldError v-if="errors.displayName" :id="`${uid}-name-error`">{{ errors.displayName }}</FieldError>
+                <FieldError v-if="errors.displayName" :id="`${uid}-name-error`">
+                  {{ errors.displayName }}
+                </FieldError>
               </Field>
               <Field :data-invalid="!!errors.clientId || undefined">
-                <FieldLabel :for="`${uid}-client-id`">Client ID<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-client-id`">
+                  Client ID<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Input
+                  :id="`${uid}-client-id`"
                   v-model="form.clientId"
                   autocomplete="off"
                   spellcheck="false"
                   autocapitalize="off"
                   placeholder="judging-app"
-                  :id="`${uid}-client-id`"
                   :aria-describedby="describedBy(`${uid}-client-id-hint`, errors.clientId && `${uid}-client-id-error`)"
                   required
                   :aria-invalid="!!errors.clientId || undefined"
                 />
-                <FieldDescription :id="`${uid}-client-id-hint`">What the app sends when it signs people in. Letters, numbers, dots, underscores, colons or hyphens.</FieldDescription>
-                <FieldError v-if="errors.clientId" :id="`${uid}-client-id-error`">{{ errors.clientId }}</FieldError>
+                <FieldDescription :id="`${uid}-client-id-hint`">
+                  What the app sends when it signs people in. Letters, numbers, dots, underscores, colons or hyphens.
+                </FieldDescription>
+                <FieldError v-if="errors.clientId" :id="`${uid}-client-id-error`">
+                  {{ errors.clientId }}
+                </FieldError>
               </Field>
             </div>
 
@@ -705,7 +716,6 @@ function toggleUris(id: string) {
             </Alert>
           </form>
 
-
           <DialogFooter>
             <Button
               v-if="issued"
@@ -736,4 +746,3 @@ function toggleUris(id: string) {
     </template>
   </GPanel>
 </template>
-

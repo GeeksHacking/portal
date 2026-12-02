@@ -161,7 +161,9 @@ watchEffect(() => {
         <GLogo :wordmark="false" size="md" decorative />
       </EmptyMedia>
       <Spinner class="size-6" aria-hidden="true" />
-      <EmptyDescription class="font-semibold">Checking your registration…</EmptyDescription>
+      <EmptyDescription class="font-semibold">
+        Checking your registration…
+      </EmptyDescription>
     </EmptyHeader>
   </Empty>
 

@@ -1,3 +1,4 @@
 <template>
-<!-- CRUD hackathons -->
+  <!-- CRUD hackathons -->
+  <div />
 </template>

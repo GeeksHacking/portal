@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsListParticipantItem,
 } from '@geekshacking/portal-sdk'
@@ -13,6 +12,7 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsWithdrawEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { formatOrganizerDateTime, waitedFor } from '~/utils/participant-review'
 
 /**
@@ -255,12 +255,12 @@ async function withdraw() {
                 <EmptyDescription>Try another search or filter.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                  <Button
-                    variant="secondary"
-                    @click="searchQuery = ''; activeFilter = 'all'"
-                  >
-                    Show everyone
-                  </Button>
+                <Button
+                  variant="secondary"
+                  @click="searchQuery = ''; activeFilter = 'all'"
+                >
+                  Show everyone
+                </Button>
               </EmptyContent>
             </Empty>
             <ul
@@ -469,4 +469,3 @@ async function withdraw() {
     </template>
   </GPanel>
 </template>
-

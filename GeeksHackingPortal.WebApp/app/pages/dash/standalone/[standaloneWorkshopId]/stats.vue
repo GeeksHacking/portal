@@ -168,4 +168,3 @@ async function refresh() {
     </template>
   </GPanel>
 </template>
-

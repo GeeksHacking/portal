@@ -214,12 +214,12 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
                 <EmptyDescription>Try another search or filter.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                  <Button
-                    variant="secondary"
-                    @click="searchQuery = ''; activeFilter = 'all'"
-                  >
-                    Show all teams
-                  </Button>
+                <Button
+                  variant="secondary"
+                  @click="searchQuery = ''; activeFilter = 'all'"
+                >
+                  Show all teams
+                </Button>
               </EmptyContent>
             </Empty>
             <ul
@@ -380,4 +380,3 @@ watch([teams, () => route.query.team], ([items, wanted]) => {
     </template>
   </GPanel>
 </template>
-

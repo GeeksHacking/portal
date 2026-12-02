@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryGetEndpoint,
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryHistoryEndpoint,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useClipboard } from '@vueuse/core'
+import { toast } from 'vue-sonner'
 
 // sign-ins table cells; under md each row stacks into a card
 const HEAD = 'px-4 py-3 text-left align-top text-xs font-semibold tracking-gh-caps text-gh-muted uppercase'
@@ -103,7 +103,9 @@ const shown = computed(() => {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading the app…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading the app…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -356,7 +358,9 @@ const shown = computed(() => {
             >
               <EmptyHeader>
                 <Spinner class="size-6" aria-hidden="true" />
-                <EmptyDescription class="font-semibold">Loading sign-ins…</EmptyDescription>
+                <EmptyDescription class="font-semibold">
+                  Loading sign-ins…
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
             <Alert
@@ -375,7 +379,9 @@ const shown = computed(() => {
                 <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                   <Icon name="material-symbols:history-rounded" aria-hidden="true" />
                 </EmptyMedia>
-                <EmptyTitle class="text-gh-md">No sign-ins yet</EmptyTitle>
+                <EmptyTitle class="text-gh-md">
+                  No sign-ins yet
+                </EmptyTitle>
                 <EmptyDescription>Each time someone allows this app to use their GeeksHacking account, it shows here.</EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -395,13 +401,15 @@ const shown = computed(() => {
                   </TabsList>
                 </Tabs>
                 <Field class="flex-[0_1_22rem]">
-                  <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+                  <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">
+                    Find a person
+                  </FieldLabel>
                   <InputGroup>
                     <InputGroupInput
+                      :id="`${uid}-find-a-person`"
                       v-model="search"
                       type="search"
                       placeholder="Find by name or email"
-                      :id="`${uid}-find-a-person`"
                     />
                     <InputGroupAddon>
                       <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -443,8 +451,8 @@ const shown = computed(() => {
                   <tbody class="max-md:block">
                     <tr
                       v-for="item in shown"
-                      class="max-md:flex max-md:flex-col max-md:gap-1.5 max-md:border-t max-md:border-gh-line-soft max-md:px-4 max-md:py-3 max-md:first:border-t-0"
                       :key="item.id"
+                      class="max-md:flex max-md:flex-col max-md:gap-1.5 max-md:border-t max-md:border-gh-line-soft max-md:px-4 max-md:py-3 max-md:first:border-t-0"
                     >
                       <th scope="row" :class="CELL">
                         <span class="block font-semibold">{{ item.userName || 'Unknown user' }}</span>
@@ -496,4 +504,3 @@ const shown = computed(() => {
     </template>
   </GPanel>
 </template>
-

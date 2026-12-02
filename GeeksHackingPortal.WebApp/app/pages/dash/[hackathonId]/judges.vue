@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonJudgesListJudgeItem } from '@geekshacking/portal-sdk'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonJudgesListEndpointQueryKey,
@@ -9,6 +8,13 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useClipboard } from '@vueuse/core'
+import { toast } from 'vue-sonner'
+
+const props = withDefaults(defineProps<{
+  hackathonId?: string
+}>(), {
+  hackathonId: '',
+})
 
 // ids for label/control wiring
 const uid = useId()
@@ -20,11 +26,6 @@ const uid = useId()
  */
 type Judge = GeeksHackingPortalApiEndpointsOrganizersHackathonJudgesListJudgeItem
 
-const props = withDefaults(defineProps<{
-  hackathonId?: string
-}>(), {
-  hackathonId: '',
-})
 const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
 
@@ -200,12 +201,12 @@ async function save() {
             <EmptyDescription>Add the people judging this hackathon. Each one gets a secret key.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                @click="openCreate"
-              >
-                <Icon name="material-symbols:person-add-rounded" aria-hidden="true" />
-                Add judge
-              </Button>
+            <Button
+              @click="openCreate"
+            >
+              <Icon name="material-symbols:person-add-rounded" aria-hidden="true" />
+              Add judge
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -300,17 +301,21 @@ async function save() {
             @submit.prevent="save"
           >
             <Field :data-invalid="!!nameError || undefined">
-              <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <FieldLabel :for="`${uid}-name`">
+                Name<span class="text-gh-err" aria-hidden="true"> *</span>
+              </FieldLabel>
               <Input
+                :id="`${uid}-name`"
                 v-model="form.name"
                 autocomplete="off"
                 autofocus
-                :id="`${uid}-name`"
                 :aria-describedby="describedBy(nameError && `${uid}-name-error`)"
                 required
                 :aria-invalid="!!nameError || undefined"
               />
-              <FieldError v-if="nameError" :id="`${uid}-name-error`">{{ nameError }}</FieldError>
+              <FieldError v-if="nameError" :id="`${uid}-name-error`">
+                {{ nameError }}
+              </FieldError>
             </Field>
             <template v-if="editing">
               <Label class="items-start gap-2.5 text-gh-md font-normal">
@@ -337,7 +342,6 @@ async function save() {
               <AlertDescription>{{ formError }}</AlertDescription>
             </Alert>
           </form>
-
 
           <DialogFooter>
             <Button
@@ -369,4 +373,3 @@ async function save() {
     </template>
   </GPanel>
 </template>
-

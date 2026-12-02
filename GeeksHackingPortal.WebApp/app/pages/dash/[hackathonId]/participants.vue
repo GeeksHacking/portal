@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListParticipantItem,
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListQuestionDto,
 } from '@geekshacking/portal-sdk'
-import type { TabItem } from '~/utils/tabs'
 import type { GTableColumn } from '~/utils/g-table'
 import type { ReviewState } from '~/utils/participant-review'
+import type { TabItem } from '~/utils/tabs'
 import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsGetEndpoint,
   useGeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useVirtualList } from '@vueuse/core'
+import { toast } from 'vue-sonner'
 import { registrationPageConfig } from '~/config/registration-pages'
 import {
   applicationTimeOf,
@@ -43,7 +43,6 @@ const props = withDefaults(defineProps<{
 })
 const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
-
 
 const {
   data: participantsData,
@@ -97,6 +96,7 @@ const viewTabs: TabItem[] = [
   { value: 'list', label: 'Queue', icon: 'material-symbols:view-list-rounded' },
   { value: 'table', label: 'Table', icon: 'material-symbols:table-rows-rounded' },
 ]
+const selectedId = ref<string | null>(null)
 const viewModel = computed({
   get: () => viewMode.value,
   set: (value: string) => {
@@ -166,7 +166,6 @@ const pendingQueue = computed(() => participants.value
 const overdueCount = computed(() => pendingQueue.value.filter(p => isReviewOverdue(p)).length)
 
 // ---- selection + detail ----
-const selectedId = ref<string | null>(null)
 const detailOpen = computed({
   get: () => !!selectedId.value,
   set: (value) => {
@@ -589,4 +588,3 @@ const tableColumns = computed<GTableColumn<TableRow>[]>(() => [
     </template>
   </GPanel>
 </template>
-

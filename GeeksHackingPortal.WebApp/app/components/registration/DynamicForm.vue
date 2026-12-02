@@ -11,15 +11,15 @@ import { useProfileName } from '~/composables/useProfileName'
 import { registrationPageConfig } from '~/config/registration-pages'
 import { getApiValidationErrors } from '~/utils/api-errors'
 
-// ids for label/control wiring
-const uid = useId()
-
 const props = defineProps<{
   hackathonId: string
   questions: GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListEndpointStatus200
   /** inside the portal shell: no intro heading (the panel has one) */
   embedded?: boolean
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const router = useRouter()
 const route = useRoute()
@@ -399,20 +399,24 @@ const followLinks = [
           class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2"
         >
           <Field>
-            <FieldLabel :for="`${uid}-first-name-${section.sectionIndex}`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-first-name-${section.sectionIndex}`">
+              First name<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
+              :id="`${uid}-first-name-${section.sectionIndex}`"
               v-model="profileName.firstName"
               autocomplete="given-name"
-              :id="`${uid}-first-name-${section.sectionIndex}`"
               required
             />
           </Field>
           <Field>
-            <FieldLabel :for="`${uid}-last-name-${section.sectionIndex}`">Last name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-last-name-${section.sectionIndex}`">
+              Last name<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
+              :id="`${uid}-last-name-${section.sectionIndex}`"
               v-model="profileName.lastName"
               autocomplete="family-name"
-              :id="`${uid}-last-name-${section.sectionIndex}`"
               required
             />
           </Field>
@@ -448,12 +452,12 @@ const followLinks = [
                     <Checkbox
                       :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                       :required="isRequiredQuestion(question)"
-                      @update:model-value="(checked: boolean) => {
-                      const value = question.items[0]?.value
-                      if (value !== undefined)
-                        state[question.questionKey ?? ''] = checked ? value : ''
-                    }"
                       :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
+                      @update:model-value="(checked: boolean) => {
+                        const value = question.items[0]?.value
+                        if (value !== undefined)
+                          state[question.questionKey ?? ''] = checked ? value : ''
+                      }"
                     />
                     <span class="grid gap-0.5">
                       <span>{{ question.items[0]?.label }}</span>
@@ -479,7 +483,9 @@ const followLinks = [
                   v-else
                   :data-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
                 >
-                  <FieldLabel :for="`${uid}-field-${question.id ?? ''}`">{{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <FieldLabel :for="`${uid}-field-${question.id ?? ''}`">
+                    {{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
                   <Select
                     v-if="question.hasOptions && question.isMultiSelect"
                     v-model="state[question.questionKey ?? ''] as string[]"
@@ -519,8 +525,8 @@ const followLinks = [
                   </Select>
                   <Textarea
                     v-else-if="question.type === 'LongText'"
-                    class="min-h-[calc(4*1.5em+22px)]"
                     v-model="state[question.questionKey ?? ''] as string"
+                    class="min-h-[calc(4*1.5em+22px)]"
                   />
                   <Input
                     v-else
@@ -529,8 +535,12 @@ const followLinks = [
                     :inputmode="question.type === 'Number' ? 'numeric' : undefined"
                     :autocomplete="question.type === 'Phone' ? 'tel' : question.type === 'Email' ? 'email' : undefined"
                   />
-                  <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.id ?? ''}-hint`">{{ question.helpText ?? undefined }}</FieldDescription>
-                  <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.id ?? ''}-error`">{{ fieldErrors[question.questionKey ?? ''] }}</FieldError>
+                  <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.id ?? ''}-hint`">
+                    {{ question.helpText ?? undefined }}
+                  </FieldDescription>
+                  <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.id ?? ''}-error`">
+                    {{ fieldErrors[question.questionKey ?? ''] }}
+                  </FieldError>
                 </Field>
 
                 <!-- options that ask for more detail -->
@@ -539,10 +549,12 @@ const followLinks = [
                   :key="`${question.questionKey}-${followUpOption.value}-followup`"
                   class="border-l-3 border-gh-accent pl-3.5"
                 >
-                  <FieldLabel :for="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`">{{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <FieldLabel :for="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`">
+                    {{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
                   <Input
-                    v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
                     :id="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`"
+                    v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
                     required
                   />
                 </Field>
@@ -688,4 +700,3 @@ const followLinks = [
     </Dialog>
   </div>
 </template>
-

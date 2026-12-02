@@ -49,7 +49,9 @@ const isAuthenticated = computed(() => !!user.value && !isError.value)
         <GLogo :wordmark="false" size="md" decorative />
       </EmptyMedia>
       <Spinner class="size-6" aria-hidden="true" />
-      <EmptyDescription class="font-semibold">{{ isAuthenticated ? 'Taking you to the portal…' : 'Checking your session…' }}</EmptyDescription>
+      <EmptyDescription class="font-semibold">
+        {{ isAuthenticated ? 'Taking you to the portal…' : 'Checking your session…' }}
+      </EmptyDescription>
     </EmptyHeader>
   </Empty>
 

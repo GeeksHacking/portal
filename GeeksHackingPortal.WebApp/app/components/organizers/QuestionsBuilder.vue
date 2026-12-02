@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListQuestionDto } from '@geekshacking/portal-sdk'
 import type { QuestionPayload } from './QuestionEditor.vue'
 import {
@@ -17,6 +16,7 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsUpdateEndpoint2,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 
 /**
  * The registration questions of one event, laid out the way the sign-up form shows them.
@@ -343,21 +343,21 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
             <EmptyDescription>{{ `Start from the standard ${eventNoun} questions and adjust them, or write your own.` }}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                :disabled="initMutation.isPending.value"
-                @click="addStandard"
-              >
-                <Spinner v-if="initMutation.isPending.value" aria-label="Adding" />
-                <Icon v-else name="material-symbols:playlist-add-rounded" aria-hidden="true" />
-                Use the standard questions
-              </Button>
-              <Button
-                variant="secondary"
-                @click="openAdd"
-              >
-                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
-                Write my own
-              </Button>
+            <Button
+              :disabled="initMutation.isPending.value"
+              @click="addStandard"
+            >
+              <Spinner v-if="initMutation.isPending.value" aria-label="Adding" />
+              <Icon v-else name="material-symbols:playlist-add-rounded" aria-hidden="true" />
+              Use the standard questions
+            </Button>
+            <Button
+              variant="secondary"
+              @click="openAdd"
+            >
+              <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+              Write my own
+            </Button>
           </EmptyContent>
         </Empty>
         <Alert
@@ -659,4 +659,3 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
     </template>
   </GPanel>
 </template>
-

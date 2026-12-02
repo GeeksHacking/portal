@@ -61,7 +61,9 @@ onMounted(() => {
       >
         <EmptyHeader>
           <Spinner class="size-6" aria-hidden="true" />
-          <EmptyDescription class="font-semibold">Adding you as an organizer…</EmptyDescription>
+          <EmptyDescription class="font-semibold">
+            Adding you as an organizer…
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
     </template>

@@ -44,4 +44,3 @@ const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackath
     </div>
   </header>
 </template>
-

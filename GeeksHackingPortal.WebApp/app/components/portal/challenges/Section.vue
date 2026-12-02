@@ -79,7 +79,9 @@ watch([selectedId, () => challenges.value.length], async () => {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading challenges…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading challenges…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -203,4 +205,3 @@ watch([selectedId, () => challenges.value.length], async () => {
     </TabsRoot>
   </section>
 </template>
-

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationSubmissionsListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsStatusEndpointQueryKey,
@@ -11,6 +10,7 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsWithdrawEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { githubLoginUrl } from '~/utils/login-url'
 
 /**
@@ -228,7 +228,9 @@ function downloadCalendarFile() {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading your registration…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading your registration…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -244,15 +246,15 @@ function downloadCalendarFile() {
             <EmptyDescription>It may no longer be public, or the link may be wrong.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                as-child
-                variant="secondary"
-              >
-                <NuxtLink to="/dash">
-                  <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
-                  Explore events
-                </NuxtLink>
-              </Button>
+            <Button
+              as-child
+              variant="secondary"
+            >
+              <NuxtLink to="/dash">
+                <Icon name="material-symbols:explore-rounded" aria-hidden="true" />
+                Explore events
+              </NuxtLink>
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -442,4 +444,3 @@ function downloadCalendarFile() {
     </DialogContent>
   </Dialog>
 </template>
-

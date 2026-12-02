@@ -77,6 +77,10 @@ function setTime(hour: number, minute: number) {
 const hour24 = computed(() => (value.value && 'hour' in value.value ? value.value.hour : 9))
 const currentMinute = computed(() => (value.value && 'minute' in value.value ? value.value.minute : 0))
 
+const period = computed<'AM' | 'PM'>({
+  get: () => (hour24.value < 12 ? 'AM' : 'PM'),
+  set: p => setTime((hour24.value % 12) + (p === 'PM' ? 12 : 0), currentMinute.value),
+})
 const hour12 = computed<number>({
   get: () => hour24.value % 12 || 12,
   set: h => setTime((h % 12) + (period.value === 'PM' ? 12 : 0), currentMinute.value),
@@ -85,11 +89,6 @@ const minute = computed<number>({
   get: () => currentMinute.value,
   set: m => setTime(hour24.value, m),
 })
-const period = computed<'AM' | 'PM'>({
-  get: () => (hour24.value < 12 ? 'AM' : 'PM'),
-  set: p => setTime((hour24.value % 12) + (p === 'PM' ? 12 : 0), currentMinute.value),
-})
-
 const hourItems = Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), value: i + 1 }))
 const periodItems = [{ label: 'AM', value: 'AM' }, { label: 'PM', value: 'PM' }]
 // every 5 minutes, plus the saved minute when it's off that grid (e.g. 9:47)
@@ -349,4 +348,3 @@ const fieldAttrs = computed(() => {
     </PopoverContent>
   </Popover>
 </template>
-

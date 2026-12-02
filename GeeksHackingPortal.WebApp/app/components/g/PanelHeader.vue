@@ -92,4 +92,3 @@ const crumb = computed(() => injectedCrumb?.value ?? null)
     </div>
   </header>
 </template>
-

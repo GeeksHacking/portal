@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
+import type { ReviewState } from '~/utils/participant-review'
 import {
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListEndpoint1,
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsListEndpoint2,
@@ -10,11 +10,8 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsListEndpoint,
   useGeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsListEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
-import type { ReviewState } from '~/utils/participant-review'
 import { useClipboard } from '@vueuse/core'
-
-// ids for label/control wiring
-const uid = useId()
+import { toast } from 'vue-sonner'
 
 /**
  * Downloads for one event: everyone's registration answers, a contact list and (hackathons)
@@ -25,6 +22,9 @@ const props = defineProps<{
   kind: 'hackathon' | 'workshop'
   eventId: string
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const { copy, isSupported: canCopy } = useClipboard({ legacy: true })
 const isHackathon = props.kind === 'hackathon'
@@ -140,7 +140,7 @@ const questionColumns = computed(() => {
   })
 })
 
-const answerText = (a: Answer | undefined) => {
+function answerText(a: Answer | undefined) {
   if (!a)
     return ''
   const value = a.value?.trim() ?? ''
@@ -173,12 +173,13 @@ const registrationsSummary = computed(() => {
   return `${peopleWord(included.value.length)}${scope}, with every answer${questions}${isHackathon ? ', plus status and team' : ''}.`
 })
 
+const telegramColumn = computed(() => questionColumns.value.find(c => /telegram/i.test(c.text)))
+
 const contactSummary = computed(() => {
   const fields = ['Name', 'email', ...(telegramColumn.value ? ['Telegram'] : []), 'status', ...(isHackathon ? ['team'] : [])]
   return `${fields.slice(0, -1).join(', ')} and ${fields.at(-1)} for ${peopleWord(included.value.length)}.`
 })
 
-const telegramColumn = computed(() => questionColumns.value.find(c => /telegram/i.test(c.text)))
 function contactRows(list: Person[]) {
   return list.map((p) => {
     const row: Record<string, string> = { Name: p.name, Email: p.email, Status: p.status }
@@ -325,7 +326,7 @@ function markSeen(type: string, count: number) {
 }
 onMounted(readSeen)
 watch(() => props.eventId, readSeen)
-const newSince = (type: string, count: number) => {
+function newSince(type: string, count: number) {
   const last = seen[type]
   return last === null || last === undefined || Number.isNaN(last) || count <= last ? 0 : count - last
 }
@@ -373,7 +374,9 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
 
         <div class="max-w-[22rem]">
           <Field>
-            <FieldLabel :for="`${uid}-who-to-include`">Who to include</FieldLabel>
+            <FieldLabel :for="`${uid}-who-to-include`">
+              Who to include
+            </FieldLabel>
             <!-- keyed so the shown label picks up the counts once they load -->
             <Select
               :key="people.length"
@@ -393,7 +396,9 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                 </SelectItem>
               </SelectContent>
             </Select>
-            <FieldDescription :id="`${uid}-who-to-include-hint`">Applies to registrations and the contact list.</FieldDescription>
+            <FieldDescription :id="`${uid}-who-to-include-hint`">
+              Applies to registrations and the contact list.
+            </FieldDescription>
           </Field>
         </div>
 
@@ -455,7 +460,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
             <div class="flex flex-wrap gap-2 pl-[42px] max-sm:pl-0">
               <Button
                 :disabled="isLoadingPeople || !included.length || !!busy || busy === 'registrations'"
-                :aria-label="`Download registrations as Excel`"
+                aria-label="Download registrations as Excel"
                 @click="downloadRegistrations('xlsx')"
               >
                 <Spinner v-if="busy === 'registrations'" aria-label="Making file" />
@@ -465,7 +470,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
               <Button
                 variant="secondary"
                 :disabled="isLoadingPeople || !included.length"
-                :aria-label="`Download registrations as JSON`"
+                aria-label="Download registrations as JSON"
                 @click="downloadRegistrations('json')"
               >
                 <Icon name="material-symbols:data-object-rounded" aria-hidden="true" />
@@ -571,4 +576,3 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
     </template>
   </GPanel>
 </template>
-

@@ -5,9 +5,6 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, nextTick, onMounted, ref } from 'vue'
 
-// ids for label/control wiring
-const uid = useId()
-
 /**
  * No team yet: start one or join one with an invite code. An invite link's code arrives
  * prefilled, and then the join form comes first and gets focus.
@@ -16,6 +13,9 @@ const props = defineProps<{
   hackathonId: string | null
   initialJoinCode?: string | null
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const { refresh } = useMyTeamCache(() => props.hackathonId)
 
@@ -106,27 +106,35 @@ onMounted(async () => {
           Start a team
         </h3>
         <Field :data-invalid="!!createError || undefined">
-          <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-team-name`">
+            Team name<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-team-name`"
             v-model="newTeamName"
             autocomplete="off"
-            :id="`${uid}-team-name`"
             :aria-describedby="describedBy(createError && `${uid}-team-name-error`)"
             required
             :aria-invalid="!!createError || undefined"
           />
-          <FieldError v-if="createError" :id="`${uid}-team-name-error`">{{ createError }}</FieldError>
+          <FieldError v-if="createError" :id="`${uid}-team-name-error`">
+            {{ createError }}
+          </FieldError>
         </Field>
         <Field>
-          <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+          <FieldLabel :for="`${uid}-description`">
+            Description
+          </FieldLabel>
           <Textarea
-            class="field-sizing-fixed min-h-0"
-            v-model="newTeamDescription"
             :id="`${uid}-description`"
+            v-model="newTeamDescription"
+            class="field-sizing-fixed min-h-0"
             :aria-describedby="describedBy(`${uid}-description-hint`)"
             :rows="3"
           />
-          <FieldDescription :id="`${uid}-description-hint`">Optional. What you're hoping to build, or who you're looking for.</FieldDescription>
+          <FieldDescription :id="`${uid}-description-hint`">
+            Optional. What you're hoping to build, or who you're looking for.
+          </FieldDescription>
         </Field>
         <Button
           :variant="fromInvite ? 'secondary' : 'default'"
@@ -161,19 +169,25 @@ onMounted(async () => {
         </p>
         <div ref="joinInput">
           <Field :data-invalid="!!joinError || undefined">
-            <FieldLabel :for="`${uid}-invite-code`">Invite code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-invite-code`">
+              Invite code<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
+              :id="`${uid}-invite-code`"
               v-model="joinCode"
               autocomplete="off"
               spellcheck="false"
               class="font-mono tracking-[0.04em]"
-              :id="`${uid}-invite-code`"
               :aria-describedby="describedBy(`${uid}-invite-code-hint`, joinError && `${uid}-invite-code-error`)"
               required
               :aria-invalid="!!joinError || undefined"
             />
-            <FieldDescription :id="`${uid}-invite-code-hint`">Ask a teammate for their team's invite link or code.</FieldDescription>
-            <FieldError v-if="joinError" :id="`${uid}-invite-code-error`">{{ joinError }}</FieldError>
+            <FieldDescription :id="`${uid}-invite-code-hint`">
+              Ask a teammate for their team's invite link or code.
+            </FieldDescription>
+            <FieldError v-if="joinError" :id="`${uid}-invite-code-error`">
+              {{ joinError }}
+            </FieldError>
           </Field>
         </div>
         <Button
@@ -190,4 +204,3 @@ onMounted(async () => {
     </div>
   </div>
 </template>
-

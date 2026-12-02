@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { TabsListProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import { TabsList } from "reka-ui"
+import type { TabsListProps } from 'reka-ui'
+import type { HTMLAttributes } from 'vue'
+import { reactiveOmit } from '@vueuse/core'
+import { TabsList } from 'reka-ui'
+import { cn } from '@/lib/utils'
 
 /**
  * segmented  outlined pill row; the active tab is a yellow fill. For switching views.
@@ -13,15 +13,15 @@ import { TabsList } from "reka-ui"
  * The triggers read `variant` and `size` from here, so they're set once on the list.
  */
 const props = withDefaults(defineProps<TabsListProps & {
-  class?: HTMLAttributes["class"]
-  variant?: "segmented" | "underline" | "custom"
-  size?: "sm" | "default"
+  class?: HTMLAttributes['class']
+  variant?: 'segmented' | 'underline' | 'custom'
+  size?: 'sm' | 'default'
 }>(), {
-  variant: "segmented",
-  size: "default",
+  variant: 'segmented',
+  size: 'default',
 })
 
-const delegatedProps = reactiveOmit(props, "class", "variant", "size")
+const delegatedProps = reactiveOmit(props, 'class', 'variant', 'size')
 </script>
 
 <template>

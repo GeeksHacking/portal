@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
-  GeeksHackingPortalApiEntitiesQuestionTypeKey,
   GeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationQuestionsListQuestionDto,
   GeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationQuestionsListResponse,
+  GeeksHackingPortalApiEntitiesQuestionTypeKey,
 } from '@geekshacking/portal-sdk'
 import {
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationSubmissionsSubmitEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { getApiValidationErrors } from '~/utils/api-errors'
-
-// ids for label/control wiring
-const uid = useId()
 
 /**
  * The workshop's registration questions, grouped by category. Mirrors the hackathon form
@@ -30,6 +27,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   submitted: []
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 type Question = GeeksHackingPortalApiEndpointsParticipantsStandaloneWorkshopsRegistrationQuestionsListQuestionDto
 type QuestionType = GeeksHackingPortalApiEntitiesQuestionTypeKey
@@ -398,12 +398,12 @@ async function submitRegistration() {
                 <Checkbox
                   :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                   :required="isRequiredQuestion(question)"
-                  @update:model-value="(checked: boolean) => {
-                  const value = question.items[0]?.value
-                  if (value !== undefined)
-                    state[question.questionKey ?? ''] = checked ? value : ''
-                }"
                   :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
+                  @update:model-value="(checked: boolean) => {
+                    const value = question.items[0]?.value
+                    if (value !== undefined)
+                      state[question.questionKey ?? ''] = checked ? value : ''
+                  }"
                 />
                 <span class="grid gap-0.5">
                   <span>{{ question.items[0]?.label }}</span>
@@ -429,7 +429,9 @@ async function submitRegistration() {
               v-else
               :data-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
             >
-              <FieldLabel :for="`${uid}-field-${question.key}`">{{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <FieldLabel :for="`${uid}-field-${question.key}`">
+                {{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span>
+              </FieldLabel>
               <Select
                 v-if="question.hasOptions && question.isMultiSelect"
                 v-model="state[question.questionKey ?? ''] as string[]"
@@ -483,8 +485,8 @@ async function submitRegistration() {
               </Select>
               <Textarea
                 v-else-if="question.type === questionTypeValues.LongText"
-                class="min-h-[calc(4*1.5em+22px)]"
                 v-model="state[question.questionKey ?? ''] as string"
+                class="min-h-[calc(4*1.5em+22px)]"
               />
               <Input
                 v-else
@@ -493,8 +495,12 @@ async function submitRegistration() {
                 :inputmode="question.type === questionTypeValues.Number ? 'numeric' : undefined"
                 :autocomplete="question.type === questionTypeValues.Phone ? 'tel' : question.type === questionTypeValues.Email ? 'email' : undefined"
               />
-              <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.key}-hint`">{{ question.helpText ?? undefined }}</FieldDescription>
-              <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.key}-error`">{{ fieldErrors[question.questionKey ?? ''] }}</FieldError>
+              <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.key}-hint`">
+                {{ question.helpText ?? undefined }}
+              </FieldDescription>
+              <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.key}-error`">
+                {{ fieldErrors[question.questionKey ?? ''] }}
+              </FieldError>
             </Field>
 
             <!-- options that ask for more detail -->
@@ -503,10 +509,12 @@ async function submitRegistration() {
               :key="`${question.key}-${followUpOption.value}-follow-up`"
               class="border-l-3 border-gh-accent pl-3.5"
             >
-              <FieldLabel :for="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`">{{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <FieldLabel :for="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`">
+                {{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span>
+              </FieldLabel>
               <Input
-                v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
                 :id="`${uid}-field-2-${`${question.key}-${followUpOption.value}-follow-up`}`"
+                v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
                 required
               />
             </Field>
@@ -547,4 +555,3 @@ async function submitRegistration() {
     </div>
   </form>
 </template>
-

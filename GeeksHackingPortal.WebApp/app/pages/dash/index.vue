@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListResponse,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
@@ -18,6 +17,7 @@ import {
 import { useQueries, useQueryClient } from '@tanstack/vue-query'
 import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import { computed, ref, unref } from 'vue'
+import { toast } from 'vue-sonner'
 import { formatHackathonDate } from '~/utils/hackathon-date-time'
 
 /**
@@ -321,7 +321,6 @@ function eventDateRange(start?: string | null, end?: string | null) {
   // one-day events (most workshops) show a single date
   return from === to ? from : `${from} to ${to}`
 }
-
 </script>
 
 <template>
@@ -332,88 +331,88 @@ function eventDateRange(start?: string | null, end?: string | null) {
 
     <template #body>
       <DefineActions v-slot="{ row, details }">
-      <!-- the next step, then Details and Website. The card's wrapper lays them out:
+        <!-- the next step, then Details and Website. The card's wrapper lays them out:
            a column on the right in list view, a wrapping row on the left in card view -->
-      <span class="contents">
-        <template v-if="row.hackathonCard">
+        <span class="contents">
+          <template v-if="row.hackathonCard">
+            <Button
+              v-if="!row.hackathonCard.status?.isParticipant"
+              size="sm"
+              :disabled="(!!joiningId && joiningId !== row.hackathonCard.hackathon.id) || joiningId === row.hackathonCard.hackathon.id"
+              :aria-label="`Join ${row.name}`"
+              @click="joinHackathon({ id: row.hackathonCard.hackathon.id!, shortCode: row.hackathonCard.hackathon.shortCode! })"
+            >
+              <Spinner v-if="joiningId === row.hackathonCard.hackathon.id" aria-label="Joining" />
+              <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+              Join event
+            </Button>
+            <Button
+              v-else-if="!row.hackathonCard.registrationComplete"
+              as-child
+              size="sm"
+            >
+              <NuxtLink :to="`/${row.shortCode}/registration`">
+                <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+                Continue registration
+              </NuxtLink>
+            </Button>
+            <Button
+              v-else-if="row.hackathonCard.status?.status !== 'Accepted'"
+              as-child
+              variant="secondary"
+              size="sm"
+            >
+              <NuxtLink :to="`/dash/${row.hackathonCard.hackathon.id}/participant`">
+                <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+                View status
+              </NuxtLink>
+            </Button>
+            <Button
+              v-else
+              as-child
+              size="sm"
+            >
+              <NuxtLink :to="`/${row.shortCode}/team`">
+                Open event portal
+                <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+          </template>
           <Button
-            v-if="!row.hackathonCard.status?.isParticipant"
-            size="sm"
-            :disabled="(!!joiningId && joiningId !== row.hackathonCard.hackathon.id) || joiningId === row.hackathonCard.hackathon.id"
-            :aria-label="`Join ${row.name}`"
-            @click="joinHackathon({ id: row.hackathonCard.hackathon.id!, shortCode: row.hackathonCard.hackathon.shortCode! })"
-          >
-            <Spinner v-if="joiningId === row.hackathonCard.hackathon.id" aria-label="Joining" />
-            <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
-            Join event
-          </Button>
-          <Button
-            v-else-if="!row.hackathonCard.registrationComplete"
+            v-else-if="row.shortCode"
             as-child
             size="sm"
+            :aria-label="`Register for ${row.name}`"
           >
-            <NuxtLink :to="`/${row.shortCode}/registration`">
+            <NuxtLink :to="`/workshops/${row.shortCode}`">
               <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
-              Continue registration
+              Register
             </NuxtLink>
           </Button>
           <Button
-            v-else-if="row.hackathonCard.status?.status !== 'Accepted'"
-            as-child
-            variant="secondary"
+            v-if="details && row.hasMoreDetails"
+            variant="ghost"
             size="sm"
+            :aria-label="`Details for ${row.name}`"
+            @click="detailsKey = row.key"
           >
-            <NuxtLink :to="`/dash/${row.hackathonCard.hackathon.id}/participant`">
-              <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
-              View status
-            </NuxtLink>
+            <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
+            Details
           </Button>
-          <Button
-            v-else
-            as-child
-            size="sm"
-          >
-            <NuxtLink :to="`/${row.shortCode}/team`">
-              Open event portal
-              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
-            </NuxtLink>
-          </Button>
-        </template>
+        </span>
+
         <Button
-          v-else-if="row.shortCode"
+          v-if="row.homepageUri"
           as-child
-          size="sm"
-          :aria-label="`Register for ${row.name}`"
-        >
-          <NuxtLink :to="`/workshops/${row.shortCode}`">
-            <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
-            Register
-          </NuxtLink>
-        </Button>
-        <Button
-          v-if="details && row.hasMoreDetails"
           variant="ghost"
           size="sm"
-          :aria-label="`Details for ${row.name}`"
-          @click="detailsKey = row.key"
+          :aria-label="`${row.name} website (opens in a new tab)`"
         >
-          <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
-          Details
+          <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
+            Website
+            <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+          </NuxtLink>
         </Button>
-      </span>
-
-      <Button
-        v-if="row.homepageUri"
-        as-child
-        variant="ghost"
-        size="sm"
-        :aria-label="`${row.name} website (opens in a new tab)`"
-      >
-        <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
-          Website
-          <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
-        </NuxtLink>
-      </Button>
       </DefineActions>
 
       <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -573,7 +572,7 @@ function eventDateRange(start?: string | null, end?: string | null) {
             v-else
             class="group/list m-0 list-none p-0 *:min-w-0"
             :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-gh-lg max-lg:border-gh max-lg:border-gh-line max-lg:bg-gh-surface max-lg:*:border-gh-t max-lg:*:border-gh-line max-lg:*:first:border-t-0'"
-          :data-view="viewMode"
+            :data-view="viewMode"
           >
             <li
               v-for="row in visibleEvents"
@@ -739,4 +738,3 @@ function eventDateRange(start?: string | null, end?: string | null) {
     </template>
   </GPanel>
 </template>
-

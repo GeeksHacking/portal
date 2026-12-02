@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonListEndpointQueryKey,
@@ -10,10 +9,8 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { formatHackathonDateTimeInput, HACKATHON_TIME_ZONE_LABEL, serializeHackathonDateTimeInput } from '~/utils/hackathon-date-time'
-
-// ids for label/control wiring
-const uid = useId()
 
 /**
  * Create or edit a hackathon on its own page (it used to be a pop-up on the workspace).
@@ -24,6 +21,9 @@ const uid = useId()
 const props = defineProps<{
   hackathonId?: string
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const queryClient = useQueryClient()
 const isEditing = computed(() => !!props.hackathonId)
@@ -110,7 +110,7 @@ function validate() {
     next.name = 'Give the hackathon a name.'
   if (!f.shortCode.trim())
     next.shortCode = 'Add a short code.'
-  else if (!/^[A-Za-z0-9-]{3,16}$/.test(f.shortCode.trim()))
+  else if (!/^[A-Z0-9-]{3,16}$/i.test(f.shortCode.trim()))
     next.shortCode = 'Use 3 to 16 letters, numbers or hyphens.'
   if (!f.homepageUri.trim())
     next.homepageUri = 'Add the event\'s website.'
@@ -242,7 +242,9 @@ const sections = [
   >
     <EmptyHeader>
       <Spinner class="size-6" aria-hidden="true" />
-      <EmptyDescription class="font-semibold">{{ isEditing ? 'Loading the hackathon…' : 'Loading…' }}</EmptyDescription>
+      <EmptyDescription class="font-semibold">
+        {{ isEditing ? 'Loading the hackathon…' : 'Loading…' }}
+      </EmptyDescription>
     </EmptyHeader>
   </Empty>
 
@@ -258,15 +260,15 @@ const sections = [
       <EmptyDescription>Ask a portal admin to create or edit hackathons.</EmptyDescription>
     </EmptyHeader>
     <EmptyContent>
-        <Button
-          as-child
-          variant="secondary"
-        >
-          <NuxtLink to="/dash/manage">
-            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
-            Back to workspace
-          </NuxtLink>
-        </Button>
+      <Button
+        as-child
+        variant="secondary"
+      >
+        <NuxtLink to="/dash/manage">
+          <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+          Back to workspace
+        </NuxtLink>
+      </Button>
     </EmptyContent>
   </Empty>
 
@@ -282,15 +284,15 @@ const sections = [
       <EmptyDescription>{{ getApiErrorMessage(loadError, 'It may have been removed, or the link is wrong.') }}</EmptyDescription>
     </EmptyHeader>
     <EmptyContent>
-        <Button
-          as-child
-          variant="secondary"
-        >
-          <NuxtLink to="/dash/manage">
-            <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
-            Back to workspace
-          </NuxtLink>
-        </Button>
+      <Button
+        as-child
+        variant="secondary"
+      >
+        <NuxtLink to="/dash/manage">
+          <Icon name="material-symbols:arrow-back-rounded" aria-hidden="true" />
+          Back to workspace
+        </NuxtLink>
+      </Button>
     </EmptyContent>
   </Empty>
 
@@ -310,46 +312,62 @@ const sections = [
       title="Basics"
     >
       <Field :data-invalid="!!errors.name || undefined">
-        <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <FieldLabel :for="`${uid}-name`">
+          Name<span class="text-gh-err" aria-hidden="true"> *</span>
+        </FieldLabel>
         <Input
+          :id="`${uid}-name`"
           v-model="form.name"
           placeholder="GeeksHacking 2026"
-          :id="`${uid}-name`"
           :aria-describedby="describedBy(errors.name && `${uid}-name-error`)"
           required
           :aria-invalid="!!errors.name || undefined"
         />
-        <FieldError v-if="errors.name" :id="`${uid}-name-error`">{{ errors.name }}</FieldError>
+        <FieldError v-if="errors.name" :id="`${uid}-name-error`">
+          {{ errors.name }}
+        </FieldError>
       </Field>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.shortCode || undefined">
-          <FieldLabel :for="`${uid}-short-code`">Short code<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-short-code`">
+            Short code<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-short-code`"
             v-model="form.shortCode"
             placeholder="hack-2026"
             spellcheck="false"
             autocapitalize="off"
-            :id="`${uid}-short-code`"
             :aria-describedby="describedBy(`${uid}-short-code-hint`, errors.shortCode && `${uid}-short-code-error`)"
             required
             :aria-invalid="!!errors.shortCode || undefined"
           />
-          <FieldDescription :id="`${uid}-short-code-hint`">Used in the event's links, e.g. /hack-2026/team.</FieldDescription>
-          <FieldError v-if="errors.shortCode" :id="`${uid}-short-code-error`">{{ errors.shortCode }}</FieldError>
+          <FieldDescription :id="`${uid}-short-code-hint`">
+            Used in the event's links, e.g. /hack-2026/team.
+          </FieldDescription>
+          <FieldError v-if="errors.shortCode" :id="`${uid}-short-code-error`">
+            {{ errors.shortCode }}
+          </FieldError>
         </Field>
         <Field :data-invalid="!!errors.homepageUri || undefined">
-          <FieldLabel :for="`${uid}-website`">Website<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-website`">
+            Website<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-website`"
             v-model="form.homepageUri"
             type="url"
             placeholder="https://"
-            :id="`${uid}-website`"
             :aria-describedby="describedBy(`${uid}-website-hint`, errors.homepageUri && `${uid}-website-error`)"
             required
             :aria-invalid="!!errors.homepageUri || undefined"
           />
-          <FieldDescription :id="`${uid}-website-hint`">The event's own site.</FieldDescription>
-          <FieldError v-if="errors.homepageUri" :id="`${uid}-website-error`">{{ errors.homepageUri }}</FieldError>
+          <FieldDescription :id="`${uid}-website-hint`">
+            The event's own site.
+          </FieldDescription>
+          <FieldError v-if="errors.homepageUri" :id="`${uid}-website-error`">
+            {{ errors.homepageUri }}
+          </FieldError>
         </Field>
       </div>
     </OrganizersFormSection>
@@ -361,16 +379,20 @@ const sections = [
       description="What the hackathon is about. Participants see it on Explore and the event pages."
     >
       <Field :data-invalid="!!errors.description || undefined">
-        <FieldLabel :for="`${uid}-description`" class="sr-only">Description<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <FieldLabel :for="`${uid}-description`" class="sr-only">
+          Description<span class="text-gh-err" aria-hidden="true"> *</span>
+        </FieldLabel>
         <GMarkdownEditor
+          :id="`${uid}-description`"
           v-model="form.description"
           placeholder="What it's about, who it's for, what to bring…"
-          :id="`${uid}-description`"
           :aria-describedby="describedBy(errors.description && `${uid}-description-error`)"
           :invalid="!!errors.description"
           required
         />
-        <FieldError v-if="errors.description" :id="`${uid}-description-error`">{{ errors.description }}</FieldError>
+        <FieldError v-if="errors.description" :id="`${uid}-description-error`">
+          {{ errors.description }}
+        </FieldError>
       </Field>
     </OrganizersFormSection>
 
@@ -380,16 +402,20 @@ const sections = [
       required
     >
       <Field :data-invalid="!!errors.venue || undefined">
-        <FieldLabel :for="`${uid}-venue`" class="sr-only">Venue<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+        <FieldLabel :for="`${uid}-venue`" class="sr-only">
+          Venue<span class="text-gh-err" aria-hidden="true"> *</span>
+        </FieldLabel>
         <Input
+          :id="`${uid}-venue`"
           v-model="form.venue"
           placeholder="Building, room, address"
-          :id="`${uid}-venue`"
           :aria-describedby="describedBy(errors.venue && `${uid}-venue-error`)"
           required
           :aria-invalid="!!errors.venue || undefined"
         />
-        <FieldError v-if="errors.venue" :id="`${uid}-venue-error`">{{ errors.venue }}</FieldError>
+        <FieldError v-if="errors.venue" :id="`${uid}-venue-error`">
+          {{ errors.venue }}
+        </FieldError>
       </Field>
     </OrganizersFormSection>
 
@@ -400,90 +426,120 @@ const sections = [
     >
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.eventStartDate || undefined">
-          <FieldLabel :for="`${uid}-event-starts`">Event starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-event-starts`">
+            Event starts<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
-            v-model="form.eventStartDate"
             :id="`${uid}-event-starts`"
+            v-model="form.eventStartDate"
             :aria-describedby="describedBy(errors.eventStartDate && `${uid}-event-starts-error`)"
             :invalid="!!errors.eventStartDate"
             required
           />
-          <FieldError v-if="errors.eventStartDate" :id="`${uid}-event-starts-error`">{{ errors.eventStartDate }}</FieldError>
+          <FieldError v-if="errors.eventStartDate" :id="`${uid}-event-starts-error`">
+            {{ errors.eventStartDate }}
+          </FieldError>
         </Field>
         <Field :data-invalid="!!errors.eventEndDate || undefined">
-          <FieldLabel :for="`${uid}-event-ends`">Event ends<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-event-ends`">
+            Event ends<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
+            :id="`${uid}-event-ends`"
             v-model="form.eventEndDate"
             :min="form.eventStartDate || undefined"
-            :id="`${uid}-event-ends`"
             :aria-describedby="describedBy(errors.eventEndDate && `${uid}-event-ends-error`)"
             :invalid="!!errors.eventEndDate"
             required
           />
-          <FieldError v-if="errors.eventEndDate" :id="`${uid}-event-ends-error`">{{ errors.eventEndDate }}</FieldError>
+          <FieldError v-if="errors.eventEndDate" :id="`${uid}-event-ends-error`">
+            {{ errors.eventEndDate }}
+          </FieldError>
         </Field>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.submissionsStartDate || undefined">
-          <FieldLabel :for="`${uid}-submissions-open`">Submissions open<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-submissions-open`">
+            Submissions open<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
-            v-model="form.submissionsStartDate"
             :id="`${uid}-submissions-open`"
+            v-model="form.submissionsStartDate"
             :aria-describedby="describedBy(errors.submissionsStartDate && `${uid}-submissions-open-error`)"
             :invalid="!!errors.submissionsStartDate"
             required
           />
-          <FieldError v-if="errors.submissionsStartDate" :id="`${uid}-submissions-open-error`">{{ errors.submissionsStartDate }}</FieldError>
+          <FieldError v-if="errors.submissionsStartDate" :id="`${uid}-submissions-open-error`">
+            {{ errors.submissionsStartDate }}
+          </FieldError>
         </Field>
         <Field :data-invalid="!!errors.submissionsEndDate || undefined">
-          <FieldLabel :for="`${uid}-submissions-close`">Submissions close<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-submissions-close`">
+            Submissions close<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
+            :id="`${uid}-submissions-close`"
             v-model="form.submissionsEndDate"
             :min="form.submissionsStartDate || undefined"
-            :id="`${uid}-submissions-close`"
             :aria-describedby="describedBy(errors.submissionsEndDate && `${uid}-submissions-close-error`)"
             :invalid="!!errors.submissionsEndDate"
             required
           />
-          <FieldError v-if="errors.submissionsEndDate" :id="`${uid}-submissions-close-error`">{{ errors.submissionsEndDate }}</FieldError>
+          <FieldError v-if="errors.submissionsEndDate" :id="`${uid}-submissions-close-error`">
+            {{ errors.submissionsEndDate }}
+          </FieldError>
         </Field>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.challengeSelectionEndDate || undefined">
-          <FieldLabel :for="`${uid}-challenge-choice-closes`">Challenge choice closes</FieldLabel>
+          <FieldLabel :for="`${uid}-challenge-choice-closes`">
+            Challenge choice closes
+          </FieldLabel>
           <GDateTimePicker
-            v-model="form.challengeSelectionEndDate"
             :id="`${uid}-challenge-choice-closes`"
+            v-model="form.challengeSelectionEndDate"
             :aria-describedby="describedBy(`${uid}-challenge-choice-closes-hint`, errors.challengeSelectionEndDate && `${uid}-challenge-choice-closes-error`)"
             :invalid="!!errors.challengeSelectionEndDate"
           />
-          <FieldDescription :id="`${uid}-challenge-choice-closes-hint`">Optional. Teams can't change their challenge after this. Empty means when submissions close.</FieldDescription>
-          <FieldError v-if="errors.challengeSelectionEndDate" :id="`${uid}-challenge-choice-closes-error`">{{ errors.challengeSelectionEndDate }}</FieldError>
+          <FieldDescription :id="`${uid}-challenge-choice-closes-hint`">
+            Optional. Teams can't change their challenge after this. Empty means when submissions close.
+          </FieldDescription>
+          <FieldError v-if="errors.challengeSelectionEndDate" :id="`${uid}-challenge-choice-closes-error`">
+            {{ errors.challengeSelectionEndDate }}
+          </FieldError>
         </Field>
       </div>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.judgingStartDate || undefined">
-          <FieldLabel :for="`${uid}-judging-starts`">Judging starts<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-judging-starts`">
+            Judging starts<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
-            v-model="form.judgingStartDate"
             :id="`${uid}-judging-starts`"
+            v-model="form.judgingStartDate"
             :aria-describedby="describedBy(errors.judgingStartDate && `${uid}-judging-starts-error`)"
             :invalid="!!errors.judgingStartDate"
             required
           />
-          <FieldError v-if="errors.judgingStartDate" :id="`${uid}-judging-starts-error`">{{ errors.judgingStartDate }}</FieldError>
+          <FieldError v-if="errors.judgingStartDate" :id="`${uid}-judging-starts-error`">
+            {{ errors.judgingStartDate }}
+          </FieldError>
         </Field>
         <Field :data-invalid="!!errors.judgingEndDate || undefined">
-          <FieldLabel :for="`${uid}-judging-ends`">Judging ends<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-judging-ends`">
+            Judging ends<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <GDateTimePicker
+            :id="`${uid}-judging-ends`"
             v-model="form.judgingEndDate"
             :min="form.judgingStartDate || undefined"
-            :id="`${uid}-judging-ends`"
             :aria-describedby="describedBy(errors.judgingEndDate && `${uid}-judging-ends-error`)"
             :invalid="!!errors.judgingEndDate"
             required
           />
-          <FieldError v-if="errors.judgingEndDate" :id="`${uid}-judging-ends-error`">{{ errors.judgingEndDate }}</FieldError>
+          <FieldError v-if="errors.judgingEndDate" :id="`${uid}-judging-ends-error`">
+            {{ errors.judgingEndDate }}
+          </FieldError>
         </Field>
       </div>
     </OrganizersFormSection>

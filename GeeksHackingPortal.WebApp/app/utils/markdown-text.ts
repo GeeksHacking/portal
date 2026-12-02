@@ -27,7 +27,7 @@ export function markdownToPlainText(markdown: string | null | undefined, options
       .replace(/<[^>]*>/g, '') // raw HTML tags
       .replace(/!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1') // ![alt](src)
       .replace(/\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1') // [text](url), one level of () in the url
-      .replace(/(`+)(.+?)\1/g, '$2') // `code`
+      .replace(/(`+)(?!`)(.+?)\1/g, '$2') // `code`
       .replace(/(\*\*|__)(.+?)\1/g, '$2') // **bold**
       .replace(/(\*|_)(.+?)\1/g, '$2') // *italic*
       .replace(/~~(.+?)~~/g, '$1') // ~~strike~~

@@ -68,4 +68,3 @@ const srState = { done: 'done', current: 'current step', failed: 'not approved',
     </li>
   </ol>
 </template>
-

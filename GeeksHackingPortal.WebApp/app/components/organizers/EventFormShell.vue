@@ -268,4 +268,3 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     </DialogContent>
   </Dialog>
 </template>
-

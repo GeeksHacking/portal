@@ -54,4 +54,3 @@ const numeralText = computed(() => (typeof props.numeral === 'number' ? String(p
     </div>
   </div>
 </template>
-

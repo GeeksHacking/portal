@@ -22,18 +22,6 @@ import {
   waitedFor,
 } from '~/utils/participant-review'
 
-// ids for label/control wiring
-const uid = useId()
-
-/**
- * One hackathon application in the review queue: who they are, their answers, earlier
- * decisions and emails, with the approve / reject form pinned at the bottom. Applications
- * already decided show the decision, with "Change decision" to review again.
- */
-type ParticipantItem = GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListParticipantItem
-type EmailDelivery = GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsGetParticipantEmailDeliveryItem
-type Decision = 'accept' | 'reject'
-
 const props = defineProps<{
   hackathonId: string
   participant: ParticipantItem
@@ -50,6 +38,18 @@ const emit = defineEmits<{
   reviewed: [decision: Decision]
   next: []
 }>()
+
+// ids for label/control wiring
+const uid = useId()
+
+/**
+ * One hackathon application in the review queue: who they are, their answers, earlier
+ * decisions and emails, with the approve / reject form pinned at the bottom. Applications
+ * already decided show the decision, with "Change decision" to review again.
+ */
+type ParticipantItem = GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsListParticipantItem
+type EmailDelivery = GeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsGetParticipantEmailDeliveryItem
+type Decision = 'accept' | 'reject'
 
 const queryClient = useQueryClient()
 const reviewMutation = useGeeksHackingPortalApiEndpointsOrganizersHackathonParticipantsReviewEndpoint()
@@ -369,8 +369,8 @@ async function submit() {
             :class="decision === 'accept' ? 'border-gh-ok bg-gh-ok text-gh-on-ok' : 'border-gh-line bg-gh-surface hover:bg-gh-ghost-hover'"
           >
             <input
-              class="pointer-events-none absolute opacity-0"
               v-model="decision"
+              class="pointer-events-none absolute opacity-0"
               type="radio"
               name="opr-decision"
               value="accept"
@@ -386,8 +386,8 @@ async function submit() {
             :class="decision === 'reject' ? 'border-gh-err bg-gh-err text-gh-on-err' : 'border-gh-line bg-gh-surface hover:bg-gh-ghost-hover'"
           >
             <input
-              class="pointer-events-none absolute opacity-0"
               v-model="decision"
+              class="pointer-events-none absolute opacity-0"
               type="radio"
               name="opr-decision"
               value="reject"
@@ -404,19 +404,25 @@ async function submit() {
           v-if="decision"
           :data-invalid="!!reasonError || undefined"
         >
-          <FieldLabel :for="`${uid}-field`">{{ `Note for ${firstName}` }}<span v-if="decision === 'reject'" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-field`">
+            {{ `Note for ${firstName}` }}<span v-if="decision === 'reject'" class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Textarea
-            ref="reasonField"
-            class="min-h-[calc(2*1.5em+22px)] max-h-[calc(6*1.5em+22px)]"
-            v-model="reason"
-            :placeholder="decision === 'reject' ? 'Say briefly and kindly why' : 'e.g. See you on the day!'"
             :id="`${uid}-field`"
+            ref="reasonField"
+            v-model="reason"
+            class="min-h-[calc(2*1.5em+22px)] max-h-[calc(6*1.5em+22px)]"
+            :placeholder="decision === 'reject' ? 'Say briefly and kindly why' : 'e.g. See you on the day!'"
             :aria-describedby="describedBy((decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.') && `${uid}-field-hint`, reasonError && `${uid}-field-error`)"
             :required="decision === 'reject'"
             :aria-invalid="!!reasonError || undefined"
           />
-          <FieldDescription v-if="decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.'" :id="`${uid}-field-hint`">{{ decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.' }}</FieldDescription>
-          <FieldError v-if="reasonError" :id="`${uid}-field-error`">{{ reasonError }}</FieldError>
+          <FieldDescription v-if="decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.'" :id="`${uid}-field-hint`">
+            {{ decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.' }}
+          </FieldDescription>
+          <FieldError v-if="reasonError" :id="`${uid}-field-error`">
+            {{ reasonError }}
+          </FieldError>
         </Field>
 
         <Alert
@@ -454,4 +460,3 @@ async function submit() {
     </template>
   </OrganizersDetailPane>
 </template>
-

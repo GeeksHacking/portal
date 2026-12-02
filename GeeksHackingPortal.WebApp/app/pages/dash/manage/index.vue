@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListResponse,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
@@ -19,6 +18,7 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueries, useQueryClient } from '@tanstack/vue-query'
 import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
+import { toast } from 'vue-sonner'
 import { formatHackathonDate, parseHackathonDateTimeValue } from '~/utils/hackathon-date-time'
 
 /**
@@ -430,122 +430,122 @@ useHead({ title: 'Workspace' })
 
     <template #body>
       <DefineActions v-slot="{ row, details }">
-      <!-- events this person runs -->
-      <template v-if="row.kind === 'workshop' || row.isOrganizing">
-        <Button
-          v-if="row.id"
-          as-child
-          size="sm"
-          :aria-label="`Manage ${row.name}`"
-        >
-          <NuxtLink :to="row.kind === 'workshop' ? `/dash/standalone/${row.id}` : `/dash/${row.id}`">
-            <Icon name="material-symbols:settings-rounded" aria-hidden="true" />
-            Manage
-          </NuxtLink>
-        </Button>
-        <Button
-          v-if="isAdmin && row.id"
-          as-child
-          variant="secondary"
-          size="sm"
-          :aria-label="`Edit ${row.name}`"
-        >
-          <NuxtLink :to="`/dash/manage/${row.kind}/${row.id}/edit`">
-            <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
-            Edit
-          </NuxtLink>
-        </Button>
-      </template>
-
-      <!-- hackathons this person takes part in: their next step -->
-      <template v-else>
-        <Button
-          v-if="!row.status?.isParticipant"
-          size="sm"
-          :disabled="(!!joiningId && joiningId !== row.id) || joiningId === row.id"
-          :aria-label="`Join ${row.name}`"
-          @click="joinHackathon({ id: row.id, shortCode: row.shortCode })"
-        >
-          <Spinner v-if="joiningId === row.id" aria-label="Joining" />
-          <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
-          Join event
-        </Button>
-        <Button
-          v-else-if="!row.registrationComplete"
-          as-child
-          size="sm"
-        >
-          <NuxtLink :to="`/${row.shortCode}/registration`">
-            <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
-            Continue registration
-          </NuxtLink>
-        </Button>
-        <Button
-          v-else-if="row.status?.status !== 'Accepted'"
-          as-child
-          variant="secondary"
-          size="sm"
-        >
-          <NuxtLink :to="`/dash/${row.id}/participant`">
-            <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
-            View status
-          </NuxtLink>
-        </Button>
-        <Button
-          v-else
-          as-child
-          size="sm"
-        >
-          <NuxtLink :to="`/${row.shortCode}/team`">
-            Open event portal
-            <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
-          </NuxtLink>
-        </Button>
-      </template>
-
-      <!-- quieter links: View page (or Website), then Details. The card's wrapper lays out
-           every button: a column on the right in list view, a wrapping row on the left in card view -->
-      <span
-        v-if="((row.kind === 'workshop' || row.isOrganizing) && (hasViewPage(row) || row.homepageUri)) || (details && row.hasMoreDetails)"
-        class="contents"
-      >
+        <!-- events this person runs -->
         <template v-if="row.kind === 'workshop' || row.isOrganizing">
           <Button
-            v-if="hasViewPage(row)"
+            v-if="row.id"
             as-child
-            variant="ghost"
             size="sm"
-            :aria-label="`View the ${row.name} page`"
+            :aria-label="`Manage ${row.name}`"
           >
-            <NuxtLink :to="row.kind === 'workshop' ? `/workshops/${row.shortCode}` : `/${row.shortCode}/team`">
-              View page
-              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            <NuxtLink :to="row.kind === 'workshop' ? `/dash/standalone/${row.id}` : `/dash/${row.id}`">
+              <Icon name="material-symbols:settings-rounded" aria-hidden="true" />
+              Manage
             </NuxtLink>
           </Button>
           <Button
-            v-else-if="row.homepageUri"
+            v-if="isAdmin && row.id"
             as-child
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            :aria-label="`${row.name} website (opens in a new tab)`"
+            :aria-label="`Edit ${row.name}`"
           >
-            <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
-              Website
-              <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+            <NuxtLink :to="`/dash/manage/${row.kind}/${row.id}/edit`">
+              <Icon name="material-symbols:edit-rounded" aria-hidden="true" />
+              Edit
             </NuxtLink>
           </Button>
         </template>
-        <Button
-          v-if="details && row.hasMoreDetails"
-          variant="ghost"
-          size="sm"
-          :aria-label="`Details for ${row.name || 'this event'}`"
-          @click="detailsKey = row.key"
+
+        <!-- hackathons this person takes part in: their next step -->
+        <template v-else>
+          <Button
+            v-if="!row.status?.isParticipant"
+            size="sm"
+            :disabled="(!!joiningId && joiningId !== row.id) || joiningId === row.id"
+            :aria-label="`Join ${row.name}`"
+            @click="joinHackathon({ id: row.id, shortCode: row.shortCode })"
+          >
+            <Spinner v-if="joiningId === row.id" aria-label="Joining" />
+            <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+            Join event
+          </Button>
+          <Button
+            v-else-if="!row.registrationComplete"
+            as-child
+            size="sm"
+          >
+            <NuxtLink :to="`/${row.shortCode}/registration`">
+              <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+              Continue registration
+            </NuxtLink>
+          </Button>
+          <Button
+            v-else-if="row.status?.status !== 'Accepted'"
+            as-child
+            variant="secondary"
+            size="sm"
+          >
+            <NuxtLink :to="`/dash/${row.id}/participant`">
+              <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+              View status
+            </NuxtLink>
+          </Button>
+          <Button
+            v-else
+            as-child
+            size="sm"
+          >
+            <NuxtLink :to="`/${row.shortCode}/team`">
+              Open event portal
+              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
+        </template>
+
+        <!-- quieter links: View page (or Website), then Details. The card's wrapper lays out
+           every button: a column on the right in list view, a wrapping row on the left in card view -->
+        <span
+          v-if="((row.kind === 'workshop' || row.isOrganizing) && (hasViewPage(row) || row.homepageUri)) || (details && row.hasMoreDetails)"
+          class="contents"
         >
-          <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
-          Details
-        </Button>
-      </span>
+          <template v-if="row.kind === 'workshop' || row.isOrganizing">
+            <Button
+              v-if="hasViewPage(row)"
+              as-child
+              variant="ghost"
+              size="sm"
+              :aria-label="`View the ${row.name} page`"
+            >
+              <NuxtLink :to="row.kind === 'workshop' ? `/workshops/${row.shortCode}` : `/${row.shortCode}/team`">
+                View page
+                <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+            <Button
+              v-else-if="row.homepageUri"
+              as-child
+              variant="ghost"
+              size="sm"
+              :aria-label="`${row.name} website (opens in a new tab)`"
+            >
+              <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
+                Website
+                <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+          </template>
+          <Button
+            v-if="details && row.hasMoreDetails"
+            variant="ghost"
+            size="sm"
+            :aria-label="`Details for ${row.name || 'this event'}`"
+            @click="detailsKey = row.key"
+          >
+            <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
+            Details
+          </Button>
+        </span>
       </DefineActions>
 
       <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -1008,4 +1008,3 @@ useHead({ title: 'Workspace' })
     </template>
   </GPanel>
 </template>
-

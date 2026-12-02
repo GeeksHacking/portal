@@ -53,7 +53,9 @@ watchEffect(() => {
         <GLogo :wordmark="false" size="md" decorative />
       </EmptyMedia>
       <Spinner class="size-6" aria-hidden="true" />
-      <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+      <EmptyDescription class="font-semibold">
+        Checking your session…
+      </EmptyDescription>
     </EmptyHeader>
   </Empty>
 

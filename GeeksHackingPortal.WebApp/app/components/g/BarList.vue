@@ -58,4 +58,3 @@ const max = computed(() => Math.max(1, ...props.rows.map(row => row.value)))
     </li>
   </ul>
 </template>
-

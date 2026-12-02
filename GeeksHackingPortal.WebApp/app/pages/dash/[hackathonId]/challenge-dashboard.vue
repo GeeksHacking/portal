@@ -285,7 +285,9 @@ function sparkSummary(challengeId: string | undefined) {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading the dashboard…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading the dashboard…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
         <Alert
@@ -422,4 +424,3 @@ function sparkSummary(challengeId: string | undefined) {
     </template>
   </GPanel>
 </template>
-

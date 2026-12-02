@@ -257,8 +257,8 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
           size="sm"
           :aria-label="collapsed ? 'Contact us' : undefined"
           class="justify-start group-data-collapsed/footer:justify-center"
-          @click="contactOpen = true"
           :class="{ 'w-full': !collapsed }"
+          @click="contactOpen = true"
         >
           <Icon name="material-symbols:support-agent-rounded" aria-hidden="true" />
           {{ collapsed ? undefined : 'Contact us' }}
@@ -332,4 +332,3 @@ const loginUrl = computed(() => githubLoginUrl(config.public.api, route.fullPath
     </DialogContent>
   </Dialog>
 </template>
-

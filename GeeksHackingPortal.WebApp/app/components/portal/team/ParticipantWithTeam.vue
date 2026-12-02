@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsParticipantsHackathonTeamsGetMineEndpointStatus200 } from '@geekshacking/portal-sdk'
 import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsLeaveEndpoint,
@@ -7,9 +6,7 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsUpdateEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, ref } from 'vue'
-
-// ids for label/control wiring
-const uid = useId()
+import { toast } from 'vue-sonner'
 
 /**
  * Your team: name and description (editable), the member list with open spots, the invite
@@ -21,6 +18,9 @@ const props = defineProps<{
   hackathonId: string | null
   shortCode: string
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const MAX_TEAM_SIZE = 5
 
@@ -257,13 +257,15 @@ function initialOf(name?: string | null) {
       </div>
       <div class="flex flex-wrap items-end gap-2.5">
         <Field class="min-w-0 flex-1">
-          <FieldLabel :for="`${uid}-invite-link`" class="sr-only">Invite link</FieldLabel>
+          <FieldLabel :for="`${uid}-invite-link`" class="sr-only">
+            Invite link
+          </FieldLabel>
           <Input
+            :id="`${uid}-invite-link`"
             :model-value="inviteUrl"
             readonly
             class="font-mono text-gh-sm tracking-normal"
             @focus="(e: FocusEvent) => (e.target as HTMLInputElement).select()"
-            :id="`${uid}-invite-link`"
           />
         </Field>
         <Button
@@ -307,22 +309,28 @@ function initialOf(name?: string | null) {
           @submit.prevent="handleUpdateTeam"
         >
           <Field :data-invalid="!!editError || undefined">
-            <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-team-name`">
+              Team name<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
-              v-model="editTeamName"
               :id="`${uid}-team-name`"
+              v-model="editTeamName"
               :aria-describedby="describedBy(editError && `${uid}-team-name-error`)"
               required
               :aria-invalid="!!editError || undefined"
             />
-            <FieldError v-if="editError" :id="`${uid}-team-name-error`">{{ editError }}</FieldError>
+            <FieldError v-if="editError" :id="`${uid}-team-name-error`">
+              {{ editError }}
+            </FieldError>
           </Field>
           <Field>
-            <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+            <FieldLabel :for="`${uid}-description`">
+              Description
+            </FieldLabel>
             <Textarea
-              class="field-sizing-fixed min-h-0"
-              v-model="editTeamDescription"
               :id="`${uid}-description`"
+              v-model="editTeamDescription"
+              class="field-sizing-fixed min-h-0"
               :rows="3"
             />
           </Field>
@@ -418,4 +426,3 @@ function initialOf(name?: string | null) {
     </Dialog>
   </div>
 </template>
-

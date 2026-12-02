@@ -45,7 +45,7 @@ export const RESERVED_QUESTION_KEYS = ['first_name', 'last_name']
 export function toQuestionKey(text: string) {
   return text
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036F]/g, '')
     .toLowerCase()
     .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '_')
@@ -58,7 +58,7 @@ export function checkQuestionKey(key: string, takenKeys: string[]): string {
   const trimmed = key.trim()
   if (!trimmed)
     return 'Enter a key, e.g. tshirt_size.'
-  if (!/^[a-z0-9_]+$/i.test(trimmed))
+  if (!/^\w+$/.test(trimmed))
     return 'Use letters, numbers and underscores only.'
   if (RESERVED_QUESTION_KEYS.includes(trimmed.toLowerCase()))
     return 'Names come from each person\'s profile, so first_name and last_name are taken.'
@@ -265,7 +265,7 @@ export function describeLimits(type: QuestionType | null | undefined, stored: st
 export function toOptionValue(label: string) {
   return label
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036F]/g, '')
     .toLowerCase()
     .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')

@@ -242,12 +242,12 @@ function exportToExcel() {
                 <EmptyDescription>Try another search or challenge.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                  <Button
-                    variant="secondary"
-                    @click="clearFilters"
-                  >
-                    Show all submissions
-                  </Button>
+                <Button
+                  variant="secondary"
+                  @click="clearFilters"
+                >
+                  Show all submissions
+                </Button>
               </EmptyContent>
             </Empty>
             <ul
@@ -391,4 +391,3 @@ function exportToExcel() {
     </template>
   </GPanel>
 </template>
-

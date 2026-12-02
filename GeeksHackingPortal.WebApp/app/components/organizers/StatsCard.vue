@@ -39,4 +39,3 @@ defineProps<{
     </div>
   </section>
 </template>
-

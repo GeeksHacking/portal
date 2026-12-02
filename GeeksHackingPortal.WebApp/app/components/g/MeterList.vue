@@ -65,4 +65,3 @@ function pctText(row: GMeterRow) {
     </li>
   </ul>
 </template>
-

@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsSelectChallengeEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { computed, ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
-
-// ids for label/control wiring
-const uid = useId()
 
 /**
  * The team's challenge pick. Choosing in the menu doesn't save by itself: "Save choice" does,
@@ -22,6 +19,9 @@ const props = defineProps<{
   hackathonId: string
   selectedChallengeId: string | null
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const { refresh } = useMyTeamCache(() => props.hackathonId)
 
@@ -110,7 +110,9 @@ async function saveChoice() {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading challenges…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading challenges…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -122,7 +124,9 @@ async function saveChoice() {
         <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
           <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle class="text-gh-md">No challenges yet</EmptyTitle>
+        <EmptyTitle class="text-gh-md">
+          No challenges yet
+        </EmptyTitle>
         <EmptyDescription>Once the organisers release the challenge statements you can pick one here.</EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -163,7 +167,9 @@ async function saveChoice() {
         class="min-w-0 flex-1"
         :data-invalid="!!saveError || undefined"
       >
-        <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+        <FieldLabel :for="`${uid}-challenge-statement`">
+          Challenge statement
+        </FieldLabel>
         <Select v-model="choice">
           <SelectTrigger
             :id="`${uid}-challenge-statement`"
@@ -182,8 +188,12 @@ async function saveChoice() {
             </SelectItem>
           </SelectContent>
         </Select>
-        <FieldDescription v-if="currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.'" :id="`${uid}-challenge-statement-hint`">{{ currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.' }}</FieldDescription>
-        <FieldError v-if="saveError" :id="`${uid}-challenge-statement-error`">{{ saveError }}</FieldError>
+        <FieldDescription v-if="currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.'" :id="`${uid}-challenge-statement-hint`">
+          {{ currentChallenge ? `Saved: ${currentChallenge.title}` : 'Not chosen yet.' }}
+        </FieldDescription>
+        <FieldError v-if="saveError" :id="`${uid}-challenge-statement-error`">
+          {{ saveError }}
+        </FieldError>
       </Field>
       <Button
         :disabled="!isDirty || selectChallengeMutation.isPending.value"
@@ -208,4 +218,3 @@ async function saveChoice() {
     </NuxtLink>
   </section>
 </template>
-

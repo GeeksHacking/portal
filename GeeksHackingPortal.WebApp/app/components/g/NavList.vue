@@ -173,4 +173,3 @@ const visibleGroups = computed(() => props.groups.filter(g => g.items.length))
     </div>
   </nav>
 </template>
-

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListResponseResponseChallenge } from '@geekshacking/portal-sdk'
 import type { ChallengeRule } from '~/utils/challenge-rule'
 import {
@@ -12,6 +11,7 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import {
   buildChallengeRule,
   CHALLENGE_RULE_VARIABLES,
@@ -19,6 +19,12 @@ import {
   describeChallengeRule,
   parseChallengeRule,
 } from '~/utils/challenge-rule'
+
+const props = withDefaults(defineProps<{
+  hackathonId?: string
+}>(), {
+  hackathonId: '',
+})
 
 // ids for label/control wiring
 const uid = useId()
@@ -30,11 +36,6 @@ const uid = useId()
  */
 type Challenge = GeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListResponseResponseChallenge
 
-const props = withDefaults(defineProps<{
-  hackathonId?: string
-}>(), {
-  hackathonId: '',
-})
 const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
 
@@ -270,12 +271,12 @@ async function confirmDelete() {
             <EmptyDescription>Teams pick a challenge to work on. Add one, then publish it so participants can see it.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                @click="openCreate"
-              >
-                <Icon name="material-symbols:add-rounded" aria-hidden="true" />
-                Add challenge
-              </Button>
+            <Button
+              @click="openCreate"
+            >
+              <Icon name="material-symbols:add-rounded" aria-hidden="true" />
+              Add challenge
+            </Button>
           </EmptyContent>
         </Empty>
 
@@ -354,41 +355,57 @@ async function confirmDelete() {
             @submit.prevent="save"
           >
             <Field :data-invalid="!!errors.title || undefined">
-              <FieldLabel :for="`${uid}-title`">Title<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+              <FieldLabel :for="`${uid}-title`">
+                Title<span class="text-gh-err" aria-hidden="true"> *</span>
+              </FieldLabel>
               <Input
+                :id="`${uid}-title`"
                 v-model="form.title"
                 placeholder="e.g. Greener commutes"
                 autofocus
-                :id="`${uid}-title`"
                 :aria-describedby="describedBy(errors.title && `${uid}-title-error`)"
                 required
                 :aria-invalid="!!errors.title || undefined"
               />
-              <FieldError v-if="errors.title" :id="`${uid}-title-error`">{{ errors.title }}</FieldError>
+              <FieldError v-if="errors.title" :id="`${uid}-title-error`">
+                {{ errors.title }}
+              </FieldError>
             </Field>
             <Field :data-invalid="!!errors.sponsor || undefined">
-              <FieldLabel :for="`${uid}-sponsor`">Sponsor</FieldLabel>
+              <FieldLabel :for="`${uid}-sponsor`">
+                Sponsor
+              </FieldLabel>
               <Input
+                :id="`${uid}-sponsor`"
                 v-model="form.sponsor"
                 placeholder="e.g. GovTech"
-                :id="`${uid}-sponsor`"
                 :aria-describedby="describedBy(`${uid}-sponsor-hint`, errors.sponsor && `${uid}-sponsor-error`)"
                 :aria-invalid="!!errors.sponsor || undefined"
               />
-              <FieldDescription :id="`${uid}-sponsor-hint`">Shown above the title. Leave empty if there isn't one.</FieldDescription>
-              <FieldError v-if="errors.sponsor" :id="`${uid}-sponsor-error`">{{ errors.sponsor }}</FieldError>
+              <FieldDescription :id="`${uid}-sponsor-hint`">
+                Shown above the title. Leave empty if there isn't one.
+              </FieldDescription>
+              <FieldError v-if="errors.sponsor" :id="`${uid}-sponsor-error`">
+                {{ errors.sponsor }}
+              </FieldError>
             </Field>
             <Field :data-invalid="!!errors.description || undefined">
-              <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+              <FieldLabel :for="`${uid}-challenge-statement`">
+                Challenge statement
+              </FieldLabel>
               <Textarea
-                class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
-                v-model="form.description"
                 :id="`${uid}-challenge-statement`"
+                v-model="form.description"
+                class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
                 :aria-describedby="describedBy(`${uid}-challenge-statement-hint`, errors.description && `${uid}-challenge-statement-error`)"
                 :aria-invalid="!!errors.description || undefined"
               />
-              <FieldDescription :id="`${uid}-challenge-statement-hint`">What teams should solve. Participants see it on the Challenges page.</FieldDescription>
-              <FieldError v-if="errors.description" :id="`${uid}-challenge-statement-error`">{{ errors.description }}</FieldError>
+              <FieldDescription :id="`${uid}-challenge-statement-hint`">
+                What teams should solve. Participants see it on the Challenges page.
+              </FieldDescription>
+              <FieldError v-if="errors.description" :id="`${uid}-challenge-statement-error`">
+                {{ errors.description }}
+              </FieldError>
             </Field>
 
             <fieldset
@@ -487,7 +504,6 @@ async function confirmDelete() {
             </Alert>
           </form>
 
-
           <DialogFooter>
             <Button
               variant="ghost"
@@ -553,4 +569,3 @@ async function confirmDelete() {
     </template>
   </GPanel>
 </template>
-

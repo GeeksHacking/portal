@@ -111,7 +111,7 @@ watch(() => route.fullPath, () => {
         <SheetDescription class="sr-only">
           Choose a page. Press Escape to close.
         </SheetDescription>
-        <div :class="[HEADER, 'px-3.5']">
+        <div class="px-3.5" :class="[HEADER]">
           <slot
             name="header"
             :collapsed="false"
@@ -142,4 +142,3 @@ watch(() => route.fullPath, () => {
     </Sheet>
   </div>
 </template>
-

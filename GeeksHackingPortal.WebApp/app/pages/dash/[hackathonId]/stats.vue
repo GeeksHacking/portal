@@ -353,4 +353,3 @@ const teamPresence = computed<GSegmentPart[]>(() => {
     </template>
   </GPanel>
 </template>
-

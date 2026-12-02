@@ -39,4 +39,3 @@ const SIZES = {
     <slot>{{ label }}</slot>
   </component>
 </template>
-

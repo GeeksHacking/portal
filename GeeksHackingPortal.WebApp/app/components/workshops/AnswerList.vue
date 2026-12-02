@@ -35,7 +35,9 @@ withDefaults(defineProps<{
             :key="detail.key"
             class="grid grid-cols-1 gap-x-6 gap-y-1 border-gh-t border-gh-line-soft py-3 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
-            <dt class="text-xs font-bold tracking-gh-caps text-gh-muted uppercase md:text-sm md:font-semibold md:tracking-normal md:text-gh-text md:normal-case">{{ detail.question }}</dt>
+            <dt class="text-xs font-bold tracking-gh-caps text-gh-muted uppercase md:text-sm md:font-semibold md:tracking-normal md:text-gh-text md:normal-case">
+              {{ detail.question }}
+            </dt>
             <dd class="m-0 flex flex-col gap-1.5 wrap-anywhere">
               <span>{{ detail.answers.join(', ') }}</span>
               <span
@@ -60,4 +62,3 @@ withDefaults(defineProps<{
     </Alert>
   </div>
 </template>
-

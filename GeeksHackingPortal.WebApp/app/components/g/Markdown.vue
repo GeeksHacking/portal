@@ -5,6 +5,9 @@ import breaks from '@comark/vue/plugins/breaks'
 import html from '@comark/vue/plugins/html'
 import security from '@comark/vue/plugins/security'
 
+// The small render-only components below are the renderer's tag map, not standalone components.
+/* eslint-disable vue/one-component-per-file */
+
 /**
  * GMarkdown: renders an event description (Markdown written with GMarkdownEditor) in the
  * portal's prose style (<GProse>).
@@ -103,19 +106,43 @@ const inlineComponents = (() => {
   }
 })()
 
-const components = computed(() => props.inline ? inlineComponents : ({
-  a: SafeLink,
-  h1: heading(props.headingLevel),
-  h2: heading(props.headingLevel),
-  h3: heading(props.headingLevel + 1),
-  h4: heading(props.headingLevel + 2),
-  h5: heading(props.headingLevel + 2),
-  h6: heading(props.headingLevel + 2),
-}))
+const components = computed(() => props.inline
+  ? inlineComponents
+  : ({
+      a: SafeLink,
+      h1: heading(props.headingLevel),
+      h2: heading(props.headingLevel),
+      h3: heading(props.headingLevel + 1),
+      h4: heading(props.headingLevel + 2),
+      h5: heading(props.headingLevel + 2),
+      h6: heading(props.headingLevel + 2),
+    }))
 
 const ALLOWED_TAGS = [
-  'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre',
-  'code', 'em', 'i', 'strong', 'b', 's', 'del', 'a', 'img', 'span',
+  'p',
+  'br',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'pre',
+  'code',
+  'em',
+  'i',
+  'strong',
+  'b',
+  's',
+  'del',
+  'a',
+  'img',
+  'span',
 ]
 // removed together with what's inside them
 const DROPPED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'template', 'textarea', 'noscript', 'svg', 'math', 'form', 'input', 'button', 'select'])

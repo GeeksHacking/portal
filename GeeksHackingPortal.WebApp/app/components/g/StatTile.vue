@@ -99,4 +99,3 @@ const trendIcon = computed(() => ({
     </Card>
   </component>
 </template>
-

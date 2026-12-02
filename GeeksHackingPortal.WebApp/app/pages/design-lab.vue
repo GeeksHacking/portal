@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { Rgba } from '~/utils/color-contrast'
 import type { GTableColumn, GTableSort } from '~/utils/g-table'
+import { toast } from 'vue-sonner'
 import { contrastRatio, flatten, parseCssColor, toHex } from '~/utils/color-contrast'
 
 // ids for label/control wiring
@@ -224,7 +224,6 @@ const pitchTouched = ref(false)
 const pitchError = computed(() => (pitchTouched.value && form2.pitch.trim().length < 20 ? 'Tell us a bit more: at least 20 characters.' : ''))
 const allPerks = ref<boolean[]>([true, false, true])
 const allPerksChecked = computed(() => allPerks.value.every(Boolean))
-const somePerksChecked = computed(() => allPerks.value.some(Boolean) && !allPerksChecked.value)
 function toggleAllPerks(value: boolean) {
   allPerks.value = allPerks.value.map(() => value)
 }
@@ -952,36 +951,46 @@ const logoBackgrounds = [
                 </p>
               </div>
               <Field>
-                <FieldLabel :for="`${uid}-full-name`">Full name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-full-name`">
+                  Full name<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Input
+                  :id="`${uid}-full-name`"
                   v-model="demo.name"
                   autocomplete="name"
-                  :id="`${uid}-full-name`"
                   required
                 />
               </Field>
               <Field :data-invalid="!!emailError || undefined">
-                <FieldLabel :for="`${uid}-email`">Email<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-email`">
+                  Email<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Input
+                  :id="`${uid}-email`"
                   v-model="demo.email"
                   type="email"
                   placeholder="e.g. you@example.com"
                   autocomplete="email"
-                  @blur="emailTouched = true"
-                  :id="`${uid}-email`"
                   :aria-describedby="describedBy(`${uid}-email-hint`, emailError && `${uid}-email-error`)"
                   required
                   :aria-invalid="!!emailError || undefined"
+                  @blur="emailTouched = true"
                 />
-                <FieldDescription :id="`${uid}-email-hint`">We'll send your ticket and team updates here.</FieldDescription>
-                <FieldError v-if="emailError" :id="`${uid}-email-error`">{{ emailError }}</FieldError>
+                <FieldDescription :id="`${uid}-email-hint`">
+                  We'll send your ticket and team updates here.
+                </FieldDescription>
+                <FieldError v-if="emailError" :id="`${uid}-email-error`">
+                  {{ emailError }}
+                </FieldError>
               </Field>
               <Field :data-invalid="!!teamCodeError || undefined">
-                <FieldLabel :for="`${uid}-team-code`">Team code</FieldLabel>
+                <FieldLabel :for="`${uid}-team-code`">
+                  Team code
+                </FieldLabel>
                 <InputGroup>
                   <InputGroupInput
-                    v-model="demo.teamCode"
                     :id="`${uid}-team-code`"
+                    v-model="demo.teamCode"
                     :aria-describedby="describedBy(teamCodeError && `${uid}-team-code-error`)"
                     :aria-invalid="!!teamCodeError || undefined"
                   />
@@ -989,17 +998,23 @@ const logoBackgrounds = [
                     <Icon name="material-symbols:group-rounded" aria-hidden="true" />
                   </InputGroupAddon>
                 </InputGroup>
-                <FieldError v-if="teamCodeError" :id="`${uid}-team-code-error`">{{ teamCodeError }}</FieldError>
+                <FieldError v-if="teamCodeError" :id="`${uid}-team-code-error`">
+                  {{ teamCodeError }}
+                </FieldError>
               </Field>
               <Field data-disabled="true">
-                <FieldLabel :for="`${uid}-t-shirt-size`">T-shirt size</FieldLabel>
+                <FieldLabel :for="`${uid}-t-shirt-size`">
+                  T-shirt size
+                </FieldLabel>
                 <Input
-                  placeholder="Not available yet"
                   :id="`${uid}-t-shirt-size`"
+                  placeholder="Not available yet"
                   :aria-describedby="describedBy(`${uid}-t-shirt-size-hint`)"
                   disabled
                 />
-                <FieldDescription :id="`${uid}-t-shirt-size-hint`">Opens after you're accepted.</FieldDescription>
+                <FieldDescription :id="`${uid}-t-shirt-size-hint`">
+                  Opens after you're accepted.
+                </FieldDescription>
               </Field>
               <div class="flex items-center justify-between gap-3 pt-2">
                 <Button
@@ -1025,22 +1040,28 @@ const logoBackgrounds = [
                 </p>
               </div>
               <Field>
-                <FieldLabel :for="`${uid}-default`">Default</FieldLabel>
+                <FieldLabel :for="`${uid}-default`">
+                  Default
+                </FieldLabel>
                 <Input
-                  placeholder="Type something"
                   :id="`${uid}-default`"
+                  placeholder="Type something"
                   :aria-describedby="describedBy(`${uid}-default-hint`)"
                 />
-                <FieldDescription :id="`${uid}-default-hint`">Placeholder text uses the subtle text token.</FieldDescription>
+                <FieldDescription :id="`${uid}-default-hint`">
+                  Placeholder text uses the subtle text token.
+                </FieldDescription>
               </Field>
               <Field>
-                <FieldLabel :for="`${uid}-search-participants`" class="sr-only">Search participants</FieldLabel>
+                <FieldLabel :for="`${uid}-search-participants`" class="sr-only">
+                  Search participants
+                </FieldLabel>
                 <InputGroup>
                   <InputGroupInput
+                    :id="`${uid}-search-participants`"
                     v-model="demo.search"
                     type="search"
                     placeholder="Search by name (label hidden)"
-                    :id="`${uid}-search-participants`"
                   />
                   <InputGroupAddon>
                     <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -1048,20 +1069,24 @@ const logoBackgrounds = [
                 </InputGroup>
               </Field>
               <Field>
-                <FieldLabel :for="`${uid}-read-only`">Read-only</FieldLabel>
+                <FieldLabel :for="`${uid}-read-only`">
+                  Read-only
+                </FieldLabel>
                 <Input
+                  :id="`${uid}-read-only`"
                   model-value="GH-7F2A"
                   readonly
-                  :id="`${uid}-read-only`"
                 />
               </Field>
               <Field>
-                <FieldLabel :for="`${uid}-with-a-trailing`">With a trailing button</FieldLabel>
+                <FieldLabel :for="`${uid}-with-a-trailing`">
+                  With a trailing button
+                </FieldLabel>
                 <InputGroup>
                   <InputGroupInput
+                    :id="`${uid}-with-a-trailing`"
                     model-value="https://portal.geekshacking.com/gh26"
                     readonly
-                    :id="`${uid}-with-a-trailing`"
                   />
                   <InputGroupAddon align="inline-end">
                     <Button
@@ -1076,23 +1101,29 @@ const logoBackgrounds = [
               </Field>
               <div class="grid grid-cols-3 gap-3">
                 <Field>
-                  <FieldLabel :for="`${uid}-small`">Small</FieldLabel>
+                  <FieldLabel :for="`${uid}-small`">
+                    Small
+                  </FieldLabel>
                   <Input
+                    :id="`${uid}-small`"
                     class="min-h-[34px] px-2.5 text-[13px]"
                     model-value="sm"
-                    :id="`${uid}-small`"
                   />
                 </Field>
                 <Field>
-                  <FieldLabel :for="`${uid}-medium`">Medium</FieldLabel>
-                  <Input model-value="md" :id="`${uid}-medium`" />
+                  <FieldLabel :for="`${uid}-medium`">
+                    Medium
+                  </FieldLabel>
+                  <Input :id="`${uid}-medium`" model-value="md" />
                 </Field>
                 <Field>
-                  <FieldLabel :for="`${uid}-large`">Large</FieldLabel>
+                  <FieldLabel :for="`${uid}-large`">
+                    Large
+                  </FieldLabel>
                   <Input
+                    :id="`${uid}-large`"
                     class="min-h-13 px-4 text-[17px]"
                     model-value="lg"
-                    :id="`${uid}-large`"
                   />
                 </Field>
               </div>
@@ -1115,7 +1146,9 @@ const logoBackgrounds = [
                 </p>
               </div>
               <Field>
-                <FieldLabel :for="`${uid}-t-shirt-size-2`">T-shirt size<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-t-shirt-size-2`">
+                  T-shirt size<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Select v-model="form2.shirt" required>
                   <SelectTrigger :id="`${uid}-t-shirt-size-2`" :aria-describedby="describedBy(`${uid}-t-shirt-size-2-hint`)">
                     <SelectValue placeholder="Choose a size" />
@@ -1130,10 +1163,14 @@ const logoBackgrounds = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <FieldDescription :id="`${uid}-t-shirt-size-2-hint`">Unisex fit.</FieldDescription>
+                <FieldDescription :id="`${uid}-t-shirt-size-2-hint`">
+                  Unisex fit.
+                </FieldDescription>
               </Field>
               <Field>
-                <FieldLabel :for="`${uid}-challenge-statement`">Challenge statement</FieldLabel>
+                <FieldLabel :for="`${uid}-challenge-statement`">
+                  Challenge statement
+                </FieldLabel>
                 <Select v-model="form2.challenge">
                   <SelectTrigger :id="`${uid}-challenge-statement`">
                     <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
@@ -1151,7 +1188,9 @@ const logoBackgrounds = [
                 </Select>
               </Field>
               <Field :data-invalid="!!('Pick one so the caterer can plan.') || undefined">
-                <FieldLabel :for="`${uid}-dietary-needs`">Dietary needs</FieldLabel>
+                <FieldLabel :for="`${uid}-dietary-needs`">
+                  Dietary needs
+                </FieldLabel>
                 <Select v-model="form2.dietary">
                   <SelectTrigger
                     :id="`${uid}-dietary-needs`"
@@ -1170,10 +1209,14 @@ const logoBackgrounds = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <FieldError :id="`${uid}-dietary-needs-error`">Pick one so the caterer can plan.</FieldError>
+                <FieldError :id="`${uid}-dietary-needs-error`">
+                  Pick one so the caterer can plan.
+                </FieldError>
               </Field>
               <Field data-disabled="true">
-                <FieldLabel :for="`${uid}-track`">Track</FieldLabel>
+                <FieldLabel :for="`${uid}-track`">
+                  Track
+                </FieldLabel>
                 <Select disabled>
                   <SelectTrigger :id="`${uid}-track`" :aria-describedby="describedBy(`${uid}-track-hint`)">
                     <SelectValue placeholder="Not assigned yet" />
@@ -1188,38 +1231,50 @@ const logoBackgrounds = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <FieldDescription :id="`${uid}-track-hint`">Assigned by organisers.</FieldDescription>
+                <FieldDescription :id="`${uid}-track-hint`">
+                  Assigned by organisers.
+                </FieldDescription>
               </Field>
               <Field :data-invalid="!!pitchError || undefined">
-                <FieldLabel :for="`${uid}-your-pitch`">Your pitch<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                <FieldLabel :for="`${uid}-your-pitch`">
+                  Your pitch<span class="text-gh-err" aria-hidden="true"> *</span>
+                </FieldLabel>
                 <Textarea
-                  class="min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
-                  v-model="form2.pitch"
-                  placeholder="We're building…"
-                  @blur="pitchTouched = true"
                   :id="`${uid}-your-pitch`"
+                  v-model="form2.pitch"
+                  class="min-h-[calc(2*1.5em+22px)] max-h-[calc(8*1.5em+22px)]"
+                  placeholder="We're building…"
                   :aria-describedby="describedBy(`${uid}-your-pitch-hint`, pitchError && `${uid}-your-pitch-error`)"
                   required
                   :aria-invalid="!!pitchError || undefined"
+                  @blur="pitchTouched = true"
                 />
-                <FieldDescription :id="`${uid}-your-pitch-hint`">One or two sentences. Grows as you type.</FieldDescription>
-                <FieldError v-if="pitchError" :id="`${uid}-your-pitch-error`">{{ pitchError }}</FieldError>
+                <FieldDescription :id="`${uid}-your-pitch-hint`">
+                  One or two sentences. Grows as you type.
+                </FieldDescription>
+                <FieldError v-if="pitchError" :id="`${uid}-your-pitch-error`">
+                  {{ pitchError }}
+                </FieldError>
               </Field>
               <Field>
-                <FieldLabel :for="`${uid}-notes-for-organisers`">Notes for organisers</FieldLabel>
+                <FieldLabel :for="`${uid}-notes-for-organisers`">
+                  Notes for organisers
+                </FieldLabel>
                 <Textarea
-                  class="field-sizing-fixed min-h-0"
-                  v-model="form2.notes"
                   :id="`${uid}-notes-for-organisers`"
+                  v-model="form2.notes"
+                  class="field-sizing-fixed min-h-0"
                   :rows="4"
                 />
               </Field>
               <Field data-disabled="true">
-                <FieldLabel :for="`${uid}-judge-feedback`">Judge feedback</FieldLabel>
+                <FieldLabel :for="`${uid}-judge-feedback`">
+                  Judge feedback
+                </FieldLabel>
                 <Textarea
+                  :id="`${uid}-judge-feedback`"
                   class="field-sizing-fixed min-h-0"
                   placeholder="Shown after judging"
-                  :id="`${uid}-judge-feedback`"
                   disabled
                   :rows="4"
                 />
@@ -1396,13 +1451,13 @@ const logoBackgrounds = [
               <AlertTitle>We couldn't save your submission</AlertTitle>
               <AlertDescription>The repository link isn't public. Make it public, then try again.</AlertDescription>
               <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                  >
-                    <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
-                    Try again
-                  </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                >
+                  <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
+                  Try again
+                </Button>
               </div>
             </Alert>
             <Alert
@@ -1570,19 +1625,23 @@ const logoBackgrounds = [
                 </DialogHeader>
                 <div class="flex flex-col gap-4">
                   <Field>
-                    <FieldLabel :for="`${uid}-team-name`">Team name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                    <FieldLabel :for="`${uid}-team-name`">
+                      Team name<span class="text-gh-err" aria-hidden="true"> *</span>
+                    </FieldLabel>
                     <Input
-                      model-value="Bus Uncles"
                       :id="`${uid}-team-name`"
+                      model-value="Bus Uncles"
                       required
                     />
                   </Field>
                   <Field>
-                    <FieldLabel :for="`${uid}-what-are-you`">What are you building?</FieldLabel>
+                    <FieldLabel :for="`${uid}-what-are-you`">
+                      What are you building?
+                    </FieldLabel>
                     <Textarea
+                      :id="`${uid}-what-are-you`"
                       class="field-sizing-fixed min-h-0"
                       model-value="A bus-arrival app for people who can't read small screens."
-                      :id="`${uid}-what-are-you`"
                       :rows="4"
                     />
                   </Field>
@@ -1634,7 +1693,9 @@ const logoBackgrounds = [
 
             <Dialog v-model:open="customOpen">
               <DialogContent class="gap-0 p-0">
-                <DialogTitle class="sr-only">Your check-in QR code</DialogTitle>
+                <DialogTitle class="sr-only">
+                  Your check-in QR code
+                </DialogTitle>
                 <div class="flex flex-col items-center gap-4 p-8 text-center">
                   <span class="gh-strip">Check-in</span>
                   <div
@@ -1671,7 +1732,9 @@ const logoBackgrounds = [
                 </p>
               </div>
               <Field>
-                <FieldLabel :for="`${uid}-interests`">Interests</FieldLabel>
+                <FieldLabel :for="`${uid}-interests`">
+                  Interests
+                </FieldLabel>
                 <Select v-model="interests" multiple>
                   <SelectTrigger :id="`${uid}-interests`" :aria-describedby="describedBy(`${uid}-interests-hint`)">
                     <SelectValue placeholder="Choose interests" />
@@ -1686,7 +1749,9 @@ const logoBackgrounds = [
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <FieldDescription :id="`${uid}-interests-hint`">Pick as many as you like.</FieldDescription>
+                <FieldDescription :id="`${uid}-interests-hint`">
+                  Pick as many as you like.
+                </FieldDescription>
               </Field>
               <p class="gh-small text-gh-muted">
                 Value: <code class="gh-mono">{{ JSON.stringify(interests) }}</code>
@@ -1706,7 +1771,7 @@ const logoBackgrounds = [
                   </span>
                 </Label>
                 <Label class="items-start gap-2.5 text-[15px] font-normal">
-                  <Switch class="h-5 w-8 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-[11px]" v-model="settings.publicGallery" />
+                  <Switch v-model="settings.publicGallery" class="h-5 w-8 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-[11px]" />
                   <span class="grid gap-0.5">
                     <span>Small: public project gallery</span>
                   </span>
@@ -1890,15 +1955,15 @@ const logoBackgrounds = [
                 <EmptyDescription>Teams' projects show up here once they submit. Submissions open on Sunday at 9am.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
-                  <Button>
-                    <Icon name="material-symbols:notifications-rounded" aria-hidden="true" />
-                    Remind teams
-                  </Button>
-                  <Button
-                    variant="ghost"
-                  >
-                    See the timeline
-                  </Button>
+                <Button>
+                  <Icon name="material-symbols:notifications-rounded" aria-hidden="true" />
+                  Remind teams
+                </Button>
+                <Button
+                  variant="ghost"
+                >
+                  See the timeline
+                </Button>
               </EmptyContent>
             </Empty>
             <div
@@ -1935,7 +2000,9 @@ const logoBackgrounds = [
                   <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                     <Icon name="material-symbols:qr-code-scanner-rounded" aria-hidden="true" />
                   </EmptyMedia>
-                  <EmptyTitle class="text-[15px]">No check-ins yet</EmptyTitle>
+                  <EmptyTitle class="text-[15px]">
+                    No check-ins yet
+                  </EmptyTitle>
                   <EmptyDescription>Scan a QR code to start.</EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -2283,7 +2350,9 @@ const logoBackgrounds = [
               >
                 <EmptyHeader>
                   <Spinner class="size-6" aria-hidden="true" />
-                  <EmptyDescription class="font-semibold">Opening the event…</EmptyDescription>
+                  <EmptyDescription class="font-semibold">
+                    Opening the event…
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             </div>
@@ -2301,7 +2370,9 @@ const logoBackgrounds = [
                     <GLogo :wordmark="false" size="md" decorative />
                   </EmptyMedia>
                   <Spinner class="size-6" aria-hidden="true" />
-                  <EmptyDescription class="font-semibold">Checking your session…</EmptyDescription>
+                  <EmptyDescription class="font-semibold">
+                    Checking your session…
+                  </EmptyDescription>
                 </EmptyHeader>
               </Empty>
             </div>
@@ -2311,4 +2382,3 @@ const logoBackgrounds = [
     </main>
   </div>
 </template>
-

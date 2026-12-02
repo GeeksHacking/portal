@@ -27,8 +27,8 @@ export const CHALLENGE_RULE_VARIABLES = [
   { name: 'totalParticipants', meaning: 'participants in the hackathon' },
 ] as const
 
-const MIN_TEAM_SIZE = /^\s*teamSize\s*>=\s*(\d+)\s*;?\s*$/
-const FIRST_TEAMS = /^\s*(?:currentTeamsInChallenge|totalSubmissions)\s*<\s*(\d+)\s*;?\s*$/
+const MIN_TEAM_SIZE = /^\s*teamSize\s*>=\s*(\d+)\s*(?:;\s*)?$/
+const FIRST_TEAMS = /^\s*(?:currentTeamsInChallenge|totalSubmissions)\s*<\s*(\d+)\s*(?:;\s*)?$/
 
 /** Reads a stored rule back into the form's shape. Anything unrecognised is a custom rule. */
 export function parseChallengeRule(stored: string | null | undefined): ChallengeRule {
@@ -79,7 +79,7 @@ export function checkChallengeRuleSyntax(expression: string): string {
     return 'Write a rule, or choose another option.'
   try {
     // compiles only; never called
-    // eslint-disable-next-line no-new-func
+    // eslint-disable-next-line no-new, no-new-func
     new Function('teamSize', 'currentTeamsInChallenge', 'totalParticipants', 'totalSubmissions', 'challenge', `return (${text});`)
     return ''
   }

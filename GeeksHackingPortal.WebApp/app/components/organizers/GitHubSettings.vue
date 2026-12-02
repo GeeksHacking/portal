@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonGetEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
@@ -7,9 +6,7 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersHackathonGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
-
-// ids for label/control wiring
-const uid = useId()
+import { toast } from 'vue-sonner'
 
 /**
  * A hackathon's GitHub checks on submissions. What the API does with these settings
@@ -21,6 +18,9 @@ const uid = useId()
  * The token is never sent back, only whether one is saved; a blank token keeps the saved one.
  */
 const props = defineProps<{ hackathonId: string }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const queryClient = useQueryClient()
 const path = computed(() => ({ hackathonId: props.hackathonId }))
@@ -175,7 +175,9 @@ const sections = [
   >
     <EmptyHeader>
       <Spinner class="size-6" aria-hidden="true" />
-      <EmptyDescription class="font-semibold">Loading settings…</EmptyDescription>
+      <EmptyDescription class="font-semibold">
+        Loading settings…
+      </EmptyDescription>
     </EmptyHeader>
   </Empty>
 
@@ -287,7 +289,9 @@ const sections = [
         v-if="showTokenInput"
         :data-invalid="!!errors.token || undefined"
       >
-        <FieldLabel :for="`${uid}-field`">{{ hasSavedToken && !form.removeToken ? 'New token' : 'Token' }}</FieldLabel>
+        <FieldLabel :for="`${uid}-field`">
+          {{ hasSavedToken && !form.removeToken ? 'New token' : 'Token' }}
+        </FieldLabel>
         <Input
           id="gh-token-input"
           v-model="form.token"
@@ -298,8 +302,12 @@ const sections = [
           :aria-describedby="describedBy((hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.') && `${uid}-field-hint`, errors.token && `${uid}-field-error`)"
           :aria-invalid="!!errors.token || undefined"
         />
-        <FieldDescription v-if="hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.'" :id="`${uid}-field-hint`">{{ hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.' }}</FieldDescription>
-        <FieldError v-if="errors.token" :id="`${uid}-field-error`">{{ errors.token }}</FieldError>
+        <FieldDescription v-if="hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.'" :id="`${uid}-field-hint`">
+          {{ hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.' }}
+        </FieldDescription>
+        <FieldError v-if="errors.token" :id="`${uid}-field-error`">
+          {{ errors.token }}
+        </FieldError>
       </Field>
       <p
         v-else-if="errors.token"
@@ -317,31 +325,41 @@ const sections = [
     >
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field :data-invalid="!!errors.organizationId || undefined">
-          <FieldLabel :for="`${uid}-organisation-id`">Organisation ID<span v-if="form.copying" class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-organisation-id`">
+            Organisation ID<span v-if="form.copying" class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-organisation-id`"
             v-model="form.organizationId"
             inputmode="numeric"
             spellcheck="false"
             placeholder="123456789"
-            :id="`${uid}-organisation-id`"
             :aria-describedby="describedBy(`${uid}-organisation-id-hint`, errors.organizationId && `${uid}-organisation-id-error`)"
             :required="form.copying"
             :aria-invalid="!!errors.organizationId || undefined"
           />
-          <FieldDescription :id="`${uid}-organisation-id-hint`">The organisation's number, not its name. It's the &quot;id&quot; at api.github.com/orgs/your-org-name.</FieldDescription>
-          <FieldError v-if="errors.organizationId" :id="`${uid}-organisation-id-error`">{{ errors.organizationId }}</FieldError>
+          <FieldDescription :id="`${uid}-organisation-id-hint`">
+            The organisation's number, not its name. It's the &quot;id&quot; at api.github.com/orgs/your-org-name.
+          </FieldDescription>
+          <FieldError v-if="errors.organizationId" :id="`${uid}-organisation-id-error`">
+            {{ errors.organizationId }}
+          </FieldError>
         </Field>
         <Field>
-          <FieldLabel :for="`${uid}-name-prefix`">Name prefix</FieldLabel>
+          <FieldLabel :for="`${uid}-name-prefix`">
+            Name prefix
+          </FieldLabel>
           <Input
+            :id="`${uid}-name-prefix`"
             v-model="form.prefix"
             spellcheck="false"
             autocapitalize="off"
             placeholder="hackathon-2026"
-            :id="`${uid}-name-prefix`"
             :aria-describedby="describedBy(`${uid}-name-prefix-hint`)"
           />
-          <FieldDescription :id="`${uid}-name-prefix-hint`">Optional. Goes in front of every copy's name.</FieldDescription>
+          <FieldDescription :id="`${uid}-name-prefix-hint`">
+            Optional. Goes in front of every copy's name.
+          </FieldDescription>
         </Field>
       </div>
       <div class="flex flex-col gap-1.5 rounded-gh border-gh border-gh-line-soft px-4 py-3">
@@ -377,4 +395,3 @@ const sections = [
     </OrganizersFormSection>
   </OrganizersEventFormShell>
 </template>
-

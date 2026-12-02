@@ -42,4 +42,3 @@ defineProps<{
     </div>
   </section>
 </template>
-

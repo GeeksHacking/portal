@@ -52,4 +52,3 @@ const emit = defineEmits<{ close: [] }>()
     </footer>
   </div>
 </template>
-

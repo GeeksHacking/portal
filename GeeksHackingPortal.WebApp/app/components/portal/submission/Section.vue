@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
@@ -12,6 +11,7 @@ import {
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, reactive, ref } from 'vue'
+import { toast } from 'vue-sonner'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
 
 // ids for label/control wiring
@@ -221,7 +221,9 @@ const submittedLinks = computed(() => {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading your submission…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading your submission…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -250,14 +252,14 @@ const submittedLinks = computed(() => {
         <EmptyDescription>Projects are submitted per team. Start or join one first.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-          <Button
-            as-child
-          >
-            <NuxtLink :to="`/${shortCode}/team`">
-              <Icon name="material-symbols:group-add-rounded" aria-hidden="true" />
-              Go to your team
-            </NuxtLink>
-          </Button>
+        <Button
+          as-child
+        >
+          <NuxtLink :to="`/${shortCode}/team`">
+            <Icon name="material-symbols:group-add-rounded" aria-hidden="true" />
+            Go to your team
+          </NuxtLink>
+        </Button>
       </EmptyContent>
     </Empty>
 
@@ -378,16 +380,16 @@ const submittedLinks = computed(() => {
         <AlertTitle>Pick a challenge first</AlertTitle>
         <AlertDescription>Your submission is judged under your team's challenge statement. Choose one on the Team page.</AlertDescription>
         <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
-            <Button
-              as-child
-              variant="secondary"
-              size="sm"
-            >
-              <NuxtLink :to="`/${shortCode}/team`">
-                Choose a challenge
-                <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
-              </NuxtLink>
-            </Button>
+          <Button
+            as-child
+            variant="secondary"
+            size="sm"
+          >
+            <NuxtLink :to="`/${shortCode}/team`">
+              Choose a challenge
+              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
         </div>
       </Alert>
 
@@ -413,35 +415,45 @@ const submittedLinks = computed(() => {
           :data-invalid="!!errors.title || undefined"
           :data-disabled="!isOpen || undefined"
         >
-          <FieldLabel :for="`${uid}-project-title`">Project title<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-project-title`">
+            Project title<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-project-title`"
             v-model="form.title"
             autocomplete="off"
-            :id="`${uid}-project-title`"
             :aria-describedby="describedBy(errors.title && `${uid}-project-title-error`)"
             required
             :disabled="!isOpen"
             :aria-invalid="!!errors.title || undefined"
           />
-          <FieldError v-if="errors.title" :id="`${uid}-project-title-error`">{{ errors.title }}</FieldError>
+          <FieldError v-if="errors.title" :id="`${uid}-project-title-error`">
+            {{ errors.title }}
+          </FieldError>
         </Field>
 
         <Field
           :data-invalid="!!errors.summary || undefined"
           :data-disabled="!isOpen || undefined"
         >
-          <FieldLabel :for="`${uid}-summary`">Summary<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-summary`">
+            Summary<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Textarea
-            class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
-            v-model="form.summary"
             :id="`${uid}-summary`"
+            v-model="form.summary"
+            class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
             :aria-describedby="describedBy(`${uid}-summary-hint`, errors.summary && `${uid}-summary-error`)"
             required
             :disabled="!isOpen"
             :aria-invalid="!!errors.summary || undefined"
           />
-          <FieldDescription :id="`${uid}-summary-hint`">What it does, who it's for and how you built it.</FieldDescription>
-          <FieldError v-if="errors.summary" :id="`${uid}-summary-error`">{{ errors.summary }}</FieldError>
+          <FieldDescription :id="`${uid}-summary-hint`">
+            What it does, who it's for and how you built it.
+          </FieldDescription>
+          <FieldError v-if="errors.summary" :id="`${uid}-summary-error`">
+            {{ errors.summary }}
+          </FieldError>
         </Field>
 
         <div class="grid grid-cols-1 gap-[18px] md:grid-cols-2">
@@ -449,44 +461,56 @@ const submittedLinks = computed(() => {
             :data-invalid="!!errors.repoUri || undefined"
             :data-disabled="!isOpen || undefined"
           >
-            <FieldLabel :for="`${uid}-repository-link`">Repository link<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-repository-link`">
+              Repository link<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
+              :id="`${uid}-repository-link`"
               v-model="form.repoUri"
               type="url"
               inputmode="url"
               autocomplete="url"
               spellcheck="false"
               placeholder="https://github.com/…"
-              :id="`${uid}-repository-link`"
               :aria-describedby="describedBy(`${uid}-repository-link-hint`, errors.repoUri && `${uid}-repository-link-error`)"
               required
               :disabled="!isOpen"
               :aria-invalid="!!errors.repoUri || undefined"
             />
-            <FieldDescription :id="`${uid}-repository-link-hint`">GitHub or another public repository.</FieldDescription>
-            <FieldError v-if="errors.repoUri" :id="`${uid}-repository-link-error`">{{ errors.repoUri }}</FieldError>
+            <FieldDescription :id="`${uid}-repository-link-hint`">
+              GitHub or another public repository.
+            </FieldDescription>
+            <FieldError v-if="errors.repoUri" :id="`${uid}-repository-link-error`">
+              {{ errors.repoUri }}
+            </FieldError>
           </Field>
 
           <Field
             :data-invalid="!!errors.slidesUri || undefined"
             :data-disabled="!isOpen || undefined"
           >
-            <FieldLabel :for="`${uid}-slides-link`">Slides link<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+            <FieldLabel :for="`${uid}-slides-link`">
+              Slides link<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
             <Input
+              :id="`${uid}-slides-link`"
               v-model="form.slidesUri"
               type="url"
               inputmode="url"
               autocomplete="url"
               spellcheck="false"
               placeholder="https://"
-              :id="`${uid}-slides-link`"
               :aria-describedby="describedBy(`${uid}-slides-link-hint`, errors.slidesUri && `${uid}-slides-link-error`)"
               required
               :disabled="!isOpen"
               :aria-invalid="!!errors.slidesUri || undefined"
             />
-            <FieldDescription :id="`${uid}-slides-link-hint`">Make sure anyone with the link can view it.</FieldDescription>
-            <FieldError v-if="errors.slidesUri" :id="`${uid}-slides-link-error`">{{ errors.slidesUri }}</FieldError>
+            <FieldDescription :id="`${uid}-slides-link-hint`">
+              Make sure anyone with the link can view it.
+            </FieldDescription>
+            <FieldError v-if="errors.slidesUri" :id="`${uid}-slides-link-error`">
+              {{ errors.slidesUri }}
+            </FieldError>
           </Field>
         </div>
 
@@ -494,21 +518,27 @@ const submittedLinks = computed(() => {
           :data-invalid="!!errors.demoUri || undefined"
           :data-disabled="!isOpen || undefined"
         >
-          <FieldLabel :for="`${uid}-demo-link`">Demo link</FieldLabel>
+          <FieldLabel :for="`${uid}-demo-link`">
+            Demo link
+          </FieldLabel>
           <Input
+            :id="`${uid}-demo-link`"
             v-model="form.demoUri"
             type="url"
             inputmode="url"
             autocomplete="url"
             spellcheck="false"
             placeholder="https://"
-            :id="`${uid}-demo-link`"
             :aria-describedby="describedBy(`${uid}-demo-link-hint`, errors.demoUri && `${uid}-demo-link-error`)"
             :disabled="!isOpen"
             :aria-invalid="!!errors.demoUri || undefined"
           />
-          <FieldDescription :id="`${uid}-demo-link-hint`">Optional. A live site or a video walkthrough.</FieldDescription>
-          <FieldError v-if="errors.demoUri" :id="`${uid}-demo-link-error`">{{ errors.demoUri }}</FieldError>
+          <FieldDescription :id="`${uid}-demo-link-hint`">
+            Optional. A live site or a video walkthrough.
+          </FieldDescription>
+          <FieldError v-if="errors.demoUri" :id="`${uid}-demo-link-error`">
+            {{ errors.demoUri }}
+          </FieldError>
         </Field>
 
         <Button
@@ -596,4 +626,3 @@ const submittedLinks = computed(() => {
     </Dialog>
   </section>
 </template>
-

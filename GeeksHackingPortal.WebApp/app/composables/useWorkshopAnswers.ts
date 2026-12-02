@@ -102,7 +102,6 @@ export function useWorkshopAnswers(
     return formatFollowUpValue(submission.followUpValue, question)
   }
 
-
   function addAnswerDetail(groups: Map<string, WorkshopAnswerDetail[]>, category: string, detail: WorkshopAnswerDetail) {
     const details = groups.get(category) ?? []
     details.push(detail)

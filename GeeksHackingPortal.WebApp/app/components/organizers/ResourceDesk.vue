@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesListResponseResponseResource,
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesOverviewParticipantResourceRedemptionDto,
@@ -26,10 +25,8 @@ import {
   useGeeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsParticipantsGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL, parseHackathonDateTimeValue } from '~/utils/hackathon-date-time'
-
-// ids for label/control wiring
-const uid = useId()
 
 /**
  * The resource desk for one event (meal vouchers, swag, …), shared by hackathons and workshops.
@@ -48,6 +45,9 @@ const props = defineProps<{
   /** create, edit and delete resources (the API supports it for workshops) */
   manage?: boolean
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 type Resource = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesListResponseResponseResource
 type Participant = GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesOverviewParticipantResourceRedemptionDto
@@ -384,7 +384,9 @@ async function deleteResource() {
     >
       <EmptyHeader>
         <Spinner class="size-6" aria-hidden="true" />
-        <EmptyDescription class="font-semibold">Loading resources…</EmptyDescription>
+        <EmptyDescription class="font-semibold">
+          Loading resources…
+        </EmptyDescription>
       </EmptyHeader>
     </Empty>
 
@@ -414,7 +416,9 @@ async function deleteResource() {
       <!-- pick + scan -->
       <div class="flex flex-wrap items-end gap-3">
         <Field class="min-w-0 flex-[1_1_18rem]">
-          <FieldLabel :for="`${uid}-resource`">Resource</FieldLabel>
+          <FieldLabel :for="`${uid}-resource`">
+            Resource
+          </FieldLabel>
           <Select v-model="selectedResourceId">
             <SelectTrigger :id="`${uid}-resource`">
               <Icon name="material-symbols:redeem-rounded" aria-hidden="true" />
@@ -650,12 +654,12 @@ async function deleteResource() {
             <EmptyDescription>Try another name, or show everyone.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-              <Button
-                variant="secondary"
-                @click="searchQuery = ''; redeemedFilter = 'all'"
-              >
-                Show everyone
-              </Button>
+            <Button
+              variant="secondary"
+              @click="searchQuery = ''; redeemedFilter = 'all'"
+            >
+              Show everyone
+            </Button>
           </EmptyContent>
         </Empty>
         <ul
@@ -775,7 +779,9 @@ async function deleteResource() {
             v-if="rawQrData"
             class="text-sm"
           >
-            <summary class="cursor-pointer">Show what the code contains</summary>
+            <summary class="cursor-pointer">
+              Show what the code contains
+            </summary>
             <pre class="mt-2 mb-0 overflow-auto rounded-gh-sm bg-gh-sunken p-2 break-all whitespace-pre-wrap">{{ rawQrData }}</pre>
           </details>
           <Button
@@ -884,7 +890,9 @@ async function deleteResource() {
       >
         <EmptyHeader>
           <Spinner class="size-6" aria-hidden="true" />
-          <EmptyDescription class="font-semibold">Loading history…</EmptyDescription>
+          <EmptyDescription class="font-semibold">
+            Loading history…
+          </EmptyDescription>
         </EmptyHeader>
       </Empty>
       <Alert
@@ -930,36 +938,48 @@ async function deleteResource() {
         @submit.prevent="saveResource"
       >
         <Field :data-invalid="!!nameError || undefined">
-          <FieldLabel :for="`${uid}-name`">Name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+          <FieldLabel :for="`${uid}-name`">
+            Name<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
           <Input
+            :id="`${uid}-name`"
             v-model="form.name"
             placeholder="Lunch voucher"
             required
-            :id="`${uid}-name`"
             :aria-describedby="describedBy(nameError && `${uid}-name-error`)"
             :aria-invalid="!!nameError || undefined"
           />
-          <FieldError v-if="nameError" :id="`${uid}-name-error`">{{ nameError }}</FieldError>
+          <FieldError v-if="nameError" :id="`${uid}-name-error`">
+            {{ nameError }}
+          </FieldError>
         </Field>
         <Field>
-          <FieldLabel :for="`${uid}-description`">Description</FieldLabel>
+          <FieldLabel :for="`${uid}-description`">
+            Description
+          </FieldLabel>
           <Textarea
-            class="min-h-[calc(2*1.5em+22px)]"
-            v-model="form.description"
             :id="`${uid}-description`"
+            v-model="form.description"
+            class="min-h-[calc(2*1.5em+22px)]"
             :aria-describedby="describedBy(`${uid}-description-hint`)"
           />
-          <FieldDescription :id="`${uid}-description-hint`">Optional. Shown to organisers on this page.</FieldDescription>
+          <FieldDescription :id="`${uid}-description-hint`">
+            Optional. Shown to organisers on this page.
+          </FieldDescription>
         </Field>
         <Field>
-          <FieldLabel :for="`${uid}-note-when-redeeming`">Note when redeeming</FieldLabel>
+          <FieldLabel :for="`${uid}-note-when-redeeming`">
+            Note when redeeming
+          </FieldLabel>
           <Textarea
-            class="min-h-[calc(2*1.5em+22px)]"
-            v-model="form.redemptionStmt"
             :id="`${uid}-note-when-redeeming`"
+            v-model="form.redemptionStmt"
+            class="min-h-[calc(2*1.5em+22px)]"
             :aria-describedby="describedBy(`${uid}-note-when-redeeming-hint`)"
           />
-          <FieldDescription :id="`${uid}-note-when-redeeming-hint`">Optional. Shown to whoever is redeeming, e.g. “Check their dietary preference”.</FieldDescription>
+          <FieldDescription :id="`${uid}-note-when-redeeming-hint`">
+            Optional. Shown to whoever is redeeming, e.g. “Check their dietary preference”.
+          </FieldDescription>
         </Field>
         <Label class="items-start gap-2.5 text-[15px] font-normal">
           <Switch v-model="form.isPublished" />
@@ -1031,4 +1051,3 @@ async function deleteResource() {
     </DialogContent>
   </Dialog>
 </template>
-

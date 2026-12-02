@@ -103,9 +103,9 @@ function onPaste(index: number, event: ClipboardEvent) {
             spellcheck="false"
             autocapitalize="off"
             class="min-w-0 flex-[1_1_auto]"
+            :aria-invalid="!!rowErrors?.[index] || undefined"
             @update:model-value="(value: string | number) => updateUri(index, String(value))"
             @paste="onPaste(index, $event)"
-            :aria-invalid="!!rowErrors?.[index] || undefined"
           />
           <Button
             variant="ghost"
@@ -144,9 +144,9 @@ function onPaste(index: number, event: ClipboardEvent) {
     </p>
 
     <Button
+      :id="`${baseId}-add`"
       variant="secondary"
       size="sm"
-      :id="`${baseId}-add`"
       class="mt-1 self-start"
       @click="addUri"
     >
@@ -155,4 +155,3 @@ function onPaste(index: number, event: ClipboardEvent) {
     </Button>
   </div>
 </template>
-

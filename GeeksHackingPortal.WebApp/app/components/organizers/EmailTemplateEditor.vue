@@ -1,4 +1,16 @@
 <script setup lang="ts">
+const props = withDefaults(defineProps<{
+  modelValue?: Record<string, string>
+  eventKind?: 'hackathon' | 'standalone'
+}>(), {
+  modelValue: () => ({}),
+  eventKind: 'standalone',
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [value: Record<string, string>]
+}>()
+
 // ids for label/control wiring
 const uid = useId()
 
@@ -15,18 +27,6 @@ interface TemplateRow {
   key: string
   templateId: string
 }
-
-const props = withDefaults(defineProps<{
-  modelValue?: Record<string, string>
-  eventKind?: 'hackathon' | 'standalone'
-}>(), {
-  modelValue: () => ({}),
-  eventKind: 'standalone',
-})
-
-const emit = defineEmits<{
-  'update:modelValue': [value: Record<string, string>]
-}>()
 
 const knownTemplateKeys = [
   {
@@ -115,23 +115,27 @@ function hasKey(key: string) {
         class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
       >
         <Field class="col-start-1">
-          <FieldLabel :for="`${uid}-email-${row.id}`" class="sr-only">Email</FieldLabel>
+          <FieldLabel :for="`${uid}-email-${row.id}`" class="sr-only">
+            Email
+          </FieldLabel>
           <Input
+            :id="`${uid}-email-${row.id}`"
             v-model="row.key"
             placeholder="participant.review.accepted"
             spellcheck="false"
             autocapitalize="off"
-            :id="`${uid}-email-${row.id}`"
           />
         </Field>
         <Field class="col-start-1 sm:col-start-2">
-          <FieldLabel :for="`${uid}-postmark-template-alias-${row.id}`" class="sr-only">Postmark template alias or ID</FieldLabel>
+          <FieldLabel :for="`${uid}-postmark-template-alias-${row.id}`" class="sr-only">
+            Postmark template alias or ID
+          </FieldLabel>
           <Input
+            :id="`${uid}-postmark-template-alias-${row.id}`"
             v-model="row.templateId"
             placeholder="participant-accepted"
             spellcheck="false"
             autocapitalize="off"
-            :id="`${uid}-postmark-template-alias-${row.id}`"
           />
         </Field>
         <Button
@@ -224,4 +228,3 @@ function hasKey(key: string) {
     </div>
   </div>
 </template>
-

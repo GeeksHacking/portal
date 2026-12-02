@@ -48,7 +48,7 @@ const HEAD = 'border-t-0 text-xs font-semibold tracking-gh-caps text-gh-muted up
           v-for="person in people"
           :key="person.participantId ?? person.userId"
         >
-          <th scope="row" :class="[CELL, 'font-semibold']">
+          <th scope="row" class="font-semibold" :class="[CELL]">
             {{ person.userName || 'Unknown' }}
           </th>
           <td :class="NUM">
@@ -57,10 +57,14 @@ const HEAD = 'border-t-0 text-xs font-semibold tracking-gh-caps text-gh-muted up
           <td v-if="multiResource" :class="CELL">
             {{ [...new Set((person.redemptions ?? []).map(r => r.resourceName))].join(', ') }}
           </td>
-          <td :class="CELL">{{ when(person.lastRedeemedAt) }}</td>
+          <td :class="CELL">
+            {{ when(person.lastRedeemedAt) }}
+          </td>
           <td :class="CELL">
             <details>
-              <summary class="w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">{{ (person.redemptions ?? []).length === 1 ? '1 time' : `${(person.redemptions ?? []).length} times` }}</summary>
+              <summary class="w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">
+                {{ (person.redemptions ?? []).length === 1 ? '1 time' : `${(person.redemptions ?? []).length} times` }}
+              </summary>
               <ol class="mt-1.5 mb-0 pl-[18px] text-gh-muted">
                 <li
                   v-for="r in person.redemptions"
@@ -78,4 +82,3 @@ const HEAD = 'border-t-0 text-xs font-semibold tracking-gh-caps text-gh-muted up
     </table>
   </div>
 </template>
-

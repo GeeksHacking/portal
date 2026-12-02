@@ -71,7 +71,9 @@ function retry() {
         v-if="details"
         class="w-full text-gh-sm text-gh-muted"
       >
-        <summary class="cursor-pointer font-semibold text-gh-text focus-visible:rounded-[2px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">Details</summary>
+        <summary class="cursor-pointer font-semibold text-gh-text focus-visible:rounded-[2px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus">
+          Details
+        </summary>
         <code class="mt-2 block rounded-gh-sm bg-gh-sunken px-3 py-2.5 font-mono text-xs tracking-normal wrap-anywhere text-gh-text">{{ details }}</code>
       </details>
       <div class="flex flex-wrap gap-3">
@@ -92,4 +94,3 @@ function retry() {
     </div>
   </main>
 </template>
-

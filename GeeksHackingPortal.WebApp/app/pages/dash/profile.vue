@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import {
   geeksHackingPortalApiEndpointsAuthWhoAmIEndpointQueryKey,
   geeksHackingPortalApiEndpointsUsersProfileGetEndpointQueryKey,
@@ -7,6 +6,7 @@ import {
   useGeeksHackingPortalApiEndpointsUsersProfileUpdateEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 
 // ids for label/control wiring
 const uid = useId()
@@ -40,7 +40,7 @@ const isDirty = computed(() =>
 // Fill the form from the account, and again after each save, but never while someone is typing:
 // a background refetch of whoami would otherwise wipe their edits.
 watch(user, (value) => {
-  if (!value || isDirty.value && hasPrefilled.value)
+  if (!value || (isDirty.value && hasPrefilled.value))
     return
 
   form.firstName = value.firstName ?? ''
@@ -123,7 +123,9 @@ function handleSubmit(event: Event) {
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading your profile…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading your profile…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -161,30 +163,38 @@ function handleSubmit(event: Event) {
             >
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field :data-invalid="!!firstNameError || undefined">
-                  <FieldLabel :for="`${uid}-first-name`">First name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <FieldLabel :for="`${uid}-first-name`">
+                    First name<span class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
                   <Input
+                    :id="`${uid}-first-name`"
                     v-model="form.firstName"
                     autocomplete="given-name"
                     placeholder="Ada"
                     required
-                    :id="`${uid}-first-name`"
                     :aria-describedby="describedBy(firstNameError && `${uid}-first-name-error`)"
                     :aria-invalid="!!firstNameError || undefined"
                   />
-                  <FieldError v-if="firstNameError" :id="`${uid}-first-name-error`">{{ firstNameError }}</FieldError>
+                  <FieldError v-if="firstNameError" :id="`${uid}-first-name-error`">
+                    {{ firstNameError }}
+                  </FieldError>
                 </Field>
                 <Field :data-invalid="!!lastNameError || undefined">
-                  <FieldLabel :for="`${uid}-last-name`">Last name<span class="text-gh-err" aria-hidden="true"> *</span></FieldLabel>
+                  <FieldLabel :for="`${uid}-last-name`">
+                    Last name<span class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
                   <Input
+                    :id="`${uid}-last-name`"
                     v-model="form.lastName"
                     autocomplete="family-name"
                     placeholder="Lovelace"
                     required
-                    :id="`${uid}-last-name`"
                     :aria-describedby="describedBy(lastNameError && `${uid}-last-name-error`)"
                     :aria-invalid="!!lastNameError || undefined"
                   />
-                  <FieldError v-if="lastNameError" :id="`${uid}-last-name-error`">{{ lastNameError }}</FieldError>
+                  <FieldError v-if="lastNameError" :id="`${uid}-last-name-error`">
+                    {{ lastNameError }}
+                  </FieldError>
                 </Field>
               </div>
 
@@ -269,4 +279,3 @@ function handleSubmit(event: Event) {
     </template>
   </GPanel>
 </template>
-

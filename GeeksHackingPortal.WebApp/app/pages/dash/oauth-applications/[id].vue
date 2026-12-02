@@ -70,7 +70,9 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
         >
           <EmptyHeader>
             <Spinner class="size-6" aria-hidden="true" />
-            <EmptyDescription class="font-semibold">Loading sign-ins…</EmptyDescription>
+            <EmptyDescription class="font-semibold">
+              Loading sign-ins…
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
 
@@ -140,13 +142,15 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
 
           <template v-else>
             <Field class="max-w-96">
-              <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">Find a person</FieldLabel>
+              <FieldLabel :for="`${uid}-find-a-person`" class="sr-only">
+                Find a person
+              </FieldLabel>
               <InputGroup>
                 <InputGroupInput
+                  :id="`${uid}-find-a-person`"
                   v-model="search"
                   type="search"
                   placeholder="Find by name or email"
-                  :id="`${uid}-find-a-person`"
                 />
                 <InputGroupAddon>
                   <Icon name="material-symbols:search-rounded" aria-hidden="true" />
@@ -182,8 +186,8 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
                 <tbody class="max-sm:block">
                   <tr
                     v-for="item in shown"
-                    class="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:border-t max-sm:border-gh-line-soft max-sm:px-4 max-sm:py-3 max-sm:first:border-t-0"
                     :key="item.id"
+                    class="max-sm:flex max-sm:flex-col max-sm:gap-1 max-sm:border-t max-sm:border-gh-line-soft max-sm:px-4 max-sm:py-3 max-sm:first:border-t-0"
                   >
                     <th scope="row" :class="CELL">
                       <span class="block font-semibold">{{ item.userName || 'Unknown' }}</span>
@@ -219,4 +223,3 @@ const when = (value: string | null | undefined) => (value ? formatOrganizerDateT
     </template>
   </GPanel>
 </template>
-

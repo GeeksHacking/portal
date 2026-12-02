@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import type { ToasterProps } from "vue-sonner"
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { Toaster as Sonner } from "vue-sonner"
-import "vue-sonner/style.css"
+import type { ToasterProps } from 'vue-sonner'
+import { Toaster as Sonner } from 'vue-sonner'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import 'vue-sonner/style.css'
 
 /**
  * Toasts: short, temporary messages. Call `toast()` / `toast.success()` / `toast.error()` /
@@ -12,7 +12,7 @@ import "vue-sonner/style.css"
  * Don't put the only copy of important information in a toast: it goes away.
  */
 const props = withDefaults(defineProps<ToasterProps>(), {
-  position: "bottom-right",
+  position: 'bottom-right',
   closeButton: true,
   visibleToasts: 4,
 })

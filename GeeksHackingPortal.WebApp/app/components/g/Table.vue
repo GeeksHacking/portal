@@ -233,7 +233,9 @@ function formatValue(value: unknown) {
                   <EmptyMedia variant="icon" class="mb-1 size-10 [&_.iconify]:size-[18px]">
                     <Icon name="material-symbols:inbox-rounded" aria-hidden="true" />
                   </EmptyMedia>
-                  <EmptyTitle class="text-gh-md">{{ emptyTitle }}</EmptyTitle>
+                  <EmptyTitle class="text-gh-md">
+                    {{ emptyTitle }}
+                  </EmptyTitle>
                   <EmptyDescription>{{ emptyDescription }}</EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -287,4 +289,3 @@ function formatValue(value: unknown) {
     </table>
   </div>
 </template>
-

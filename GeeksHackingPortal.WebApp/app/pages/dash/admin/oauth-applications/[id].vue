@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TabItem } from '~/utils/tabs'
 import {
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryGetEndpoint,
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryHistoryEndpoint,
@@ -56,7 +57,7 @@ const total = computed(() => historyQuery.data.value?.totalCount ?? items.value.
 type StatusFilter = 'all' | 'valid' | 'revoked' | 'other'
 const status = ref<string>('all' satisfies StatusFilter)
 const search = ref('')
-const statusTabs = computed(() => {
+const statusTabs = computed<TabItem[]>(() => {
   const count = (fn: (s: string | null | undefined) => boolean) => items.value.filter(i => fn(i.status)).length
   return [
     { value: 'all', label: `All (${items.value.length})` },

@@ -208,7 +208,7 @@ async function onSubmit() {
       let followUpValue: string | null = null
       const followUpEntries = Object.entries(followUpValues)
       if (followUpEntries.length === 1) {
-        followUpValue = followUpEntries[0][1]
+        followUpValue = followUpEntries[0]![1]
       }
       else if (followUpEntries.length > 1) {
         followUpValue = JSON.stringify(followUpValues)
@@ -453,10 +453,10 @@ const followLinks = [
                       :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                       :required="isRequiredQuestion(question)"
                       :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
-                      @update:model-value="(checked: boolean) => {
+                      @update:model-value="(checked: boolean | 'indeterminate') => {
                         const value = question.items[0]?.value
                         if (value !== undefined)
-                          state[question.questionKey ?? ''] = checked ? value : ''
+                          state[question.questionKey ?? ''] = checked === true ? value : ''
                       }"
                     />
                     <span class="grid gap-0.5">

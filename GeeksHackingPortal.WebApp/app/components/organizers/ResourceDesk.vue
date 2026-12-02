@@ -3,6 +3,7 @@ import type {
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesListResponseResponseResource,
   GeeksHackingPortalApiEndpointsOrganizersHackathonResourcesOverviewParticipantResourceRedemptionDto,
 } from '@geekshacking/portal-sdk'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonResourcesHistoryEndpoint1QueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonResourcesHistoryEndpoint2QueryKey,
@@ -107,7 +108,7 @@ function participantById(userId: string) {
 
 const searchQuery = ref('')
 const redeemedFilter = ref<'all' | 'redeemed' | 'not-yet'>('all')
-const redeemedFilters = computed(() => [
+const redeemedFilters = computed<TabItem[]>(() => [
   { label: `All ${participants.value.length}`, value: 'all' },
   { label: `Redeemed ${counts.value.people}`, value: 'redeemed' },
   { label: `Not yet ${counts.value.notYet}`, value: 'not-yet' },
@@ -680,7 +681,7 @@ async function deleteResource() {
                   :variant="badgeVariant(p.hasRedeemed ? 'ok' : 'neutral')"
                   size="sm"
                 >
-                  <Icon v-if="p.hasRedeemed ? 'material-symbols:check-circle-rounded' : undefined" :name="p.hasRedeemed ? 'material-symbols:check-circle-rounded' : undefined" aria-hidden="true" />
+                  <Icon v-if="p.hasRedeemed" name="material-symbols:check-circle-rounded" aria-hidden="true" />
                   {{ p.hasRedeemed ? (p.redemptionCount && p.redemptionCount > 1 ? `Redeemed ×${p.redemptionCount}` : 'Redeemed') : 'Not yet' }}
                 </Badge>
                 <span v-if="p.hasRedeemed">Last {{ formatTime(p.lastRedeemedAt) }}</span>

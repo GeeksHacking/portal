@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Rgba } from '~/utils/color-contrast'
 import type { GTableColumn, GTableSort } from '~/utils/g-table'
+import type { TabItem } from '~/utils/tabs'
 import { toast } from 'vue-sonner'
 import { contrastRatio, flatten, parseCssColor, toHex } from '~/utils/color-contrast'
 
@@ -224,8 +225,8 @@ const pitchTouched = ref(false)
 const pitchError = computed(() => (pitchTouched.value && form2.pitch.trim().length < 20 ? 'Tell us a bit more: at least 20 characters.' : ''))
 const allPerks = ref<boolean[]>([true, false, true])
 const allPerksChecked = computed(() => allPerks.value.every(Boolean))
-function toggleAllPerks(value: boolean) {
-  allPerks.value = allPerks.value.map(() => value)
+function toggleAllPerks(value: boolean | 'indeterminate') {
+  allPerks.value = allPerks.value.map(() => value === true)
 }
 const perkLabels = ['Meals', 'Swag', 'Parking']
 
@@ -273,7 +274,7 @@ const interestItems = [
 
 type ViewMode = 'list' | 'cards'
 const viewMode = ref<ViewMode>('list')
-const viewOptions = [
+const viewOptions: TabItem[] = [
   { label: 'List', value: 'list', icon: 'material-symbols:list-rounded' },
   { label: 'Cards', value: 'cards', icon: 'material-symbols:grid-view-rounded' },
 ]
@@ -1187,7 +1188,7 @@ const logoBackgrounds = [
                   </SelectContent>
                 </Select>
               </Field>
-              <Field :data-invalid="!!('Pick one so the caterer can plan.') || undefined">
+              <Field :data-invalid="true">
                 <FieldLabel :for="`${uid}-dietary-needs`">
                   Dietary needs
                 </FieldLabel>
@@ -1195,7 +1196,7 @@ const logoBackgrounds = [
                   <SelectTrigger
                     :id="`${uid}-dietary-needs`"
                     :aria-describedby="describedBy(`${uid}-dietary-needs-error`)"
-                    :aria-invalid="!!('Pick one so the caterer can plan.') || undefined"
+                    :aria-invalid="true"
                   >
                     <SelectValue placeholder="Select one" />
                   </SelectTrigger>

@@ -70,7 +70,7 @@ const registrationState = computed<RegistrationState>(() => {
   if (statusData.value?.status === 'Rejected')
     return 'rejected'
   // required answers left, or the event has no questions yet (the form sets them up)
-  if (submissionsData.value && (submissionsData.value.requiredQuestionsRemaining > 0 || submissionsData.value.totalQuestions === 0))
+  if (submissionsData.value && ((submissionsData.value.requiredQuestionsRemaining ?? 0) > 0 || submissionsData.value.totalQuestions === 0))
     return 'incomplete'
   return 'pending_review'
 })
@@ -373,7 +373,7 @@ function getErrorStatusCode(error: unknown): number | null {
                 <NuxtLink :to="stateContent.primary.to">
                   <Icon v-if="stateContent.primary.icon" :name="stateContent.primary.icon" aria-hidden="true" />
                   {{ stateContent.primary.label }}
-                  <Icon v-if="stateContent.primary.icon ? undefined : 'material-symbols:arrow-forward-rounded'" :name="stateContent.primary.icon ? undefined : 'material-symbols:arrow-forward-rounded'" aria-hidden="true" />
+                  <Icon v-if="!stateContent.primary.icon" name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
                 </NuxtLink>
               </Button>
             </div>

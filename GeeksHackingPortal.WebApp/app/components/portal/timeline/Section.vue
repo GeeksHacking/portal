@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useGeeksHackingPortalApiEndpointsParticipantsHackathonTimelineListEndpoint } from '@geekshacking/portal-sdk/hooks'
-import { useNow } from '@vueuse/core'
+import { useIntervalFn, useNow } from '@vueuse/core'
 import { computed } from 'vue'
 import { day1Items, day2Items } from '~/data/timeline'
 import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
@@ -37,7 +37,7 @@ interface ScheduleDay {
   rows: ScheduleRow[]
 }
 
-const now = useNow({ interval: 60_000 })
+const now = useNow({ scheduler: update => useIntervalFn(update, 60_000) })
 
 const dayKeyFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: HACKATHON_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
 const dayLabelFormatter = new Intl.DateTimeFormat('en-SG', { timeZone: HACKATHON_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' })

@@ -23,6 +23,7 @@ const hackathonId = computed(() => props.hackathonId ?? null)
 // for "About {hackathon}" while someone decides whether to join
 const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({
   path: computed(() => ({ hackathonIdOrShortCode: hackathonId.value ?? '' })),
+}, {
   query: { enabled: computed(() => !!hackathonId.value) },
 })
 

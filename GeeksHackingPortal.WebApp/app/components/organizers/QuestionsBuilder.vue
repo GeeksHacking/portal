@@ -567,7 +567,7 @@ const eventNoun = isHackathon ? 'hackathon' : 'workshop'
                     </div>
                   </div>
                   <p
-                    v-if="deleteError?.id === q.id"
+                    v-if="deleteError && deleteError.id === q.id"
                     class="m-0 text-sm font-semibold text-gh-err"
                     role="alert"
                   >

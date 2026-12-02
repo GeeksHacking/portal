@@ -1,12 +1,6 @@
 import { geeksHackingPortalApiEndpointsAuthWhoAmIEndpointQueryOptions } from '@geekshacking/portal-sdk/hooks'
 import { useQueryClient } from '@tanstack/vue-query'
 
-declare global {
-  interface Window {
-    clarity?: (...args: [string, ...unknown[]]) => void
-  }
-}
-
 export default defineNuxtPlugin((nuxtApp) => {
   const queryClient = useQueryClient()
 

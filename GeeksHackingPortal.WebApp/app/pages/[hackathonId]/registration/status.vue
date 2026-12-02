@@ -57,7 +57,7 @@ const registrationState = computed<RegistrationState>(() => {
   }
 
   // Incomplete: required answers left, or the event has no questions yet (the form sets them up)
-  if (submissionsData.value && (submissionsData.value.requiredQuestionsRemaining > 0 || submissionsData.value.totalQuestions === 0)) {
+  if (submissionsData.value && ((submissionsData.value.requiredQuestionsRemaining ?? 0) > 0 || submissionsData.value.totalQuestions === 0)) {
     return 'incomplete'
   }
 

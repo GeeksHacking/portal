@@ -413,11 +413,11 @@ async function submit() {
             v-model="reason"
             class="min-h-[calc(2*1.5em+22px)] max-h-[calc(6*1.5em+22px)]"
             :placeholder="decision === 'reject' ? 'Say briefly and kindly why' : 'e.g. See you on the day!'"
-            :aria-describedby="describedBy((decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.') && `${uid}-field-hint`, reasonError && `${uid}-field-error`)"
+            :aria-describedby="describedBy(`${uid}-field-hint`, reasonError && `${uid}-field-error`)"
             :required="decision === 'reject'"
             :aria-invalid="!!reasonError || undefined"
           />
-          <FieldDescription v-if="decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.'" :id="`${uid}-field-hint`">
+          <FieldDescription :id="`${uid}-field-hint`">
             {{ decision === 'reject' ? 'Required. They see it on their registration status page.' : 'Optional. They see it on their registration status page.' }}
           </FieldDescription>
           <FieldError v-if="reasonError" :id="`${uid}-field-error`">

@@ -373,7 +373,7 @@ const wrapperAttrs = computed(() => ({ class: attrs.class, style: attrs.style })
         class="g-mde__textarea max-h-[calc(40*1.5em+22px)]"
         :style="{ minHeight: `calc(${minRows} * 1.5em + 22px)` }"
         :aria-label="attrs['aria-label'] ? `${attrs['aria-label']} (Markdown)` : undefined"
-        @update:model-value="model = $event"
+        @update:model-value="model = String($event)"
       />
     </div>
 

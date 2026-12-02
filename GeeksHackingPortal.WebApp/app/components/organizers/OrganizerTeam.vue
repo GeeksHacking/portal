@@ -326,7 +326,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                   variant="outline"
                   size="sm"
                 >
-                  <Icon v-if="organizer.type === 'Admin' ? 'material-symbols:shield-person-rounded' : undefined" :name="organizer.type === 'Admin' ? 'material-symbols:shield-person-rounded' : undefined" aria-hidden="true" />
+                  <Icon v-if="organizer.type === 'Admin'" name="material-symbols:shield-person-rounded" aria-hidden="true" />
                   {{ organizer.type || 'Organizer' }}
                 </Badge>
                 <Button
@@ -371,7 +371,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                 </div>
               </div>
               <p
-                v-if="removalError?.userId === organizer.userId"
+                v-if="removalError && removalError.userId === organizer.userId"
                 class="m-0 text-sm font-semibold text-gh-err"
                 role="alert"
               >
@@ -525,7 +525,7 @@ const eventNoun = props.kind === 'hackathon' ? 'hackathon' : 'workshop'
                 </div>
               </div>
               <p
-                v-if="revokeError?.inviteId === invite.id"
+                v-if="revokeError && revokeError.inviteId === invite.id"
                 class="m-0 text-sm font-semibold text-gh-err"
                 role="alert"
               >

@@ -399,10 +399,10 @@ async function submitRegistration() {
                   :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
                   :required="isRequiredQuestion(question)"
                   :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
-                  @update:model-value="(checked: boolean) => {
+                  @update:model-value="(checked: boolean | 'indeterminate') => {
                     const value = question.items[0]?.value
                     if (value !== undefined)
-                      state[question.questionKey ?? ''] = checked ? value : ''
+                      state[question.questionKey ?? ''] = checked === true ? value : ''
                   }"
                 />
                 <span class="grid gap-0.5">

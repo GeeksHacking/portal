@@ -106,12 +106,6 @@ export default defineNuxtConfig({
     },
   },
 
-  eslint: {
-    config: {
-      stylistic: true,
-    },
-  },
-
   pwa: {
     registerType: 'autoUpdate',
     manifest: {

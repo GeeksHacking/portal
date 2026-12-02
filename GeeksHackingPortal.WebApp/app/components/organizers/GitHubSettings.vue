@@ -137,7 +137,8 @@ async function save() {
           apiKey: f.token.trim() || undefined,
           clearApiKey: (f.removeToken && !f.token.trim()) || undefined,
           repositoryPrefix: f.prefix.trim() || undefined,
-          organizationId: f.organizationId.trim() ? Number(f.organizationId.trim()) : undefined,
+          // the SDK types int64 as bigint, but JSON can't carry a BigInt: send a number
+          organizationId: f.organizationId.trim() ? Number(f.organizationId.trim()) as unknown as bigint : undefined,
         },
       },
     })
@@ -299,10 +300,10 @@ const sections = [
           autocomplete="off"
           spellcheck="false"
           placeholder="github_pat_…"
-          :aria-describedby="describedBy((hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.') && `${uid}-field-hint`, errors.token && `${uid}-field-error`)"
+          :aria-describedby="describedBy(`${uid}-field-hint`, errors.token && `${uid}-field-error`)"
           :aria-invalid="!!errors.token || undefined"
         />
-        <FieldDescription v-if="hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.'" :id="`${uid}-field-hint`">
+        <FieldDescription :id="`${uid}-field-hint`">
           {{ hasSavedToken && !form.removeToken ? 'Replaces the saved token when you save.' : 'Starts with ghp_ or github_pat_.' }}
         </FieldDescription>
         <FieldError v-if="errors.token" :id="`${uid}-field-error`">

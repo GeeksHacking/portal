@@ -4,6 +4,7 @@ import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusResponse,
 } from '@geekshacking/portal-sdk'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryOptions,
@@ -124,13 +125,13 @@ const activeAudience = ref<'all' | 'open' | 'joined'>('all')
 const activeSort = ref<'date-asc' | 'date-desc' | 'name' | 'attention'>('attention')
 const viewMode = useLocalStorage<'list' | 'card'>('dash-events-view', 'list')
 
-const eventTypeFilters = [
+const eventTypeFilters: TabItem[] = [
   { label: 'All', value: 'all' },
   { label: 'Hackathons', value: 'hackathons', icon: 'material-symbols:trophy-rounded' },
   { label: 'Workshops', value: 'workshops', icon: 'material-symbols:school-rounded' },
 ]
 
-const viewModes = [
+const viewModes: TabItem[] = [
   { label: 'List', value: 'list', icon: 'material-symbols:view-list-rounded' },
   { label: 'Cards', value: 'card', icon: 'material-symbols:grid-view-rounded' },
 ]

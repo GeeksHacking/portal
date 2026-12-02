@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { GeeksHackingPortalApiEndpointsOrganizersHackathonVenueOverviewParticipantCheckInDto } from '@geekshacking/portal-sdk'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonVenueHistoryEndpoint1QueryKey,
   geeksHackingPortalApiEndpointsOrganizersHackathonVenueHistoryEndpoint2QueryKey,
@@ -129,7 +130,7 @@ const counts = computed(() => {
 
 const searchQuery = ref('')
 const presenceFilter = ref<'all' | Presence>('all')
-const presenceFilters = computed(() => [
+const presenceFilters = computed<TabItem[]>(() => [
   { label: `All ${participants.value.length}`, value: 'all' },
   { label: `Here ${counts.value.here}`, value: 'here' },
   { label: `Left ${counts.value.left}`, value: 'left' },
@@ -463,7 +464,7 @@ watch(isScannerOpen, (open) => {
                 :variant="badgeVariant(presenceBadge[presenceOf(p)].tone)"
                 size="sm"
               >
-                <Icon v-if="presenceBadge[presenceOf(p)].icon" :name="presenceBadge[presenceOf(p)].icon" aria-hidden="true" />
+                <Icon v-if="presenceBadge[presenceOf(p)].icon" :name="presenceBadge[presenceOf(p)].icon!" aria-hidden="true" />
                 {{ presenceBadge[presenceOf(p)].label }}
               </Badge>
               <span>{{ lastActivity(p) }}</span>
@@ -588,7 +589,7 @@ watch(isScannerOpen, (open) => {
               <Badge
                 :variant="badgeVariant(presenceBadge[presenceOf(scanned)].tone)"
               >
-                <Icon v-if="presenceBadge[presenceOf(scanned)].icon" :name="presenceBadge[presenceOf(scanned)].icon" aria-hidden="true" />
+                <Icon v-if="presenceBadge[presenceOf(scanned)].icon" :name="presenceBadge[presenceOf(scanned)].icon!" aria-hidden="true" />
                 {{ presenceBadge[presenceOf(scanned)].label }}
               </Badge>
               <span v-if="scanned">{{ lastActivity(scanned) }} · {{ scanned.totalCheckIns ?? 0 }} {{ scanned.totalCheckIns === 1 ? 'check-in' : 'check-ins' }}</span>

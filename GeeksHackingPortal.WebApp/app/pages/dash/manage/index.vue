@@ -4,6 +4,7 @@ import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusResponse,
 } from '@geekshacking/portal-sdk'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsOrganizersStandaloneWorkshopsAnalyticsEndpointQueryOptions,
   geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey,
@@ -253,12 +254,12 @@ const activePublishState = ref<'all' | 'published' | 'draft'>('all')
 const activeSort = ref<'date-asc' | 'date-desc' | 'name' | 'attention'>('date-asc')
 const viewMode = useLocalStorage<'list' | 'card'>('dash-events-view', 'list')
 
-const eventTypeFilters = [
+const eventTypeFilters: TabItem[] = [
   { label: 'All', value: 'all' },
   { label: 'Hackathons', value: 'hackathons', icon: 'material-symbols:trophy-rounded' },
   { label: 'Workshops', value: 'workshops', icon: 'material-symbols:school-rounded' },
 ]
-const viewModes = [
+const viewModes: TabItem[] = [
   { label: 'List', value: 'list', icon: 'material-symbols:view-list-rounded' },
   { label: 'Cards', value: 'card', icon: 'material-symbols:grid-view-rounded' },
 ]
@@ -855,7 +856,7 @@ useHead({ title: 'Workspace' })
                     <Badge
                       :variant="badgeVariant(participantStatus(row.status?.status ?? null, row.status?.isParticipant).tone)"
                     >
-                      <Icon v-if="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon" :name="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon" aria-hidden="true" />
+                      <Icon v-if="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon" :name="participantStatus(row.status?.status ?? null, row.status?.isParticipant).icon!" aria-hidden="true" />
                       {{ participantStatus(row.status?.status ?? null, row.status?.isParticipant).label }}
                     </Badge>
                     <Badge

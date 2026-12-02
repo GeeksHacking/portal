@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TabItem } from '~/utils/tabs'
 import {
   useGeeksHackingPortalApiEndpointsAdminOAuthDirectoryListEndpoint,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
@@ -32,7 +33,7 @@ const mine = computed(() => apps.value.filter(app => app.ownerUserId && app.owne
 type KindFilter = 'all' | 'Web' | 'Native'
 const kind = ref<string>('all' satisfies KindFilter)
 const search = ref('')
-const kindTabs = computed(() => [
+const kindTabs = computed<TabItem[]>(() => [
   { value: 'all', label: `All (${apps.value.length})` },
   { value: 'Web', label: `Web (${apps.value.filter(a => a.platform === 'Web').length})` },
   { value: 'Native', label: `Native (${apps.value.filter(a => a.platform === 'Native').length})` },

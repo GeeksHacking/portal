@@ -106,7 +106,7 @@ function todayAtNine() {
   const t = today(getLocalTimeZone())
   return new CalendarDateTime(t.year, t.month, t.day, 9, 0)
 }
-const placeholder = ref<DateValue>(todayAtNine())
+const placeholder = shallowRef<DateValue>(todayAtNine())
 /** Open on the chosen date's month; when empty, on the earliest allowed date if that's later
  * than today (an end time opens on its start's month), else today. */
 function openingMonth(): DateValue {
@@ -126,7 +126,7 @@ const calendarDay = computed<DateValue | undefined>({
     value.value = new CalendarDateTime(day.year, day.month, day.day, current?.hour ?? 9, current?.minute ?? 0)
   },
 })
-const calendarPlaceholder = ref<DateValue>(new CalendarDate(placeholder.value.year, placeholder.value.month, 1))
+const calendarPlaceholder = shallowRef<DateValue>(new CalendarDate(placeholder.value.year, placeholder.value.month, 1))
 const asDay = (d?: DateValue) => d ? new CalendarDate(d.year, d.month, d.day) : undefined
 
 const open = ref(false)

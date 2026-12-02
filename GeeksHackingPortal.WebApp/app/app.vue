@@ -4,7 +4,7 @@ import { toast } from 'vue-sonner'
 const { $pwa } = useNuxtApp()
 
 onMounted(() => {
-  if ($pwa.offlineReady)
+  if ($pwa?.offlineReady)
     toast.success('Ready to work offline')
 })
 </script>
@@ -15,7 +15,7 @@ onMounted(() => {
     <NuxtRouteAnnouncer />
     <NuxtPage />
     <div
-      v-show="$pwa.needRefresh"
+      v-show="$pwa?.needRefresh"
       class="fixed right-4 bottom-4 z-50 w-[calc(100vw-2rem)] max-w-md"
     >
       <Alert variant="attention" class="shadow-gh-md">
@@ -25,7 +25,7 @@ onMounted(() => {
         <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
           <Button
             size="sm"
-            @click="$pwa.updateServiceWorker()"
+            @click="$pwa?.updateServiceWorker()"
           >
             <Icon name="material-symbols:refresh-rounded" aria-hidden="true" />
             Reload

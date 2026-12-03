@@ -5,18 +5,27 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 
+/**
+ * Live challenge dashboard, for a big screen at the venue: how many teams picked each challenge,
+ * refreshed every 10 seconds. Organisers only.
+ *
+ * - The board is dark by default (projectors and darkened rooms), switchable to light; the choice
+ *   is remembered per browser and is separate from the portal's own theme.
+ * - Each challenge: its name (readable from the back of the room), team count, share of all teams
+ *   as a bar, and a sparkline of the count since the page was opened (kept in memory only).
+ * - When a challenge gains teams, a notice slides in for a few seconds (also announced to screen
+ *   readers). "Full screen" shows just the board.
+ */
 const route = useRoute()
-const hackathonIdOrShortCode = computed(() => (route.params.hackathonId as string | undefined) ?? null)
+const hackathonIdOrShortCode = computed(() => (route.params.hackathonId as string | undefined) ?? '')
 
-const { data: hackathon, isLoading: isLoadingHackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: hackathonIdOrShortCode.value ?? '' })) }, { query: { enabled: computed(() => !!hackathonIdOrShortCode.value) } })
-
-const resolvedHackathonId = computed(() => hackathon.value?.id ?? null)
+const { data: hackathon, isLoading: isLoadingHackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: hackathonIdOrShortCode.value })) }, { query: { enabled: computed(() => !!hackathonIdOrShortCode.value) } })
+const hackathonId = computed(() => hackathon.value?.id ?? '')
 
 const { data: user, isLoading: isLoadingUser } = useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint()
-
-const { data: organizersData, isLoading: isLoadingOrganizers } = useGeeksHackingPortalApiEndpointsOrganizersHackathonOrganizersListEndpoint({ path: computed(() => ({ hackathonId: resolvedHackathonId.value ?? '' })) }, { query: { enabled: computed(() => !!resolvedHackathonId.value) } })
+const { data: organizersData, isLoading: isLoadingOrganizers } = useGeeksHackingPortalApiEndpointsOrganizersHackathonOrganizersListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value) } })
 
 const isOrganizer = computed(() => {
   if (!user.value?.id)
@@ -25,34 +34,37 @@ const isOrganizer = computed(() => {
     return true
   return organizersData.value?.organizers?.some(org => org.userId === user.value?.id) ?? false
 })
+const isCheckingAccess = computed(() => isLoadingHackathon.value || isLoadingUser.value || (!!hackathonId.value && isLoadingOrganizers.value))
 
-const isLoadingOrganizerCheck = computed(() => isLoadingHackathon.value || isLoadingUser.value || isLoadingOrganizers.value)
-
-watch([isOrganizer, isLoadingOrganizerCheck], ([org, loading]) => {
-  if (!loading && !org) {
+watch([isOrganizer, isCheckingAccess], ([organizer, checking]) => {
+  if (!checking && !organizer)
     navigateTo(`/dash/${hackathonIdOrShortCode.value}`)
-  }
 })
 
-// Poll challenges every 10 seconds for live updates
-const { data: challengesData, dataUpdatedAt, isLoading: isLoadingChallenges } = useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint({ path: computed(() => ({ hackathonId: resolvedHackathonId.value ?? '' })) }, {
-    query: {
-      enabled: computed(() => !!resolvedHackathonId.value && isOrganizer.value),
-      refetchInterval: 10_000,
-    },
-  })
+// the layout adds the event's name: "Challenge dashboard · GeekHack · GeeksHacking"
+useHead({ title: 'Challenge dashboard' })
+
+const REFRESH_MS = 10_000
+const { data: challengesData, dataUpdatedAt, isLoading: isLoadingChallenges, error: challengesError } = useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, {
+  query: {
+    enabled: computed(() => !!hackathonId.value && isOrganizer.value),
+    refetchInterval: REFRESH_MS,
+  },
+})
 
 const challenges = computed(() => challengesData.value?.challenges ?? [])
-
-// Sort challenges by team count descending
+// most teams first; ties by name so equal tiles don't swap places on every refresh
 const sortedChallenges = computed(() =>
-  [...challenges.value].sort((a, b) => (b.teamCount ?? 0) - (a.teamCount ?? 0)),
+  [...challenges.value].sort((a, b) => (b.teamCount ?? 0) - (a.teamCount ?? 0)
+    || (a.title ?? '').localeCompare(b.title ?? '')),
 )
+const totalTeams = computed(() => challenges.value.reduce((sum, c) => sum + (c.teamCount ?? 0), 0))
+const maxTeams = computed(() => Math.max(0, ...challenges.value.map(c => c.teamCount ?? 0)))
 
-const gridCols = computed(() => {
+const columns = computed(() => {
   const n = sortedChallenges.value.length
   if (n <= 2)
-    return n || 1
+    return Math.max(n, 1)
   if (n <= 4)
     return 2
   if (n <= 9)
@@ -60,332 +72,349 @@ const gridCols = computed(() => {
   return 4
 })
 
-const totalTeams = computed(() =>
-  challenges.value.reduce((sum, c) => sum + (c.teamCount ?? 0), 0),
-)
-
-// Time-series history: challengeId → [{timestamp, count}]
-const MAX_HISTORY = 30
-const historyMap = ref(new Map<string, { timestamp: number, count: number }[]>())
-
-// Notifications
-interface Notification {
-  id: number
-  challengeTitle: string
-  delta: number
-  newCount: number
+function share(count: number | undefined) {
+  return totalTeams.value ? Math.round(((count ?? 0) / totalTeams.value) * 100) : 0
 }
-const notifications = ref<Notification[]>([])
-let _notifId = 0
 
-// Previous counts for change detection
-const prevCounts = ref(new Map<string, number>())
-const dashboardElement = ref<HTMLElement | null>(null)
+const updatedLabel = computed(() => dataUpdatedAt.value
+  ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date(dataUpdatedAt.value))
+  : '')
+
+// ---- board theme + full screen ------------------------------------------------------------------
+const boardTheme = useLocalStorage<'dark' | 'light'>('challenge-dashboard-theme', 'dark')
+function toggleBoardTheme() {
+  boardTheme.value = boardTheme.value === 'dark' ? 'light' : 'dark'
+}
+const board = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
+const canFullscreen = ref(false)
 
-function syncFullscreenState() {
+function syncFullscreen() {
   isFullscreen.value = !!document.fullscreenElement
 }
 
 async function toggleFullscreen() {
-  if (!import.meta.client)
-    return
-  if (!document.fullscreenEnabled)
-    return
   try {
-    if (!document.fullscreenElement) {
-      await (dashboardElement.value ?? document.documentElement).requestFullscreen()
-    }
-    else {
+    if (document.fullscreenElement)
       await document.exitFullscreen()
-    }
+    else
+      await (board.value ?? document.documentElement).requestFullscreen()
   }
   catch (error) {
-    console.error('Failed to toggle fullscreen mode', error)
-    syncFullscreenState()
+    console.error('Failed to toggle full screen', error)
+    syncFullscreen()
   }
 }
 
 onMounted(() => {
-  document.addEventListener('fullscreenchange', syncFullscreenState)
+  canFullscreen.value = !!document.fullscreenEnabled
+  document.addEventListener('fullscreenchange', syncFullscreen)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
 })
 
-onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', syncFullscreenState)
-})
+// ---- history (sparklines) and "new teams" notices -----------------------------------------------
+const MAX_HISTORY = 30
+const history = ref(new Map<string, { at: number, count: number }[]>())
+const previous = new Map<string, number>()
 
-// When data updates, accumulate history and emit notifications
+interface Notice { id: number, title: string, delta: number, count: number }
+const notices = ref<Notice[]>([])
+let noticeId = 0
+
 watch(dataUpdatedAt, () => {
   const now = Date.now()
   for (const challenge of challenges.value) {
     if (!challenge.id)
       continue
     const count = challenge.teamCount ?? 0
-    const prev = prevCounts.value.get(challenge.id)
+    const points = history.value.get(challenge.id) ?? []
+    points.push({ at: now, count })
+    if (points.length > MAX_HISTORY)
+      points.splice(0, points.length - MAX_HISTORY)
+    history.value.set(challenge.id, points)
 
-    // Accumulate history
-    const history = historyMap.value.get(challenge.id) ?? []
-    history.push({ timestamp: now, count })
-    if (history.length > MAX_HISTORY)
-      history.splice(0, history.length - MAX_HISTORY)
-    historyMap.value.set(challenge.id, history)
-
-    // Emit notification when count increases
-    if (prev !== undefined && count > prev) {
-      const notif: Notification = {
-        id: _notifId++,
-        challengeTitle: challenge.title ?? 'Unknown',
-        delta: count - prev,
-        newCount: count,
-      }
-      notifications.value.push(notif)
+    const before = previous.get(challenge.id)
+    if (before !== undefined && count > before) {
+      const notice = { id: noticeId++, title: challenge.title ?? 'A challenge', delta: count - before, count }
+      notices.value.push(notice)
       setTimeout(() => {
-        const idx = notifications.value.findIndex(n => n.id === notif.id)
-        if (idx !== -1)
-          notifications.value.splice(idx, 1)
-      }, 5000)
+        notices.value = notices.value.filter(n => n.id !== notice.id)
+      }, 6000)
     }
-
-    prevCounts.value.set(challenge.id, count)
+    previous.set(challenge.id, count)
   }
 })
 
-// Build SVG sparkline path for a challenge
-function getSparklinePath(challengeId: string): string {
-  const history = historyMap.value.get(challengeId) ?? []
-  if (history.length < 2)
-    return ''
+// 200×48 viewBox, anchored at zero so a flat line near the bottom means "few teams"
+const SPARK_W = 200
+const SPARK_H = 48
+const SPARK_PAD = 3
 
-  const W = 200
-  const H = 48
-  const PAD = 4
-
-  const minT = history[0]!.timestamp
-  const maxT = history[history.length - 1]!.timestamp
-  const counts = history.map(h => h.count)
-  const minC = Math.min(...counts)
-  const maxC = Math.max(...counts)
-
-  const rangeT = maxT - minT || 1
-  const rangeC = maxC - minC || 1
-
-  const pts = history.map((h) => {
-    const x = PAD + ((h.timestamp - minT) / rangeT) * (W - PAD * 2)
-    const y = (H - PAD) - ((h.count - minC) / rangeC) * (H - PAD * 2)
-    return `${x.toFixed(1)},${y.toFixed(1)}`
-  })
-
-  return `M ${pts.join(' L ')}`
+function sparkPoints(challengeId: string | undefined) {
+  const points = history.value.get(challengeId ?? '') ?? []
+  if (points.length < 2)
+    return null
+  const first = points[0]!.at
+  const span = (points.at(-1)!.at - first) || 1
+  const top = Math.max(1, ...points.map(p => p.count))
+  return points.map(p => ({
+    x: SPARK_PAD + ((p.at - first) / span) * (SPARK_W - SPARK_PAD * 2),
+    y: SPARK_H - SPARK_PAD - (p.count / top) * (SPARK_H - SPARK_PAD * 2),
+  }))
 }
 
-// Build SVG fill path (area under sparkline)
-function getSparklineFill(challengeId: string): string {
-  const history = historyMap.value.get(challengeId) ?? []
-  if (history.length < 2)
-    return ''
-
-  const W = 200
-  const H = 48
-  const PAD = 4
-
-  const minT = history[0]!.timestamp
-  const maxT = history[history.length - 1]!.timestamp
-  const counts = history.map(h => h.count)
-  const minC = Math.min(...counts)
-  const maxC = Math.max(...counts)
-
-  const rangeT = maxT - minT || 1
-  const rangeC = maxC - minC || 1
-
-  const xs: number[] = []
-  const pts = history.map((h) => {
-    const x = PAD + ((h.timestamp - minT) / rangeT) * (W - PAD * 2)
-    const y = (H - PAD) - ((h.count - minC) / rangeC) * (H - PAD * 2)
-    xs.push(x)
-    return `${x.toFixed(1)},${y.toFixed(1)}`
-  })
-
-  const firstX = xs[0]?.toFixed(1) ?? PAD
-  const lastX = xs[xs.length - 1]?.toFixed(1) ?? (W - PAD)
-
-  return `M ${pts.join(' L ')} L ${lastX},${H - PAD} L ${firstX},${H - PAD} Z`
+function sparkLine(challengeId: string | undefined) {
+  const pts = sparkPoints(challengeId)
+  return pts ? `M ${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')}` : ''
 }
 
-// Whether a challenge has enough history to show the chart
-function hasChart(challengeId: string | null | undefined): boolean {
-  return (historyMap.value.get(challengeId ?? '') ?? []).length >= 2
+function sparkArea(challengeId: string | undefined) {
+  const pts = sparkPoints(challengeId)
+  if (!pts)
+    return ''
+  const base = SPARK_H - SPARK_PAD
+  return `${sparkLine(challengeId)} L ${pts.at(-1)!.x.toFixed(1)},${base} L ${pts[0]!.x.toFixed(1)},${base} Z`
+}
+
+function sparkSummary(challengeId: string | undefined) {
+  const points = history.value.get(challengeId ?? '') ?? []
+  if (points.length < 2)
+    return ''
+  const change = points.at(-1)!.count - points[0]!.count
+  const since = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(points[0]!.at))
+  return change === 0
+    ? `No change since ${since}`
+    : `${change > 0 ? '+' : ''}${change} since ${since}`
 }
 </script>
 
 <template>
-  <UDashboardPanel id="challenge-dashboard">
+  <GPanel id="challenge-dashboard">
     <template #header>
-      <UDashboardNavbar :title="hackathon?.name ? `${hackathon.name} — Challenges` : 'Challenge Dashboard'">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-
-        <template #trailing>
-          <div class="flex items-center gap-3">
-            <UButton
-              :icon="isFullscreen ? 'i-lucide-shrink' : 'i-lucide-expand'"
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              :aria-label="isFullscreen ? 'Exit full screen' : 'View full screen'"
-              @click="toggleFullscreen"
-            >
-              {{ isFullscreen ? 'Exit full screen' : 'Full screen' }}
-            </UButton>
-            <div class="text-sm text-(--ui-text-muted)">
-              <span class="font-semibold text-(--ui-text)">{{ totalTeams }}</span> teams total
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-              <span class="text-xs font-semibold text-emerald-500 uppercase tracking-wider">Live</span>
-            </div>
+      <GPanelHeader
+        title="Challenge dashboard"
+        as="h1"
+      >
+        <template #right>
+          <div class="flex items-center gap-1">
+            <span class="hidden sm:contents">
+              <Button
+                variant="ghost"
+                size="sm"
+                @click="toggleBoardTheme"
+              >
+                <Icon :name="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'" aria-hidden="true" />
+                {{ boardTheme === 'dark' ? 'Light board' : 'Dark board' }}
+              </Button>
+              <!-- full screen is for the venue screen, not phones -->
+              <Button
+                v-if="canFullscreen"
+                variant="secondary"
+                size="sm"
+                @click="toggleFullscreen"
+              >
+                <Icon name="material-symbols:fullscreen-rounded" aria-hidden="true" />
+                Full screen
+              </Button>
+            </span>
+            <span class="contents sm:hidden">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="boardTheme === 'dark' ? 'Light board' : 'Dark board'"
+                @click="toggleBoardTheme"
+              >
+                <Icon :name="boardTheme === 'dark' ? 'material-symbols:light-mode-rounded' : 'material-symbols:dark-mode-rounded'" aria-hidden="true" />
+              </Button>
+            </span>
           </div>
         </template>
-      </UDashboardNavbar>
+      </GPanelHeader>
     </template>
 
     <template #body>
-      <!-- Full-screen light dashboard -->
+      <!-- the board carries its own theme (data-gh-theme), so the gh tokens inside follow it -->
       <div
-        ref="dashboardElement"
-        class="h-full min-h-0 flex flex-col bg-gray-50 p-6"
+        ref="board"
+        class="relative flex min-h-full flex-col gap-[clamp(16px,2.5vw,32px)] rounded-gh-lg border-gh border-gh-line bg-gh-bg p-[clamp(16px,3vw,40px)] text-gh-text [&:fullscreen]:overflow-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
+        :data-gh-theme="boardTheme"
       >
-        <!-- Loading state -->
-        <div
-          v-if="isLoadingOrganizerCheck || isLoadingChallenges"
-          class="flex items-center justify-center h-64 text-gray-600 text-sm"
-        >
-          Loading dashboard…
-        </div>
-        <div
-          v-else-if="!challenges.length"
-          class="flex items-center justify-center h-64 text-gray-600 text-sm"
-        >
-          No challenges available yet.
-        </div>
-
-        <!-- Challenge grid -->
-        <template v-else>
-          <p class="text-gray-900 font-bold text-5xl uppercase tracking-widest mb-6 text-center">
-            Challenge Distribution
-          </p>
-          <div
-            class="flex-1 min-h-0 grid gap-5 [grid-auto-rows:1fr]"
-            :style="{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }"
-          >
-            <div
-              v-for="challenge in sortedChallenges"
-              :key="challenge.id ?? ''"
-              class="relative bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-3 overflow-hidden group transition-all duration-300 hover:border-orange-500/40 hover:shadow-[0_0_32px_-4px_rgba(249,115,22,0.15)]"
+        <!-- heading row -->
+        <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div class="flex min-w-0 flex-col gap-1">
+            <p
+              v-if="hackathon?.name"
+              class="m-0 text-[clamp(14px,1.4vw,20px)] font-bold tracking-gh-caps text-gh-muted uppercase"
             >
-              <!-- Subtle gradient accent -->
-              <div class="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-transparent to-transparent pointer-events-none" />
-
-              <!-- Challenge title -->
-              <p class="text-gray-500 text-xs font-semibold uppercase tracking-widest">
-                {{ challenge.title }}
-              </p>
-
-              <!-- Team count -->
-              <div class="flex items-end gap-3">
-                <span
-                  class="text-gray-900 font-bold tabular-nums leading-none"
-                  style="font-size: clamp(3rem, 5vw, 5rem)"
-                >
-                  {{ challenge.teamCount ?? 0 }}
-                </span>
-                <span class="text-gray-500 text-base font-medium pb-2">
-                  {{ (challenge.teamCount ?? 0) === 1 ? 'team' : 'teams' }}
-                </span>
-              </div>
-
-              <!-- Sparkline chart -->
-              <div class="mt-1 h-12">
-                <svg
-                  v-if="hasChart(challenge.id)"
-                  viewBox="0 0 200 48"
-                  class="w-full h-full"
-                  preserveAspectRatio="none"
-                >
-                  <!-- Area fill -->
-                  <path
-                    :d="getSparklineFill(challenge.id ?? '')"
-                    fill="url(#sparkGrad)"
-                    opacity="0.3"
-                  />
-                  <!-- Line -->
-                  <path
-                    :d="getSparklinePath(challenge.id ?? '')"
-                    fill="none"
-                    stroke="#f97316"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                  <!-- Gradient definition -->
-                  <defs>
-                    <linearGradient
-                      id="sparkGrad"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stop-color="#f97316"
-                      />
-                      <stop
-                        offset="100%"
-                        stop-color="#f97316"
-                        stop-opacity="0"
-                      />
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <!-- Placeholder when history insufficient -->
-                <div
-                  v-else
-                  class="w-full h-full flex items-center"
-                >
-                  <div class="w-full h-px bg-gray-200" />
-                </div>
-              </div>
-            </div>
+              {{ hackathon.name }}
+            </p>
+            <h2 class="m-0 font-display text-[clamp(32px,5vw,72px)] leading-none font-bold">
+              Challenge picks
+            </h2>
           </div>
-        </template>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <p class="m-0 text-[clamp(16px,1.6vw,22px)] text-gh-muted">
+              <span class="mr-1 font-display text-[1.6em] font-bold text-gh-text tabular-nums">{{ totalTeams }}</span>
+              {{ totalTeams === 1 ? 'team has' : 'teams have' }} picked
+            </p>
+            <p class="m-0 inline-flex items-center gap-2 text-sm font-bold text-gh-muted tabular-nums">
+              <span
+                class="size-2.5 animate-[gh-pulse_2s_ease-in-out_infinite] rounded-full bg-gh-ok motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              Live{{ updatedLabel ? ` · ${updatedLabel}` : '' }}
+            </p>
+            <Button
+              v-if="isFullscreen"
+              variant="ghost"
+              size="sm"
+              @click="toggleFullscreen"
+            >
+              <Icon name="material-symbols:fullscreen-exit-rounded" aria-hidden="true" />
+              Exit full screen
+            </Button>
+          </div>
+        </header>
 
-        <!-- Notifications overlay -->
-        <div class="fixed bottom-6 right-6 flex flex-col gap-2 z-50 max-w-xs w-full pointer-events-none">
+        <Empty
+          v-if="isCheckingAccess || isLoadingChallenges"
+          role="status"
+          aria-live="polite"
+        >
+          <EmptyHeader>
+            <Spinner class="size-6" aria-hidden="true" />
+            <EmptyDescription class="font-semibold">
+              Loading the dashboard…
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <Alert
+          v-else-if="challengesError && !challenges.length"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load challenges</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(challengesError, 'It will try again in a few seconds.') }}</AlertDescription>
+        </Alert>
+        <Empty
+          v-else-if="!challenges.length"
+          class="border-dashed"
+        >
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>No challenges yet</EmptyTitle>
+            <EmptyDescription>Challenges show up here once they're published.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+
+        <!-- one tile per challenge -->
+        <ol
+          v-else
+          class="m-0 grid flex-[1_1_auto] auto-rows-[minmax(0,1fr)] list-none gap-[clamp(12px,1.6vw,24px)] p-0 max-md:grid-cols-1!"
+          :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
+        >
+          <!-- the most-picked challenge (or challenges, on a tie) gets a yellow edge -->
+          <li
+            v-for="challenge in sortedChallenges"
+            :key="challenge.id"
+            class="flex min-w-0 flex-col gap-[clamp(8px,1.2vw,16px)] rounded-gh-lg border-gh bg-gh-surface p-[clamp(16px,2vw,28px)]"
+            :class="maxTeams > 0 && (challenge.teamCount ?? 0) === maxTeams ? 'border-gh-accent shadow-[inset_0_6px_0_var(--gh-accent)]' : 'border-gh-line'"
+          >
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <h3 class="m-0 font-display text-[clamp(20px,2vw,32px)] leading-[1.15] font-bold wrap-anywhere">
+                {{ challenge.title }}
+              </h3>
+              <p
+                v-if="challenge.sponsor"
+                class="m-0 text-[clamp(13px,1vw,16px)] text-gh-muted"
+              >
+                {{ challenge.sponsor }}
+              </p>
+            </div>
+
+            <p class="mt-auto mb-0 flex items-baseline gap-2.5">
+              <span class="font-display text-[clamp(56px,7vw,120px)] leading-[0.9] font-bold tabular-nums">{{ challenge.teamCount ?? 0 }}</span>
+              <span class="text-[clamp(16px,1.4vw,22px)] font-semibold text-gh-muted">{{ (challenge.teamCount ?? 0) === 1 ? 'team' : 'teams' }}</span>
+            </p>
+
+            <!-- share of all teams -->
+            <div
+              class="flex items-center gap-3"
+              role="img"
+              :aria-label="`${share(challenge.teamCount)}% of all teams`"
+            >
+              <div class="h-2.5 flex-[1_1_auto] overflow-hidden rounded-full bg-gh-viz-track">
+                <div
+                  class="h-full rounded-full bg-gh-viz-1 transition-[width] duration-600 ease-gh motion-reduce:transition-none"
+                  :style="{ width: `${share(challenge.teamCount)}%` }"
+                />
+              </div>
+              <span class="min-w-[3.5ch] text-right text-[clamp(14px,1.2vw,18px)] font-bold tabular-nums">{{ share(challenge.teamCount) }}%</span>
+            </div>
+
+            <!-- count since the page opened -->
+            <div class="flex flex-col gap-1">
+              <svg
+                v-if="sparkLine(challenge.id)"
+                :viewBox="`0 0 ${SPARK_W} ${SPARK_H}`"
+                preserveAspectRatio="none"
+                class="h-[clamp(32px,4vw,56px)] w-full"
+                role="img"
+                :aria-label="sparkSummary(challenge.id)"
+              >
+                <title>{{ sparkSummary(challenge.id) }}</title>
+                <path
+                  :d="sparkArea(challenge.id)"
+                  class="fill-gh-viz-1 opacity-[0.06]"
+                />
+                <path
+                  :d="sparkLine(challenge.id)"
+                  class="fill-none stroke-gh-viz-1 stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+              <div
+                v-else
+                class="h-[clamp(32px,4vw,56px)] w-full border-b-2 border-dashed border-gh-viz-track"
+              />
+              <p class="m-0 text-gh-sm text-gh-muted">
+                {{ sparkSummary(challenge.id) || 'Trend appears after the next update' }}
+              </p>
+            </div>
+          </li>
+        </ol>
+
+        <!-- "new teams" notices: inside the board, so they show in full screen too -->
+        <div
+          class="pointer-events-none fixed right-6 bottom-6 z-50 flex w-[min(22rem,calc(100%-48px))] flex-col gap-2"
+          aria-live="polite"
+        >
           <TransitionGroup
-            enter-active-class="transition-all duration-300 ease-out"
-            enter-from-class="translate-x-full opacity-0"
-            leave-active-class="transition-all duration-300 ease-in"
-            leave-to-class="translate-x-full opacity-0"
+            enter-active-class="transition-[transform,opacity] duration-300 ease-[ease] motion-reduce:transition-opacity motion-reduce:duration-150 motion-reduce:ease-linear"
+            leave-active-class="transition-[transform,opacity] duration-300 ease-[ease] motion-reduce:transition-opacity motion-reduce:duration-150 motion-reduce:ease-linear"
+            enter-from-class="translate-x-[110%] opacity-0 motion-reduce:translate-x-0"
+            leave-to-class="translate-x-[110%] opacity-0 motion-reduce:translate-x-0"
           >
             <div
-              v-for="notif in notifications"
-              :key="notif.id"
-              class="pointer-events-auto bg-orange-500 text-white rounded-xl px-4 py-3 shadow-2xl flex items-start gap-3"
+              v-for="notice in notices"
+              :key="notice.id"
+              class="flex items-start gap-3 rounded-gh-lg border-gh border-gh-on-accent bg-gh-accent px-4 py-3.5 text-gh-on-accent shadow-gh-md"
             >
-              <UIcon
-                name="i-lucide-bell-ring"
-                class="w-5 h-5 mt-0.5 shrink-0 animate-bounce"
+              <Icon
+                name="material-symbols:celebration-rounded"
+                class="size-6 flex-none"
+                aria-hidden="true"
               />
               <div class="min-w-0">
-                <p class="font-semibold text-sm leading-tight truncate">
-                  {{ notif.challengeTitle }}
+                <p class="m-0 font-bold wrap-anywhere">
+                  {{ notice.title }}
                 </p>
-                <p class="text-xs text-orange-100 mt-0.5">
-                  +{{ notif.delta }} {{ notif.delta === 1 ? 'team' : 'teams' }} selected — now {{ notif.newCount }} total
+                <p class="mt-0.5 mb-0 text-sm">
+                  +{{ notice.delta }} {{ notice.delta === 1 ? 'team' : 'teams' }} · now {{ notice.count }}
                 </p>
               </div>
             </div>
@@ -393,5 +422,5 @@ function hasChart(challengeId: string | null | undefined): boolean {
         </div>
       </div>
     </template>
-  </UDashboardPanel>
+  </GPanel>
 </template>

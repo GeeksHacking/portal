@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListEndpointStatus200 } from '@geekshacking/portal-sdk'
 import {
+  geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryKey,
   useGeeksHackingPortalApiEndpointsAuthWhoAmIEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsSubmitEndpoint,
@@ -13,7 +14,12 @@ import { getApiValidationErrors } from '~/utils/api-errors'
 const props = defineProps<{
   hackathonId: string
   questions: GeeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListEndpointStatus200
+  /** inside the portal shell: no intro heading (the panel has one) */
+  embedded?: boolean
 }>()
+
+// ids for label/control wiring
+const uid = useId()
 
 const router = useRouter()
 const route = useRoute()
@@ -71,7 +77,6 @@ const formattedSections = computed(() => {
 const state = reactive<Record<string, string | string[]>>({})
 const followUpState = reactive<Record<string, string>>({}) // key: "questionKey:optionValue" -> follow-up text
 const isDataReady = ref(false)
-const isTshirtImageModalOpen = ref(false)
 
 // Get selected options that have follow-up text for a question
 interface FormattedItem { label: string, value: string, hasFollowUpText: boolean, followUpPlaceholder: string }
@@ -203,7 +208,7 @@ async function onSubmit() {
       let followUpValue: string | null = null
       const followUpEntries = Object.entries(followUpValues)
       if (followUpEntries.length === 1) {
-        followUpValue = followUpEntries[0][1]
+        followUpValue = followUpEntries[0]![1]
       }
       else if (followUpEntries.length > 1) {
         followUpValue = JSON.stringify(followUpValues)
@@ -224,13 +229,13 @@ async function onSubmit() {
     submissionError.value = false
     await submitRegistrationMutation.mutateAsync({ path: { hackathonId: props.hackathonId }, body: { submissions } })
 
-    // Remove cached submissions so status page fetches fresh data
+    // Remove cached submissions so the status page fetches fresh data
     queryClient.removeQueries({
-      queryKey: ['hackathons', props.hackathonId, 'registration', 'submissions'],
+      queryKey: geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryKey({ path: { hackathonId: props.hackathonId } }),
     })
 
     router.push({
-      path: `${registrationPath.value}/complete`,
+      path: props.embedded ? `/dash/${props.hackathonId}/registration/complete` : `${registrationPath.value}/complete`,
       query: route.query.joinCode ? { joinCode: route.query.joinCode } : undefined,
     })
   }
@@ -238,6 +243,9 @@ async function onSubmit() {
     submissionError.value = true
     parseErrorsToFields(error)
     console.error('[FORM] Submission failed:', error)
+    // take the user to the first answer that needs fixing
+    await nextTick()
+    document.querySelector<HTMLElement>('.reg-form [aria-invalid="true"]')?.focus()
   }
 }
 
@@ -259,28 +267,6 @@ function parseErrorsToFields(error: unknown) {
   }
 }
 
-function getCategoryGroupName(sectionIndex: number, categoryName: string) {
-  const logisticsCategories = ['Hackathon Preferences', 'Dietary & Preferences']
-
-  if (sectionIndex === 1 && logisticsCategories.includes(categoryName))
-    return 'Logistics'
-  return null
-}
-
-function getSectionIcon(sectionIndex: number, sectionName: string | null) {
-  if (sectionName === 'Skills')
-    return '/logos/skills.svg'
-  if (sectionName === 'Logistics')
-    return '/logos/logistics.svg'
-  if (sectionIndex === 0)
-    return '/logos/personaldetails.svg'
-  if (sectionIndex === 1)
-    return '/logos/logistics.svg'
-  if (sectionIndex === 2)
-    return '/logos/outreach.svg'
-  return '/logos/personaldetails.svg'
-}
-
 // Check if a question should span full width
 function shouldBeFullWidth(question: { id?: string | null, isLong: boolean, conditionalLogic?: string | null }, categoryQuestions: { id?: string | null, isLong: boolean, conditionalLogic?: string | null }[]) {
   if (question.isLong)
@@ -300,448 +286,417 @@ function shouldBeFullWidth(question: { id?: string | null, isLong: boolean, cond
   return false
 }
 
-const isFormValid = computed(() => {
-  if (!props.questions?.categories)
-    return false
+// Required = marked required, or a follow-up question that is currently shown
+function isRequiredQuestion(question: { isRequired?: boolean | null, conditionalLogic?: string | null }) {
+  return !!question.isRequired || !!question.conditionalLogic
+}
 
-  if (!isProfileNameValid.value)
-    return false
-
-  // Only validate required questions that are currently visible
-  // Conditional questions (those with conditionalLogic) are implicitly required when visible
-  const allRequiredQuestions = allQuestions.value.filter((q) => {
-    const isVisible = isQuestionVisible(q.conditionalLogic)
-    // Question should be validated if:
-    // 1. It's marked as required AND visible, OR
-    // 2. It has conditional logic AND is visible (conditional questions are implicitly required when shown)
-    return isVisible && (q.isRequired || q.conditionalLogic)
-  })
-
-  return allRequiredQuestions.every((question) => {
+// Visible required questions (and their follow-up texts) that still need an answer
+const missingAnswers = computed(() => {
+  const missing: string[] = []
+  for (const question of allQuestions.value) {
+    if (!isQuestionVisible(question.conditionalLogic) || !isRequiredQuestion(question))
+      continue
     const key = question.questionKey
-    if (!key)
-      return false
+    if (!key) {
+      missing.push(question.id ?? '?')
+      continue
+    }
 
     const value = state[key]
-
-    // Check if main value is filled
-    let isMainValueFilled = false
-    if (Array.isArray(value)) {
-      isMainValueFilled = value.length > 0
-    }
-    else {
-      isMainValueFilled = value !== '' && value !== null && value !== undefined
+    const isMainValueFilled = Array.isArray(value)
+      ? value.length > 0
+      : value !== '' && value !== null && value !== undefined
+    if (!isMainValueFilled) {
+      missing.push(key)
+      continue
     }
 
-    if (!isMainValueFilled)
-      return false
-
-    // Check if any selected options require follow-up text
+    // selected options that ask for more detail need that text too
     const selectedValues = Array.isArray(value) ? value : [value]
-    const items = (question.options || []).map(opt => ({
-      label: String(opt.optionText ?? ''),
-      value: String(opt.optionValue ?? ''),
-      hasFollowUpText: opt.hasFollowUpText ?? false,
-      followUpPlaceholder: opt.followUpPlaceholder ?? '',
-    }))
-
-    const followUpOptions = items.filter(item =>
-      selectedValues.includes(item.value) && item.hasFollowUpText,
-    )
-
-    // Validate that all required follow-up fields are filled
-    return followUpOptions.every((followUpOption) => {
-      const followUpKey = `${key}:${followUpOption.value}`
-      const followUpValue = followUpState[followUpKey]
-      return followUpValue && followUpValue.trim() !== ''
-    })
-  })
+    for (const option of question.options ?? []) {
+      const optionValue = String(option.optionValue ?? '')
+      if (option.hasFollowUpText && selectedValues.includes(optionValue) && !followUpState[`${key}:${optionValue}`]?.trim())
+        missing.push(`${key}:${optionValue}`)
+    }
+  }
+  if (!profileName.firstName.trim())
+    missing.push('profile_first_name')
+  if (!profileName.lastName.trim())
+    missing.push('profile_last_name')
+  return missing
 })
+
+const isFormValid = computed(() => !!props.questions?.categories && isProfileNameValid.value && missingAnswers.value.length === 0)
+
+const isTshirtImageModalOpen = ref(false)
+
+// free-text question types → the matching input, so phones get the right keyboard
+function inputTypeFor(type: string | null | undefined) {
+  switch (type) {
+    case 'Url': return 'url'
+    case 'Email': return 'email'
+    case 'Phone': return 'tel'
+    case 'Number': return 'number'
+    case 'Date': return 'date'
+    default: return 'text'
+  }
+}
+
+const followLinks = [
+  { name: 'Instagram', url: 'https://www.instagram.com/geekshacking', icon: 'fa6-brands:instagram' },
+  { name: 'LinkedIn', url: 'https://www.linkedin.com/company/geekshacking/', icon: 'fa6-brands:linkedin' },
+  { name: 'Facebook', url: 'https://www.facebook.com/GeeksHacking', icon: 'fa6-brands:facebook' },
+]
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col items-center bg-(--ui-bg) text-(--ui-text) px-4 pt-8 md:pt-16 pb-24">
-    <div class="w-full max-w-2xl">
-      <UForm
-        v-if="isDataReady"
-        :state="state"
-        @submit="onSubmit"
+  <div
+    class="flex justify-center font-body tracking-gh text-gh-text"
+    :class="embedded ? 'pb-8' : 'px-4 pt-8 pb-24'"
+  >
+    <form
+      v-if="isDataReady"
+      class="flex w-full max-w-3xl flex-col gap-12"
+      novalidate
+      @submit.prevent="onSubmit"
+    >
+      <div
+        v-if="!embedded"
+        class="flex flex-col items-start gap-3"
       >
-        <!-- Loop through all sections -->
-        <div class="space-y-12">
+        <GLabelStrip label="Registration" />
+        <h1 class="m-0 font-display text-[clamp(28px,5vw,40px)] leading-[1.1] font-bold">
+          {{ hackathon?.name ? `Register for ${hackathon.name}` : 'Register' }}
+        </h1>
+        <p class="m-0 max-w-[60ch] text-gh-muted">
+          It takes about five minutes. Questions marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required, and your answers are only shared with the organisers.
+        </p>
+        <RegistrationAboutEvent
+          :name="hackathon?.name"
+          :description="hackathon?.description"
+          class="mt-2"
+        />
+      </div>
+
+      <section
+        v-for="section in formattedSections"
+        :key="section.sectionIndex"
+        class="flex flex-col gap-6"
+        :aria-labelledby="`reg-section-${section.sectionIndex}`"
+      >
+        <GSectionHeading
+          :id="`reg-section-${section.sectionIndex}`"
+          :numeral="section.sectionIndex + 1"
+          :label="`Part ${section.sectionIndex + 1} of ${formattedSections.length}`"
+          :title="section.pageName"
+          :level="2"
+        />
+
+        <!-- profile name: lives on the user profile, shown in Personal Details -->
+        <div
+          v-if="section.sectionIndex === 0"
+          class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2"
+        >
+          <Field>
+            <FieldLabel :for="`${uid}-first-name-${section.sectionIndex}`">
+              First name<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
+            <Input
+              :id="`${uid}-first-name-${section.sectionIndex}`"
+              v-model="profileName.firstName"
+              autocomplete="given-name"
+              required
+            />
+          </Field>
+          <Field>
+            <FieldLabel :for="`${uid}-last-name-${section.sectionIndex}`">
+              Last name<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
+            <Input
+              :id="`${uid}-last-name-${section.sectionIndex}`"
+              v-model="profileName.lastName"
+              autocomplete="family-name"
+              required
+            />
+          </Field>
+          <p class="-mt-2 mb-0 text-gh-sm text-gh-muted md:col-span-full">
+            This is your GeeksHacking profile name. Organizers of every hackathon and workshop you join see it, and changing it here updates it everywhere.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
           <template
-            v-for="section in formattedSections"
-            :key="section.sectionIndex"
+            v-for="category in section.categories"
+            :key="category.name"
           >
-            <div class="space-y-6">
-              <!-- Section header (for sections 0 and 2, show main title) -->
+            <template
+              v-for="question in category.questions"
+              :key="question.id ?? ''"
+            >
               <div
-                v-if="section.sectionIndex !== 1"
-                class="flex items-center"
+                v-if="isQuestionVisible(question.conditionalLogic)"
+                class="flex min-w-0 flex-col gap-3"
+                :class="{ 'md:col-span-full': shouldBeFullWidth(question, category.questions) }"
               >
-                <img
-                  :src="getSectionIcon(section.sectionIndex, null)"
-                  alt="icon"
-                  class="w-8 h-8 md:w-10 md:h-10"
+                <!-- a single option (e.g. consent): a labelled checkbox under the question; the checkbox carries the required mark -->
+                <fieldset
+                  v-if="question.hasOptions && !question.isMultiSelect && question.items.length === 1"
+                  class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+                  :aria-describedby="[question.helpText ? `q-${question.id}-hint` : '', fieldErrors[question.questionKey ?? ''] ? `q-${question.id}-error` : ''].filter(Boolean).join(' ') || undefined"
                 >
-                <h2 class="ml-3 font-raleway text-lg md:text-xl font-normal text-(--ui-text-highlighted)">
-                  {{ section.pageName }}
-                </h2>
-              </div>
-
-              <!-- Profile name fields (in Personal Details section) -->
-              <div
-                v-if="section.sectionIndex === 0"
-                class="grid grid-cols-1 md:grid-cols-2 gap-6"
-              >
-                <UFormField
-                  name="profile_first_name"
-                  class="col-span-1"
-                >
-                  <template #label>
-                    <span class="font-raleway text-base font-normal text-(--ui-text-highlighted)">
-                      First Name
+                  <legend class="mb-2 p-0 text-sm font-semibold">
+                    {{ question.questionText ?? '' }}
+                  </legend>
+                  <Label class="items-start gap-2.5 text-gh-md font-normal">
+                    <Checkbox
+                      :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
+                      :required="isRequiredQuestion(question)"
+                      :aria-invalid="!!fieldErrors[question.questionKey ?? ''] || undefined"
+                      @update:model-value="(checked: boolean | 'indeterminate') => {
+                        const value = question.items[0]?.value
+                        if (value !== undefined)
+                          state[question.questionKey ?? ''] = checked === true ? value : ''
+                      }"
+                    />
+                    <span class="grid gap-0.5">
+                      <span>{{ question.items[0]?.label }}</span>
                     </span>
-                  </template>
-                  <UInput
-                    v-model="profileName.firstName"
-                    type="text"
-                    autocomplete="given-name"
-                    class="w-full"
-                    size="lg"
-                  />
-                </UFormField>
-
-                <UFormField
-                  name="profile_last_name"
-                  class="col-span-1"
-                >
-                  <template #label>
-                    <span class="font-raleway text-base font-normal text-(--ui-text-highlighted)">
-                      Last Name
-                    </span>
-                  </template>
-                  <UInput
-                    v-model="profileName.lastName"
-                    type="text"
-                    autocomplete="family-name"
-                    class="w-full"
-                    size="lg"
-                  />
-                </UFormField>
-
-                <p class="md:col-span-2 -mt-3 text-sm text-(--ui-text-muted)">
-                  This is your GeeksHacking profile name. Organizers of every hackathon and workshop you join see it, and changing it here updates it everywhere.
-                </p>
-              </div>
-
-              <!-- Single continuous grid for all categories in section -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <template
-                  v-for="(category, catIndex) in section.categories"
-                  :key="category.name"
-                >
-                  <!-- For section 1, show Skills/Logistics subheadings -->
-                  <div
-                    v-if="getCategoryGroupName(section.sectionIndex, category.name ?? '') && (catIndex === 0 || getCategoryGroupName(section.sectionIndex, category.name ?? '') !== getCategoryGroupName(section.sectionIndex, section.categories[catIndex - 1]?.name ?? ''))"
-                    class="md:col-span-2 flex items-center mb-2 mt-4"
+                  </Label>
+                  <p
+                    v-if="question.helpText"
+                    :id="`q-${question.id}-hint`"
+                    class="m-0 text-gh-sm text-gh-muted"
                   >
-                    <img
-                      :src="getSectionIcon(section.sectionIndex, getCategoryGroupName(section.sectionIndex, category.name ?? ''))"
-                      alt="icon"
-                      class="w-8 h-8 md:w-10 md:h-10"
-                    >
-                    <h2 class="ml-3 font-raleway text-lg md:text-xl font-normal text-(--ui-text-highlighted)">
-                      {{ getCategoryGroupName(section.sectionIndex, category.name ?? '') }}
-                    </h2>
-                  </div>
-
-                  <template
-                    v-for="question in category.questions"
-                    :key="question.id ?? ''"
+                    {{ question.helpText }}
+                  </p>
+                  <p
+                    v-if="fieldErrors[question.questionKey ?? '']"
+                    :id="`q-${question.id}-error`"
+                    class="m-0 text-gh-sm text-gh-err"
                   >
-                    <UFormField
-                      v-if="isQuestionVisible(question.conditionalLogic)"
-                      :name="question.questionKey || ''"
-                      :class="[shouldBeFullWidth(question, category.questions) ? 'md:col-span-2' : 'col-span-1']"
+                    {{ fieldErrors[question.questionKey ?? ''] }}
+                  </p>
+                </fieldset>
+
+                <Field
+                  v-else
+                  :data-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
+                >
+                  <FieldLabel :for="`${uid}-field-${question.id ?? ''}`">
+                    {{ question.questionText ?? '' }}<span v-if="isRequiredQuestion(question)" class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
+                  <Select
+                    v-if="question.hasOptions && question.isMultiSelect"
+                    v-model="state[question.questionKey ?? ''] as string[]"
+                    multiple
+                    :required="isRequiredQuestion(question)"
+                  >
+                    <SelectTrigger
+                      :id="`${uid}-field-${question.id ?? ''}`"
+                      :aria-describedby="describedBy((question.helpText ?? undefined) && `${uid}-field-${question.id ?? ''}-hint`, (fieldErrors[question.questionKey ?? '']) && `${uid}-field-${question.id ?? ''}-error`)"
+                      :aria-invalid="!!(fieldErrors[question.questionKey ?? '']) || undefined"
                     >
-                      <template #label>
-                        <span class="font-raleway text-base font-normal text-(--ui-text-highlighted)">
-                          {{ question.questionText ?? '' }}
-                        </span>
-                      </template>
-
-                      <USelectMenu
-                        v-if="question.hasOptions && question.isMultiSelect"
-                        v-model="state[question.questionKey ?? ''] as string[]"
-                        :items="question.items"
-                        multiple
-                        :search="false"
-                        value-key="value"
-                        label-key="label"
-                        placeholder="Select options"
-                        class="w-full"
-                        size="lg"
-                        :ui-menu="{
-                          option: {
-                            base: 'whitespace-normal break-words py-2',
-                          },
-                        }"
+                      <SelectValue placeholder="Select all that apply" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="item in question.items"
+                        :key="String(item.value)"
+                        :value="item.value"
                       >
-                        <template #option="{ option }">
-                          <span class="block whitespace-normal break-words">{{ option.label }}</span>
-                        </template>
-                      </USelectMenu>
-
-                      <!-- Single checkbox for single-option questions -->
-                      <UCheckbox
-                        v-else-if="question.hasOptions && question.items.length === 1"
-                        :model-value="state[question.questionKey ?? ''] === question.items[0]?.value"
-                        :label="question.items[0]?.label"
-                        class="font-raleway text-base"
-                        @update:model-value="(checked) => {
-                          const value = question.items[0]?.value
-                          if (value !== undefined) {
-                            state[question.questionKey ?? ''] = checked ? value : ''
-                          }
-                        }"
-                      />
-
-                      <USelect
-                        v-else-if="question.hasOptions"
-                        v-model="state[question.questionKey ?? ''] as string"
-                        :items="question.items"
-                        value-key="value"
-                        label-key="label"
-                        placeholder="Select one"
-                        class="w-full"
-                        size="lg"
-                        :ui-menu="{
-                          option: {
-                            base: 'whitespace-normal break-words py-2',
-                          },
-                        }"
+                        {{ item.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select v-else-if="question.hasOptions" v-model="state[question.questionKey ?? ''] as string">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select one" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem
+                        v-for="item in question.items"
+                        :key="String(item.value)"
+                        :value="item.value"
                       >
-                        <template #option="{ option }">
-                          <span class="block whitespace-normal break-words">{{ option.label }}</span>
-                        </template>
-                      </USelect>
+                        {{ item.label }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Textarea
+                    v-else-if="question.type === 'LongText'"
+                    v-model="state[question.questionKey ?? ''] as string"
+                    class="min-h-[calc(4*1.5em+22px)]"
+                  />
+                  <Input
+                    v-else
+                    v-model="state[question.questionKey ?? ''] as string"
+                    :type="inputTypeFor(question.type)"
+                    :inputmode="question.type === 'Number' ? 'numeric' : undefined"
+                    :autocomplete="question.type === 'Phone' ? 'tel' : question.type === 'Email' ? 'email' : undefined"
+                  />
+                  <FieldDescription v-if="question.helpText ?? undefined" :id="`${uid}-field-${question.id ?? ''}-hint`">
+                    {{ question.helpText ?? undefined }}
+                  </FieldDescription>
+                  <FieldError v-if="fieldErrors[question.questionKey ?? '']" :id="`${uid}-field-${question.id ?? ''}-error`">
+                    {{ fieldErrors[question.questionKey ?? ''] }}
+                  </FieldError>
+                </Field>
 
-                      <UInput
-                        v-else
-                        v-model="state[question.questionKey ?? ''] as string"
-                        type="text"
-                        class="w-full"
-                        size="lg"
-                      />
+                <!-- options that ask for more detail -->
+                <Field
+                  v-for="followUpOption in getSelectedFollowUpOptions(question.questionKey ?? '', question.items)"
+                  :key="`${question.questionKey}-${followUpOption.value}-followup`"
+                  class="border-l-3 border-gh-accent pl-3.5"
+                >
+                  <FieldLabel :for="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`">
+                    {{ followUpOption.followUpPlaceholder || `Tell us more about “${followUpOption.label}”` }}<span class="text-gh-err" aria-hidden="true"> *</span>
+                  </FieldLabel>
+                  <Input
+                    :id="`${uid}-field-2-${`${question.questionKey}-${followUpOption.value}-followup`}`"
+                    v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
+                    required
+                  />
+                </Field>
 
-                      <!-- Follow-up text fields for selected options -->
-                      <div
-                        v-for="followUpOption in getSelectedFollowUpOptions(question.questionKey ?? '', question.items)"
-                        :key="`${question.questionKey}-${followUpOption.value}-followup`"
-                        class="mt-3"
-                      >
-                        <label class="block font-raleway text-base font-normal text-(--ui-text-highlighted) mb-1">
-                          {{ followUpOption.followUpPlaceholder || `Please specify for "${followUpOption.label}"` }}
-                        </label>
-                        <UInput
-                          v-model="followUpState[`${question.questionKey}:${followUpOption.value}`]"
-                          type="text"
-                          class="w-full"
-                          size="lg"
-                        />
-                      </div>
-
-                      <!-- T-shirt size guide image -->
-                      <div
-                        v-if="question.questionKey === 'tshirt_size'"
-                        class="mt-2"
-                      >
-                        <div
-                          role="button"
-                          tabindex="0"
-                          class="cursor-pointer"
-                          @click="() => {
-                            console.log('Image clicked, opening modal')
-                            isTshirtImageModalOpen = true
-                            console.log('Modal state:', isTshirtImageModalOpen)
-                          }"
-                          @keydown.enter="() => { isTshirtImageModalOpen = true }"
-                          @keydown.space.prevent="() => { isTshirtImageModalOpen = true }"
-                        >
-                          <img
-                            src="/appendix/tshirtsize.jpg"
-                            alt="T-shirt size guide"
-                            class="rounded-lg max-w-full hover:opacity-90 transition-opacity"
-                          >
-                          <p class="text-xs text-(--ui-text-muted) mt-1 font-raleway">
-                            <span class="md:hidden">Pinch to zoom</span>
-                            <span class="hidden md:inline">Click to view larger or download</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <!-- Help text below the field -->
-                      <p
-                        v-if="question.helpText"
-                        class="mt-1 text-xs text-(--ui-text-muted) font-raleway"
-                      >
-                        {{ question.helpText }}
-                      </p>
-
-                      <div
-                        v-if="fieldErrors[question.questionKey ?? '']"
-                        class="mt-1"
-                      >
-                        <span class="font-raleway text-sm text-error">
-                          {{ fieldErrors[question.questionKey ?? ''] }}
-                        </span>
-                      </div>
-                    </UFormField>
-                  </template>
-                </template>
+                <!-- T-shirt size guide -->
+                <button
+                  v-if="question.questionKey === 'tshirt_size'"
+                  type="button"
+                  class="group flex cursor-zoom-in flex-col overflow-hidden rounded-gh border-gh border-gh-line bg-gh-surface p-0 text-left font-[inherit] text-gh-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+                  @click="isTshirtImageModalOpen = true"
+                >
+                  <img
+                    src="/appendix/tshirtsize.jpg"
+                    alt=""
+                    class="block max-h-[220px] w-full object-cover object-top"
+                  >
+                  <span class="flex items-center gap-1.5 border-gh-t border-gh-line px-3 py-2.5 text-sm font-semibold group-hover:bg-gh-ghost-hover">
+                    <Icon
+                      name="material-symbols:zoom-in-rounded"
+                      aria-hidden="true"
+                    />
+                    View the T-shirt size guide
+                  </span>
+                </button>
               </div>
-            </div>
+            </template>
           </template>
         </div>
+      </section>
 
-        <!-- Social media links -->
-        <div class="mt-8 font-raleway">
-          <p class="text-md mb-3">
-            Please take some time to follow us!
-          </p>
-          <div class="flex gap-6">
-            <a
-              href="https://www.instagram.com/geekshacking"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-(--ui-text-muted) transition-colors hover:text-primary"
-            >
-              <Icon
-                name="fa6-brands:instagram"
-                class="size-8"
-              />
-            </a>
-            <a
-              href="https://www.linkedin.com/company/geekshacking/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-(--ui-text-muted) transition-colors hover:text-primary"
-            >
-              <Icon
-                name="fa6-brands:linkedin"
-                class="size-8"
-              />
-            </a>
-            <a
-              href="https://www.facebook.com/GeeksHacking"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-(--ui-text-muted) transition-colors hover:text-primary"
-            >
-              <Icon
-                name="fa6-brands:facebook"
-                class="size-8"
-              />
-            </a>
-          </div>
-        </div>
-
-        <!-- Submit button at the bottom -->
-        <div class="mt-12">
-          <div class="flex justify-end">
-            <UButton
-              type="submit"
-              size="xl"
-              :disabled="!isFormValid || isSubmitting"
-              :loading="isSubmitting"
-              color="neutral"
-              class="px-8 font-raleway disabled:cursor-not-allowed"
-            >
-              SUBMIT
-            </UButton>
-          </div>
-          <div
-            v-if="submissionError"
-            class="mt-2 text-right"
+      <!-- follow us -->
+      <section
+        class="flex flex-col gap-2.5 border-gh-t border-gh-line-soft pt-5"
+        aria-labelledby="reg-follow"
+      >
+        <h2
+          id="reg-follow"
+          class="m-0 font-display text-lg font-bold"
+        >
+          Follow GeeksHacking
+        </h2>
+        <p class="m-0 text-gh-sm text-gh-muted">
+          Event updates and new workshops go out on our socials first.
+        </p>
+        <ul class="flex gap-2">
+          <li
+            v-for="social in followLinks"
+            :key="social.name"
           >
-            <span class="font-raleway text-sm text-error">
-              One or more errors in the fields, please check!
-            </span>
-          </div>
+            <Button
+              as-child
+              variant="secondary"
+              size="icon"
+              :aria-label="`${social.name} (opens in a new tab)`"
+            >
+              <NuxtLink :to="social.url" external target="_blank" rel="noopener noreferrer">
+                <Icon v-if="social.icon" :name="social.icon" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+          </li>
+        </ul>
+      </section>
+
+      <Alert
+        v-if="submissionError"
+        variant="destructive"
+        class="-mb-6"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>Some answers need fixing</AlertTitle>
+        <AlertDescription>Check the highlighted questions, then submit again.</AlertDescription>
+      </Alert>
+
+      <!-- submit -->
+      <div class="sticky bottom-0 z-5 -mx-4 -mb-8 flex flex-col gap-3 border-gh-t border-gh-line bg-gh-bg p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p
+            class="m-0 text-sm font-semibold text-gh-muted"
+            aria-live="polite"
+          >
+            <template v-if="missingAnswers.length">
+              {{ missingAnswers.length === 1 ? '1 required answer left' : `${missingAnswers.length} required answers left` }}
+            </template>
+            <template v-else>
+              All required answers filled in
+            </template>
+          </p>
+          <Button
+            size="lg"
+            :disabled="!isFormValid || isSubmitting"
+            type="submit"
+          >
+            <Spinner v-if="isSubmitting" aria-label="Submitting" />
+            Submit registration
+          </Button>
         </div>
-      </UForm>
-    </div>
+      </div>
+    </form>
 
-    <!-- T-shirt size image modal -->
-    <UModal v-model:open="isTshirtImageModalOpen">
-      <template #content>
-        <div class="p-6 max-w-6xl mx-auto bg-(--ui-bg) text-(--ui-text)">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-raleway font-semibold text-(--ui-text-highlighted)">
-              T-shirt Size Guide
-            </h3>
-            <UButton
-              type="button"
-              icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              aria-label="Close"
-              @click="isTshirtImageModalOpen = false"
-            />
-          </div>
-
-          <div class="overflow-auto max-h-[70vh]">
-            <a
-              href="/appendix/tshirtsize.jpg"
-              target="_blank"
-              rel="noopener noreferrer"
+    <!-- T-shirt size guide, full size -->
+    <Dialog v-model:open="isTshirtImageModalOpen">
+      <DialogContent class="max-w-[760px]">
+        <DialogHeader>
+          <DialogTitle>T-shirt size guide</DialogTitle>
+        </DialogHeader>
+        <div class="flex flex-col gap-3">
+          <a
+            href="/appendix/tshirtsize.jpg"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block cursor-zoom-in overflow-hidden rounded-gh border-gh border-gh-line focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+          >
+            <img
+              src="/appendix/tshirtsize.jpg"
+              alt="T-shirt size guide: chest width and body length for each size"
+              class="h-auto w-full"
             >
-              <img
-                src="/appendix/tshirtsize.jpg"
-                alt="T-shirt size guide"
-                class="w-full h-auto rounded-lg cursor-zoom-in hover:opacity-90 transition-opacity"
-                title="Click to open full size in new tab"
-              >
-            </a>
-          </div>
+            <span class="sr-only">(opens full size in a new tab)</span>
+          </a>
+          <p class="gh-small text-gh-muted">
+            Select the image to open it full size, or pinch to zoom on a phone.
+          </p>
+        </div>
 
-          <div class="mt-4 flex justify-between items-center text-xs text-(--ui-text-muted) font-raleway">
-            <div>
-              <span class="hidden sm:hidden md:block">Click image to open full size in new tab</span>
-              <span class="block md:hidden">Pinch to zoom</span>
-            </div>
-            <a
-              href="/appendix/tshirtsize.jpg"
-              download="tshirt-size-guide.jpg"
-              class="text-(--ui-text-highlighted) underline"
-            >
+        <DialogFooter>
+          <Button
+            as-child
+            variant="secondary"
+            download="tshirt-size-guide.jpg"
+          >
+            <NuxtLink to="/appendix/tshirtsize.jpg" external>
+              <Icon name="material-symbols:download-rounded" aria-hidden="true" />
               Download
-            </a>
-          </div>
-        </div>
-      </template>
-    </UModal>
+            </NuxtLink>
+          </Button>
+          <Button
+            @click="isTshirtImageModalOpen = false"
+          >
+            Done
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
-
-<style>
-/* Global styles for dropdown options to enable text wrapping */
-[role="option"],
-[role="option"] span,
-.ui-select-menu-option,
-.ui-select-option {
-  white-space: normal !important;
-  word-wrap: break-word !important;
-  word-break: break-word !important;
-  padding-top: 0.5rem !important;
-  padding-bottom: 0.5rem !important;
-  line-height: 1.4 !important;
-  min-height: auto !important;
-}
-
-/* Target Nuxt UI specific classes */
-[data-headlessui-state] {
-  white-space: normal !important;
-}
-</style>

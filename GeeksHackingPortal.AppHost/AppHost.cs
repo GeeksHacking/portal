@@ -36,7 +36,7 @@ var api = builder
     .WaitFor(db)
     .WaitFor(openIddictDb);
 
-builder
+var sdk = builder
     .AddJavaScriptApp("sdk", "../GeeksHackingPortal.WebSdk")
     .WithPnpm()
     .WithReference(api)
@@ -47,7 +47,8 @@ builder
     .WithPnpm(install: false)
     .WithReference(api)
     .WithHttpEndpoint(port: 3000, env: "PORT")
-    .WaitFor(api);
+    .WaitFor(api)
+    .WaitFor(sdk);
 
 builder
     .AddJavaScriptApp("oidc-app-playground", "../GeeksHackingPortal.OidcWebPlayground")

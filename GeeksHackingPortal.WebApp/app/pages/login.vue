@@ -38,47 +38,66 @@ const isAuthenticated = computed(() => !!user.value && !isError.value)
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50">
-    <div v-if="isLoading || isAuthenticated" class="flex flex-col items-center gap-4">
-      <p class="text-sm font-medium text-gray-600 animate-pulse">
-        {{ isAuthenticated ? 'Redirecting to dashboard...' : 'Checking your session...' }}
+  <Empty
+    v-if="isLoading || isAuthenticated"
+    class="min-h-dvh bg-gh-bg"
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <EmptyMedia>
+        <GLogo :wordmark="false" size="md" decorative />
+      </EmptyMedia>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">
+        {{ isAuthenticated ? 'Taking you to the portal…' : 'Checking your session…' }}
+      </EmptyDescription>
+    </EmptyHeader>
+  </Empty>
+
+  <AuthFrame v-else>
+    <div class="flex flex-col items-start gap-3">
+      <GLabelStrip
+        as="p"
+        label="Sign in"
+      />
+      <h1 class="font-display text-[32px] leading-tight font-bold">
+        Welcome to the GeeksHacking Portal
+      </h1>
+      <p class="text-gh-muted">
+        Register for events, manage your team and run hackathons, all with your GitHub account.
       </p>
-      <UIcon name="i-lucide-loader-circle" class="w-8 h-8 animate-spin text-primary" />
     </div>
 
-    <div v-else-if="isError" class="text-center max-w-md px-6">
-      <div class="space-y-6">
-        <div class="space-y-2">
-          <h1 class="text-4xl font-bold tracking-tight text-gray-900">
-            GeeksHacking
-          </h1>
-          <p class="text-gray-600">
-            Giving | Geeks | Grow
-          </p>
-        </div>
+    <Alert
+      v-if="sessionMissing"
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>We couldn't keep you signed in</AlertTitle>
+      <AlertDescription>GitHub sign-in finished, but this preview couldn't keep the session. Please try again.</AlertDescription>
+    </Alert>
+    <Alert
+      v-else-if="loginFailed"
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>GitHub sign-in didn't finish</AlertTitle>
+      <AlertDescription>Please try again.</AlertDescription>
+    </Alert>
 
-        <UButton
-          :to="loginUrl"
-          external
-          rel="noopener"
-          size="lg"
-          icon="i-simple-icons-github"
-          color="neutral"
-        >
-          Login with GitHub
-        </UButton>
-
-        <p v-if="sessionMissing" class="text-sm text-red-600">
-          Sign-in finished, but this preview could not keep the session. Please try again.
-        </p>
-        <p v-else-if="loginFailed" class="text-sm text-red-600">
-          GitHub sign-in did not finish. Please try again.
-        </p>
-
-        <p class="text-sm text-gray-600">
-          Please ensure you are logged into GitHub first!
-        </p>
-      </div>
-    </div>
-  </div>
+    <Button
+      as-child
+      size="lg"
+      class="w-full"
+    >
+      <NuxtLink :to="loginUrl" external>
+        <Icon name="fa6-brands:github" aria-hidden="true" />
+        {{ loginFailed ? 'Try GitHub sign-in again' : 'Sign in with GitHub' }}
+      </NuxtLink>
+    </Button>
+    <p class="gh-small text-gh-muted">
+      Sign in to GitHub in this browser first, then come back here.
+    </p>
+  </AuthFrame>
 </template>

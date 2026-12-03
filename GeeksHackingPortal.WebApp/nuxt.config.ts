@@ -1,9 +1,17 @@
 /* eslint-disable node/prefer-global/process */
+import tailwindcss from '@tailwindcss/vite'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/hints', '@nuxt/image', '@nuxt/scripts', '@nuxt/test-utils', '@nuxt/ui', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/hints', '@nuxt/fonts', '@nuxt/icon', '@nuxt/image', '@nuxt/scripts', '@nuxt/test-utils', '@nuxtjs/color-mode', '@vite-pwa/nuxt', 'shadcn-nuxt'],
 
   ssr: false,
+
+  // Icon's runtime CSS (width/height 1em) is unlayered by default, which beats every Tailwind
+  // utility, so `size-*` on an <Icon> did nothing. In the base layer, utilities win.
+  icon: {
+    cssLayer: 'base',
+  },
 
   // allows auto-import for constants
   imports: {
@@ -23,9 +31,58 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  vite: {
+    plugins: [tailwindcss()],
+    // Pre-bundle these when nuxt dev starts. Otherwise Vite discovers them the first time a
+    // page uses one, re-bundles, and reloads the page (a few seconds of blank page in dev).
+    // Keep in sync when adding a package that only some pages import.
+    optimizeDeps: {
+      include: [
+        // shadcn/vue components (components/ui)
+        'reka-ui',
+        'reka-ui/date',
+        '@internationalized/date',
+        '@vueuse/core',
+        'class-variance-authority',
+        'clsx',
+        'tailwind-merge',
+        'vue-sonner',
+        // used by only some pages
+        '@tanstack/vue-query',
+        'qrcode',
+        'xlsx',
+        '@tiptap/vue-3',
+        '@tiptap/starter-kit',
+        '@tiptap/markdown',
+        '@tiptap/extension-placeholder',
+        '@comark/vue',
+        '@comark/vue/plugins/breaks',
+        '@comark/vue/plugins/html',
+        '@comark/vue/plugins/security',
+      ],
+    },
+  },
+
+  // shadcn/vue primitives live in app/components/ui and are used unprefixed (<Button>, <Dialog>…)
+  shadcn: {
+    prefix: '',
+    componentDir: '@/components/ui',
+  },
+
+  // Redesign fonts (see app/assets/css/tokens.css). Libre Franklin stands in for Franklin Gothic.
+  fonts: {
+    families: [
+      { name: 'Libre Franklin', weights: ['500 800'] },
+      { name: 'Open Sans', weights: ['300 700'] },
+      { name: 'JetBrains Mono', weights: ['500 700'] },
+    ],
+  },
+
   colorMode: {
-    preference: 'light',
+    // Light / Dark / System is chosen in the sidebar (GThemeSwitch); System follows the device
+    preference: 'system',
     fallback: 'light',
+    classSuffix: '',
   },
 
   runtimeConfig: {
@@ -49,12 +106,6 @@ export default defineNuxtConfig({
     },
   },
 
-  eslint: {
-    config: {
-      stylistic: true,
-    },
-  },
-  
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
@@ -66,14 +117,14 @@ export default defineNuxtConfig({
         {
           src: 'pwa-192x192.png',
           sizes: '192x192',
-          type: 'image/png'
+          type: 'image/png',
         },
         {
           src: 'pwa-512x512.png',
           sizes: '512x512',
-          type: 'image/png'
-        }
-      ]
-    }
-  }
+          type: 'image/png',
+        },
+      ],
+    },
+  },
 })

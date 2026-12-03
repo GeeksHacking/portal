@@ -3,13 +3,25 @@ import type { GeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListSu
 import {
   geeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsGetEndpointQueryOptions,
   useGeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListEndpoint,
-  useGeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsGetEndpoint,
   useGeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueries } from '@tanstack/vue-query'
-import { useVirtualList } from '@vueuse/core'
-import { computed, ref } from 'vue'
 import * as XLSX from 'xlsx'
+import { formatOrganizerDateTime } from '~/utils/participant-review'
+
+/**
+ * Hackathon submissions: filter by challenge, search (titles, teams, descriptions), export to
+ * Excel; pick one to read it and open its links in the side panel. Details (description and
+ * links) are fetched for every submission, as before, so search and export can use them.
+ */
+type SubmissionItem = GeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListSubmissionItem
+interface Submission extends SubmissionItem {
+  description?: string
+  repositoryUri?: string
+  demoUri?: string
+  slidesUri?: string
+  detailsLoaded: boolean
+}
 
 const props = withDefaults(defineProps<{
   hackathonId?: string
@@ -18,141 +30,97 @@ const props = withDefaults(defineProps<{
 })
 const route = useRoute()
 const hackathonId = computed(() => props.hackathonId || (route.params.hackathonId as string | undefined) || '')
+const path = computed(() => ({ hackathonId: hackathonId.value }))
 
-const { data: submissionsData, isLoading: isLoadingSubmissions } = useGeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) })
+const { data: submissionsData, isLoading, error: loadError } = useGeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListEndpoint({ path })
+const { data: challengesData } = useGeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListEndpoint({ path })
 
-const submissions = computed(() => submissionsData.value?.submissions ?? [])
+const list = computed<SubmissionItem[]>(() => submissionsData.value?.submissions ?? [])
 
-// Fetch challenges for filter
-const { data: challengesData } = useGeeksHackingPortalApiEndpointsOrganizersHackathonChallengesListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) })
-const challenges = computed(() => challengesData.value?.challenges ?? [])
-
-// Fetch submission details for each submission via organizer endpoint
-const submissionDetailQueries = useQueries({
-  queries: computed(() =>
-    submissions.value.map(s =>
-      geeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsGetEndpointQueryOptions({ path: { hackathonId: hackathonId.value, submissionId: s.id ?? '' } }),
-    ),
-  ),
+const detailQueries = useQueries({
+  queries: computed(() => list.value.map(s =>
+    geeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsGetEndpointQueryOptions({ path: { hackathonId: hackathonId.value, submissionId: s.id ?? '' } }))),
 })
 
-// Build a map of submissionId -> detail
-const submissionDetailsMap = computed(() => {
-  const map = new Map<string, {
-    description?: string | null
-    demoUri?: string | null
-    repositoryUri?: string | null
-    slidesUri?: string | null
-  }>()
-  for (const result of submissionDetailQueries.value) {
-    const data = result.data
-    if (!data?.id)
-      continue
-
-    map.set(data.id, {
-      description: data.description,
-      demoUri: data.demoUri,
-      repositoryUri: data.repositoryUri,
-      slidesUri: data.slidesUri,
-    })
-  }
-  return map
-})
-
-type EnrichedSubmission = GeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsListSubmissionItem & {
-  description?: string | null
-  demoUri?: string | null
-  repositoryUri?: string | null
-  slidesUri?: string | null
-}
-
-const enrichedSubmissions = computed<EnrichedSubmission[]>(() => {
-  return submissions.value.map((s) => {
-    const details = s.id ? submissionDetailsMap.value.get(s.id) : undefined
-    return { ...s, ...details }
+const submissions = computed<Submission[]>(() => {
+  const details = new Map(detailQueries.value.filter(q => q.data?.id).map(q => [q.data!.id as string, q.data!]))
+  return list.value.map((s) => {
+    const d = details.get(s.id ?? '')
+    return {
+      ...s,
+      description: d?.description,
+      repositoryUri: d?.repositoryUri,
+      demoUri: d?.demoUri,
+      slidesUri: d?.slidesUri,
+      detailsLoaded: !!d,
+    }
   })
 })
+const detailsLoading = computed(() => detailQueries.value.some(q => q.isLoading))
 
-// Search
-const searchQuery = ref('')
-const normalizedSearch = computed(() => searchQuery.value.trim().toLowerCase())
+// The API stores a placeholder when no demo link was given: don't show it as a real link
+function realLink(uri: string | null | undefined) {
+  if (!uri)
+    return ''
+  try {
+    return new URL(uri).hostname === 'example.com' ? '' : uri
+  }
+  catch {
+    return uri
+  }
+}
 
-// Challenge filter
-const selectedChallengeId = ref<string | null>(null)
-
-const challengeFilterOptions = computed(() => {
+function linksOf(s: Submission) {
   return [
-    { label: 'All challenges', value: null },
-    ...challenges.value.map(c => ({
-      label: c.title ?? 'Untitled',
-      value: c.id ?? '',
-    })),
-  ]
-})
-
-const filteredSubmissions = computed(() => {
-  let result = enrichedSubmissions.value
-
-  // Filter by challenge
-  if (selectedChallengeId.value) {
-    result = result.filter(s => s.challengeId === selectedChallengeId.value)
-  }
-
-  // Filter by search
-  const query = normalizedSearch.value
-  if (query) {
-    result = result.filter((submission) => {
-      const searchableText = [
-        submission.title ?? '',
-        submission.teamName ?? '',
-        submission.challengeTitle ?? '',
-        submission.description ?? '',
-      ].join(' ').toLowerCase()
-
-      return searchableText.includes(query)
-    })
-  }
-
-  return result
-})
-
-const {
-  list: virtualSubmissions,
-  containerProps: submissionsContainerProps,
-  wrapperProps: submissionsWrapperProps,
-} = useVirtualList(filteredSubmissions, {
-  itemHeight: 72,
-  overscan: 8,
-})
-
-// Detail modal
-const isDetailOpen = ref(false)
-const selectedSubmissionId = ref<string | null>(null)
-
-const { data: submissionDetail, isLoading: isLoadingDetail } = useGeeksHackingPortalApiEndpointsOrganizersHackathonSubmissionsGetEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value, submissionId: selectedSubmissionId.value ?? '' })) })
-
-function openDetail(submissionId: string) {
-  selectedSubmissionId.value = submissionId
-  isDetailOpen.value = true
+    { label: 'Repository', icon: 'material-symbols:code-rounded', href: realLink(s.repositoryUri) },
+    { label: 'Slides', icon: 'material-symbols:slideshow-rounded', href: realLink(s.slidesUri) },
+    { label: 'Demo', icon: 'material-symbols:play-circle-rounded', href: realLink(s.demoUri) },
+  ].filter(link => link.href)
 }
 
-function formatDate(date: Date | null | undefined): string {
-  if (!date)
-    return 'Unknown'
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+// ---- filters ----
+const searchQuery = ref('')
+const challengeFilter = ref<string>('all')
+const challengeOptions = computed(() => [
+  { label: 'All challenges', value: 'all' },
+  ...(challengesData.value?.challenges ?? []).filter(c => c.id).map(c => ({ label: c.title || 'Untitled challenge', value: c.id as string })),
+])
+
+const visibleSubmissions = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  return submissions.value
+    .filter(s => challengeFilter.value === 'all' || s.challengeId === challengeFilter.value)
+    .filter(s => !query || [s.title, s.teamName, s.challengeTitle, s.description].join(' ').toLowerCase().includes(query))
+    .sort((a, b) => new Date(b.submittedAt ?? 0).getTime() - new Date(a.submittedAt ?? 0).getTime())
+})
+
+function clearFilters() {
+  searchQuery.value = ''
+  challengeFilter.value = 'all'
 }
 
-// Excel export
+// ---- selection ----
+const selectedId = ref<string | null>(null)
+const detailOpen = computed({
+  get: () => !!selectedId.value,
+  set: (value) => {
+    if (!value)
+      selectedId.value = null
+  },
+})
+const selected = computed(() => submissions.value.find(s => s.id === selectedId.value) ?? null)
+
+// ?submission=<id> (e.g. from a team's panel) opens it once the list loads
+watch([list, () => route.query.submission], ([items, wanted]) => {
+  if (typeof wanted === 'string' && wanted && !selectedId.value && items.some(s => s.id === wanted)) {
+    clearFilters()
+    selectedId.value = wanted
+  }
+}, { immediate: true })
+
+// ---- export ----
 function exportToExcel() {
-  if (typeof window === 'undefined')
-    return
-
-  const rows = filteredSubmissions.value.map(s => ({
+  const rows = visibleSubmissions.value.map(s => ({
     'Title': s.title ?? '',
     'Team': s.teamName ?? '',
     'Challenge': s.challengeTitle ?? 'No challenge',
@@ -162,288 +130,264 @@ function exportToExcel() {
     'Slides URL': s.slidesUri ?? '',
     'Submitted At': s.submittedAt ? new Date(s.submittedAt).toISOString() : '',
   }))
-
   const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(
-    workbook,
-    XLSX.utils.json_to_sheet(rows),
-    'Submissions',
-  )
-
-  const dateStamp = new Date().toISOString().split('T')[0]
-  XLSX.writeFile(workbook, `submissions-${dateStamp}.xlsx`)
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), 'Submissions')
+  XLSX.writeFile(workbook, `submissions-${new Date().toISOString().split('T')[0]}.xlsx`)
 }
 </script>
 
 <template>
-  <UDashboardPanel id="submissions">
+  <GPanel id="submissions">
     <template #header>
-      <UDashboardNavbar title="Submissions">
-        <template #leading>
-          <UDashboardSidebarCollapse />
+      <GPanelHeader title="Submissions">
+        <template #right>
+          <Button
+            variant="secondary"
+            :disabled="!visibleSubmissions.length || detailsLoading"
+            @click="exportToExcel"
+          >
+            <Spinner v-if="detailsLoading" aria-label="Loading details" />
+            <Icon v-else name="material-symbols:download-rounded" aria-hidden="true" />
+            {{ visibleSubmissions.length === submissions.length ? 'Export to Excel' : `Export ${visibleSubmissions.length} to Excel` }}
+          </Button>
         </template>
-      </UDashboardNavbar>
+      </GPanelHeader>
     </template>
 
     <template #body>
-      <div class="space-y-3">
-        <div class="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <UBadge
-              variant="subtle"
-              size="sm"
-              class="w-fit"
-            >
-              <template v-if="searchQuery || selectedChallengeId">
-                {{ filteredSubmissions.length }} shown · {{ enrichedSubmissions.length }} total
-              </template>
-              <template v-else>
-                {{ enrichedSubmissions.length }} total
-              </template>
-            </UBadge>
-            <USelect
-              :model-value="selectedChallengeId ?? undefined"
-              :items="challengeFilterOptions"
-              value-key="value"
-              label-key="label"
-              placeholder="All challenges"
-              size="sm"
-              class="w-full sm:max-w-xs"
-              @update:model-value="selectedChallengeId = $event ?? null"
-            />
-            <UInput
+      <div class="mx-auto flex w-full max-w-352 flex-col gap-4">
+        <Alert
+          v-if="loadError && !list.length"
+          variant="destructive"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Couldn't load submissions</AlertTitle>
+          <AlertDescription>{{ getApiErrorMessage(loadError, 'Refresh the page to try again.') }}</AlertDescription>
+        </Alert>
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Select v-model="challengeFilter">
+            <SelectTrigger aria-label="Challenge" class="min-w-48 flex-[0_1_18rem]">
+              <SelectValue placeholder="Select" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="item in challengeOptions"
+                :key="String(item.value)"
+                :value="item.value"
+              >
+                {{ item.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <InputGroup class="flex-[1_1_18rem]">
+            <InputGroupInput
               v-model="searchQuery"
-              icon="i-lucide-search"
-              placeholder="Search submissions..."
-              size="sm"
-              class="w-full sm:max-w-xs"
+              type="search"
+              placeholder="Search titles, teams, descriptions"
+              aria-label="Search submissions"
             />
-          </div>
-          <UButton
-            icon="i-lucide-download"
-            size="sm"
-            variant="outline"
-            class="w-full sm:w-auto"
-            :disabled="!filteredSubmissions.length"
-            @click="exportToExcel"
-          >
-            Export Excel
-          </UButton>
+            <InputGroupAddon>
+              <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
+        <p
+          v-if="submissions.length"
+          class="m-0 text-gh-muted"
+          aria-live="polite"
+        >
+          {{ visibleSubmissions.length === submissions.length
+            ? `${submissions.length} ${submissions.length === 1 ? 'submission' : 'submissions'}`
+            : `${visibleSubmissions.length} of ${submissions.length} submissions` }}
+        </p>
 
-        <div class="rounded-xl border border-(--ui-border) bg-(--ui-bg)">
-          <div
-            v-if="isLoadingSubmissions"
-            class="px-4 py-4 text-sm text-(--ui-text-muted)"
-          >
-            Loading submissions...
-          </div>
-
-          <div
-            v-else-if="!enrichedSubmissions.length"
-            class="px-4 py-4 text-sm text-(--ui-text-muted)"
-          >
-            No submissions yet.
-          </div>
-
-          <div
-            v-else-if="!filteredSubmissions.length"
-            class="px-4 py-4 text-sm text-(--ui-text-muted)"
-          >
-            No submissions matching your filters.
-          </div>
-
-          <div
-            v-else
-            v-bind="submissionsContainerProps"
-            class="max-h-[40rem] overflow-y-auto px-4"
-          >
+        <OrganizersListDetail
+          v-model:open="detailOpen"
+          :label="`Submission: ${selected?.title || 'project'}`"
+        >
+          <template #list>
             <div
-              v-bind="submissionsWrapperProps"
-              class="divide-y divide-(--ui-border)"
+              v-if="isLoading"
+              class="flex flex-col gap-2 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-3"
+              aria-busy="true"
             >
-              <div
-                v-for="{ data: submission, index } in virtualSubmissions"
-                :key="submission.id ?? index"
-                class="py-2 flex items-center justify-between gap-2"
-              >
-                <div class="flex-1 min-w-0">
-                  <button
-                    class="text-sm font-medium text-left hover:underline cursor-pointer text-(--ui-text-highlighted)"
-                    @click="openDetail(submission.id ?? '')"
-                  >
-                    {{ submission.title }}
-                  </button>
-                  <p class="text-xs text-(--ui-text-muted)">
-                    {{ submission.teamName }} · {{ submission.challengeTitle ?? 'No challenge' }}
-                  </p>
-                  <p
-                    v-if="submission.description"
-                    class="text-xs text-(--ui-text-dimmed) truncate max-w-md"
-                  >
-                    {{ submission.description }}
-                  </p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <div
-                    v-if="submission.demoUri || submission.repositoryUri || submission.slidesUri"
-                    class="flex gap-1"
-                  >
-                    <UButton
-                      v-if="submission.repositoryUri"
-                      size="xs"
-                      variant="ghost"
-                      icon="i-lucide-github"
-                      :to="String(submission.repositoryUri)"
-                      target="_blank"
-                    />
-                    <UButton
-                      v-if="submission.demoUri"
-                      size="xs"
-                      variant="ghost"
-                      icon="i-lucide-globe"
-                      :to="String(submission.demoUri)"
-                      target="_blank"
-                    />
-                    <UButton
-                      v-if="submission.slidesUri"
-                      size="xs"
-                      variant="ghost"
-                      icon="i-lucide-presentation"
-                      :to="String(submission.slidesUri)"
-                      target="_blank"
-                    />
-                  </div>
-                  <UBadge
-                    variant="subtle"
-                    size="xs"
-                  >
-                    {{ formatDate(submission.submittedAt) }}
-                  </UBadge>
-                </div>
-              </div>
+              <Skeleton
+                v-for="i in 5"
+                :key="i"
+                class="block h-14"
+              />
             </div>
-          </div>
-        </div>
+            <Empty
+              v-else-if="!list.length && !loadError"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:description-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No submissions yet</EmptyTitle>
+                <EmptyDescription>Teams submit from their event page once submissions open.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+            <Empty
+              v-else-if="!visibleSubmissions.length && list.length"
+              class="border-dashed"
+            >
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>No submissions match</EmptyTitle>
+                <EmptyDescription>Try another search or challenge.</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  variant="secondary"
+                  @click="clearFilters"
+                >
+                  Show all submissions
+                </Button>
+              </EmptyContent>
+            </Empty>
+            <ul
+              v-else-if="visibleSubmissions.length"
+              class="m-0 list-none overflow-hidden rounded-gh-lg border-gh border-gh-line bg-gh-surface p-0 *:border-gh-t *:border-gh-line-soft *:first:border-t-0 lg:max-h-[calc(100dvh-8.5rem)] lg:overflow-y-auto"
+            >
+              <li
+                v-for="s in visibleSubmissions"
+                :key="s.id"
+              >
+                <button
+                  type="button"
+                  class="flex w-full cursor-pointer flex-col gap-0.5 border-0 border-l-4 border-transparent bg-transparent px-4 py-3 text-left text-inherit transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gh-focus aria-[current=true]:border-l-gh-highlight-edge aria-[current=true]:bg-gh-highlight aria-[current=true]:text-gh-highlight-ink"
+                  :aria-current="s.id === selectedId ? 'true' : undefined"
+                  @click="selectedId = s.id ?? null"
+                >
+                  <span class="font-bold wrap-anywhere">{{ s.title || 'Untitled project' }}</span>
+                  <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">{{ s.teamName || 'Unknown team' }} · {{ s.challengeTitle || 'No challenge' }}</span>
+                  <span class="text-sm wrap-anywhere text-gh-muted in-aria-[current=true]:text-inherit">{{ formatOrganizerDateTime(s.submittedAt) }}</span>
+                </button>
+              </li>
+            </ul>
+          </template>
 
-        <UModal v-model:open="isDetailOpen">
-          <template #content>
-            <UCard>
-              <template #header>
-                <div class="flex items-center justify-between">
-                  <h3 class="text-base font-semibold">
-                    Submission Details
-                  </h3>
-                  <UButton
-                    variant="ghost"
-                    icon="i-lucide-x"
-                    size="xs"
-                    @click="isDetailOpen = false"
-                  />
-                </div>
+          <template #detail="{ close }">
+            <OrganizersDetailPane
+              v-if="selected"
+              :title="selected.title || 'Untitled project'"
+              close-label="Close submission"
+              @close="close"
+            >
+              <template #meta>
+                <Badge>
+                  <Icon name="material-symbols:trophy-rounded" aria-hidden="true" />
+                  {{ selected.challengeTitle || 'No challenge' }}
+                </Badge>
               </template>
 
-              <div
-                v-if="isLoadingDetail"
-                class="text-(--ui-text-muted) text-sm"
-              >
-                Loading details...
-              </div>
-
-              <div
-                v-else-if="submissionDetail"
-                class="space-y-4"
-              >
+              <dl class="m-0 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
                 <div>
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
-                    Project Title
-                  </p>
-                  <p class="text-sm">
-                    {{ submissionDetail.title }}
-                  </p>
+                  <dt>Team</dt>
+                  <dd>
+                    <NuxtLink
+                      v-if="selected.teamId"
+                      :to="{ path: `/dash/${hackathonId}/teams`, query: { team: selected.teamId } }"
+                      class="text-inherit underline underline-offset-3"
+                    >
+                      {{ selected.teamName || 'Unknown team' }}
+                    </NuxtLink>
+                    <template v-else>
+                      {{ selected.teamName || 'Unknown team' }}
+                    </template>
+                  </dd>
                 </div>
-
                 <div>
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
-                    Team
-                  </p>
-                  <p class="text-sm">
-                    {{ submissionDetail.teamName }}
-                  </p>
+                  <dt>Submitted</dt>
+                  <dd>{{ formatOrganizerDateTime(selected.submittedAt) }}</dd>
                 </div>
+              </dl>
 
-                <div>
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
-                    Challenge
-                  </p>
-                  <p class="text-sm">
-                    {{ submissionDetail.challengeTitle }}
-                  </p>
-                </div>
-
-                <div v-if="submissionDetail.description">
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
-                    Description
-                  </p>
-                  <p class="text-sm whitespace-pre-wrap">
-                    {{ submissionDetail.description }}
-                  </p>
-                </div>
-
-                <div>
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
-                    Submitted At
-                  </p>
-                  <p class="text-sm">
-                    {{ formatDate(submissionDetail.submittedAt) }}
-                  </p>
-                </div>
-
-                <div
-                  v-if="submissionDetail.repositoryUri || submissionDetail.demoUri || submissionDetail.slidesUri"
-                  class="space-y-2"
+              <Skeleton
+                v-if="!selected.detailsLoaded"
+                class="block h-14"
+              />
+              <template v-else>
+                <section
+                  v-if="linksOf(selected).length"
+                  class="flex flex-col gap-3"
+                  aria-labelledby="sb-links"
                 >
-                  <p class="text-xs font-semibold text-(--ui-text-muted) uppercase">
+                  <h3
+                    id="sb-links"
+                    class="m-0 text-base font-bold"
+                  >
                     Links
+                  </h3>
+                  <ul class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-2 p-0">
+                    <li
+                      v-for="link in linksOf(selected)"
+                      :key="link.label"
+                    >
+                      <a
+                        :href="link.href"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex items-center gap-3 rounded-gh border-gh border-gh-line bg-gh-surface p-3 text-inherit no-underline transition-[background-color] duration-(--gh-dur-fast) ease-gh hover:bg-gh-ghost-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+                      >
+                        <Icon
+                          :name="link.icon"
+                          class="size-5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="font-bold">{{ link.label }}</span>
+                          <span class="truncate text-gh-sm text-gh-muted">{{ link.href }}</span>
+                        </span>
+                        <Icon
+                          name="material-symbols:open-in-new-rounded"
+                          class="size-5 shrink-0 text-gh-muted"
+                          aria-hidden="true"
+                        />
+                        <span class="sr-only">(opens in a new tab)</span>
+                      </a>
+                    </li>
+                  </ul>
+                </section>
+
+                <section
+                  class="flex flex-col gap-3"
+                  aria-labelledby="sb-summary"
+                >
+                  <h3
+                    id="sb-summary"
+                    class="m-0 text-base font-bold"
+                  >
+                    Summary
+                  </h3>
+                  <p
+                    :class="selected.description ? 'm-0 whitespace-pre-line wrap-anywhere' : 'm-0 text-gh-muted'"
+                  >
+                    {{ selected.description || 'No summary given.' }}
                   </p>
-                  <div class="flex flex-wrap gap-2">
-                    <UButton
-                      v-if="submissionDetail.repositoryUri"
-                      size="xs"
-                      variant="outline"
-                      icon="i-lucide-github"
-                      :to="String(submissionDetail.repositoryUri)"
-                      target="_blank"
-                    >
-                      Repository
-                    </UButton>
-                    <UButton
-                      v-if="submissionDetail.demoUri"
-                      size="xs"
-                      variant="outline"
-                      icon="i-lucide-globe"
-                      :to="String(submissionDetail.demoUri)"
-                      target="_blank"
-                    >
-                      Demo
-                    </UButton>
-                    <UButton
-                      v-if="submissionDetail.slidesUri"
-                      size="xs"
-                      variant="outline"
-                      icon="i-lucide-presentation"
-                      :to="String(submissionDetail.slidesUri)"
-                      target="_blank"
-                    >
-                      Slides
-                    </UButton>
-                  </div>
-                </div>
-              </div>
-            </UCard>
+                </section>
+              </template>
+            </OrganizersDetailPane>
           </template>
-        </UModal>
+
+          <template #placeholder>
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="material-symbols:description-rounded" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Pick a submission</EmptyTitle>
+                <EmptyDescription>Its summary and links show here.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          </template>
+        </OrganizersListDetail>
       </div>
     </template>
-  </UDashboardPanel>
+  </GPanel>
 </template>

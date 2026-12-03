@@ -1,5 +1,26 @@
 @import "tailwindcss";
-@import "@nuxt/ui";
+@import "tw-animate-css";
+@import "./tokens.css";
+
+/*
+ * Tailwind's `dark:` variant follows the OS (prefers-color-scheme) by default, so it would
+ * ignore the Light/Dark/System choice in GThemeSwitch: someone who picked Light on a dark-mode
+ * OS would still get every `dark:` style. Redefine it to follow the app's own theme instead:
+ * - `.dark` is the class Nuxt color-mode puts on <html> for the chosen theme
+ *   (it resolves "System" to the OS setting itself);
+ * - `[data-gh-theme='dark']` forces dark on one subtree, so /design-lab can show
+ *   light and dark previews side by side (matching the token swap in tokens.css).
+ */
+@custom-variant dark (&:is(.dark *, [data-gh-theme='dark'] *));
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
 
 @theme {
     --font-sans: ui-sans-serif, system-ui, sans-serif;

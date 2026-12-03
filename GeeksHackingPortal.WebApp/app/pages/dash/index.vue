@@ -4,6 +4,7 @@ import type {
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey,
   GeeksHackingPortalApiEndpointsParticipantsHackathonStatusResponse,
 } from '@geekshacking/portal-sdk'
+import type { TabItem } from '~/utils/tabs'
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonListEndpointQueryKey,
   geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationSubmissionsListEndpointQueryOptions,
@@ -15,11 +16,19 @@ import {
   useGeeksHackingPortalApiEndpointsParticipantsHackathonListEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueries, useQueryClient } from '@tanstack/vue-query'
-import { useLocalStorage } from '@vueuse/core'
+import { createReusableTemplate, useLocalStorage } from '@vueuse/core'
 import { computed, ref, unref } from 'vue'
+import { toast } from 'vue-sonner'
 import { formatHackathonDate } from '~/utils/hackathon-date-time'
 
-const toast = useToast()
+/**
+ * Explore: everyone's dashboard home. Upcoming and ongoing hackathons (with your status in each)
+ * and workshops, with search, filters, sorting and a list/card view. The next step for each event
+ * is its main button: join, continue registration, view status or open the event portal.
+ *
+ * Workshops come from the organiser list, so only organisers (and admins) see them here; a
+ * participant workshop list needs a new API endpoint.
+ */
 const queryClient = useQueryClient()
 const joinMutation = useGeeksHackingPortalApiEndpointsParticipantsHackathonJoinEndpoint()
 
@@ -78,19 +87,23 @@ function isRegistrationComplete(index: number) {
 
 function formatParticipantStatus(status: GeeksHackingPortalApiEndpointsParticipantsHackathonStatusParticipantStatusKey | null | undefined, isParticipant?: boolean | null) {
   if (!isParticipant)
-    return { label: 'Open', color: 'success' as const }
+    return { label: 'Open', tone: 'ok' as const, icon: 'material-symbols:lock-open-right-rounded' }
 
   switch (status) {
     case 'Accepted':
-      return { label: 'Accepted', color: 'success' as const }
+      return { label: 'Accepted', tone: 'ok' as const, icon: 'material-symbols:check-circle-rounded' }
     case 'Rejected':
-      return { label: 'Not accepted', color: 'error' as const }
+      return { label: 'Not accepted', tone: 'err' as const, icon: 'material-symbols:cancel-rounded' }
     default:
-      return { label: 'Pending review', color: 'warning' as const }
+      return { label: 'Pending review', tone: 'pending' as const, icon: 'material-symbols:hourglass-top-rounded' }
   }
 }
 
+// only the clicked event's button spins
+const joiningId = ref<string | null>(null)
+
 async function joinHackathon(hackathon: { id: string, shortCode: string }) {
+  joiningId.value = hackathon.id
   try {
     await joinMutation.mutateAsync({ path: { hackathonId: hackathon.id } })
     await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpointQueryKey({ path: { hackathonId: hackathon.id } }) })
@@ -99,11 +112,10 @@ async function joinHackathon(hackathon: { id: string, shortCode: string }) {
   }
   catch (error) {
     console.error('[DASH] Failed to join hackathon', error)
-    toast.add({
-      title: 'Could not join',
-      description: 'Please try again in a moment.',
-      color: 'error',
-    })
+    toast.error('Couldn\'t join', { description: getApiErrorMessage(error, 'Try again in a moment.'), duration: 8000 })
+  }
+  finally {
+    joiningId.value = null
   }
 }
 
@@ -113,11 +125,26 @@ const activeAudience = ref<'all' | 'open' | 'joined'>('all')
 const activeSort = ref<'date-asc' | 'date-desc' | 'name' | 'attention'>('attention')
 const viewMode = useLocalStorage<'list' | 'card'>('dash-events-view', 'list')
 
-const eventTypeFilters = [
-  { label: 'All', value: 'all' as const, icon: 'i-lucide-layout-grid' },
-  { label: 'Hackathons', value: 'hackathons' as const, icon: 'i-lucide-trophy' },
-  { label: 'Workshops', value: 'workshops' as const, icon: 'i-lucide-brain-circuit' },
+const eventTypeFilters: TabItem[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Hackathons', value: 'hackathons', icon: 'material-symbols:trophy-rounded' },
+  { label: 'Workshops', value: 'workshops', icon: 'material-symbols:school-rounded' },
 ]
+
+const viewModes: TabItem[] = [
+  { label: 'List', value: 'list', icon: 'material-symbols:view-list-rounded' },
+  { label: 'Cards', value: 'card', icon: 'material-symbols:grid-view-rounded' },
+]
+
+// Tabs speak plain strings
+const eventTypeModel = computed({
+  get: () => activeEventType.value as string,
+  set: value => (activeEventType.value = value as typeof activeEventType.value),
+})
+const viewModeModel = computed({
+  get: () => viewMode.value as string,
+  set: value => (viewMode.value = value as typeof viewMode.value),
+})
 
 const audienceFilters = [
   { label: 'All events', value: 'all' as const },
@@ -145,7 +172,12 @@ interface EventRow {
   key: string
   kind: 'hackathon' | 'workshop'
   name: string
+  /** plain text, for search */
   description: string
+  /** the Markdown as written, for display */
+  descriptionMarkdown: string
+  /** more than the card's excerpt can show: offer the details dialog */
+  hasMoreDetails: boolean
   location: string
   shortCode: string
   homepageUri: string | null | undefined
@@ -173,7 +205,9 @@ const eventRows = computed<EventRow[]>(() => {
       key: `h-${hackathon.id ?? card.index}`,
       kind: 'hackathon',
       name: hackathon.name ?? '',
-      description: hackathon.description || 'Details are being prepared by the organizers.',
+      description: markdownToPlainText(hackathon.description) || 'Details are being prepared by the organisers.',
+      descriptionMarkdown: hackathon.description?.trim() || 'Details are being prepared by the organisers.',
+      hasMoreDetails: hasMoreThanExcerpt(hackathon.description),
       location: hackathon.venue ?? '',
       shortCode: hackathon.shortCode ?? '',
       homepageUri: hackathon.homepageUri,
@@ -193,7 +227,9 @@ const eventRows = computed<EventRow[]>(() => {
       key: `w-${event.id}`,
       kind: 'workshop',
       name: event.title ?? '',
-      description: event.description || 'Workshop details are being prepared.',
+      description: markdownToPlainText(event.description) || 'Workshop details are being prepared.',
+      descriptionMarkdown: event.description?.trim() || 'Workshop details are being prepared.',
+      hasMoreDetails: hasMoreThanExcerpt(event.description),
       location: event.location ?? '',
       shortCode: event.shortCode ?? '',
       homepageUri: event.homepageUri,
@@ -242,6 +278,8 @@ const visibleEvents = computed(() => {
   })
 })
 
+const isLoadingEvents = computed(() => isLoadingUser.value || isLoadingHackathons.value || (!!user.value?.id && isLoadingStandaloneEvents.value))
+
 const hasActiveFilters = computed(() =>
   !!searchQuery.value.trim() || activeEventType.value !== 'all' || activeAudience.value !== 'all',
 )
@@ -252,294 +290,452 @@ function resetFilters() {
   activeAudience.value = 'all'
 }
 
+// ---- details dialog -----------------------------------------------------------------------
+const detailsKey = ref<string | null>(null)
+const detailsRow = computed(() => eventRows.value.find(row => row.key === detailsKey.value))
+const detailsOpen = computed({
+  get: () => !!detailsRow.value,
+  set: (open) => {
+    if (!open)
+      detailsKey.value = null
+  },
+})
+// The dialog fades out after detailsRow clears, so keep showing the last event until it's gone.
+const shownDetailsRow = ref<EventRow>()
+watch(detailsRow, (row) => {
+  if (row)
+    shownDetailsRow.value = row
+}, { immediate: true })
+// close the dialog when one of its actions leaves the page
+const route = useRoute()
+watch(() => route.fullPath, () => {
+  detailsKey.value = null
+})
+
+// the card's actions, shared by the card and the details dialog
+// `details`: also show the Details button (not inside the Details dialog itself)
+const [DefineActions, ReuseActions] = createReusableTemplate<{ row: EventRow, details?: boolean }>()
+
 function eventDateRange(start?: string | null, end?: string | null) {
-  return `${formatHackathonDate(start)} to ${formatHackathonDate(end)}`
+  const from = formatHackathonDate(start)
+  const to = formatHackathonDate(end)
+  // one-day events (most workshops) show a single date
+  return from === to ? from : `${from} to ${to}`
 }
 </script>
 
 <template>
-  <UDashboardPanel id="dashboard">
+  <GPanel id="dashboard">
     <template #header>
-      <UDashboardNavbar title="Explore">
-        <template #leading>
-          <UDashboardSidebarCollapse />
-        </template>
-      </UDashboardNavbar>
+      <GPanelHeader title="Explore" />
     </template>
 
     <template #body>
+      <DefineActions v-slot="{ row, details }">
+        <!-- the next step, then Details and Website. The card's wrapper lays them out:
+           a column on the right in list view, a wrapping row on the left in card view -->
+        <span class="contents">
+          <template v-if="row.hackathonCard">
+            <Button
+              v-if="!row.hackathonCard.status?.isParticipant"
+              size="sm"
+              :disabled="(!!joiningId && joiningId !== row.hackathonCard.hackathon.id) || joiningId === row.hackathonCard.hackathon.id"
+              :aria-label="`Join ${row.name}`"
+              @click="joinHackathon({ id: row.hackathonCard.hackathon.id!, shortCode: row.hackathonCard.hackathon.shortCode! })"
+            >
+              <Spinner v-if="joiningId === row.hackathonCard.hackathon.id" aria-label="Joining" />
+              <Icon v-else name="material-symbols:person-add-rounded" aria-hidden="true" />
+              Join event
+            </Button>
+            <Button
+              v-else-if="!row.hackathonCard.registrationComplete"
+              as-child
+              size="sm"
+            >
+              <NuxtLink :to="`/${row.shortCode}/registration`">
+                <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+                Continue registration
+              </NuxtLink>
+            </Button>
+            <Button
+              v-else-if="row.hackathonCard.status?.status !== 'Accepted'"
+              as-child
+              variant="secondary"
+              size="sm"
+            >
+              <NuxtLink :to="`/dash/${row.hackathonCard.hackathon.id}/participant`">
+                <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+                View status
+              </NuxtLink>
+            </Button>
+            <Button
+              v-else
+              as-child
+              size="sm"
+            >
+              <NuxtLink :to="`/${row.shortCode}/team`">
+                Open event portal
+                <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+              </NuxtLink>
+            </Button>
+          </template>
+          <Button
+            v-else-if="row.shortCode"
+            as-child
+            size="sm"
+            :aria-label="`Register for ${row.name}`"
+          >
+            <NuxtLink :to="`/workshops/${row.shortCode}`">
+              <Icon name="material-symbols:edit-note-rounded" aria-hidden="true" />
+              Register
+            </NuxtLink>
+          </Button>
+          <Button
+            v-if="details && row.hasMoreDetails"
+            variant="ghost"
+            size="sm"
+            :aria-label="`Details for ${row.name}`"
+            @click="detailsKey = row.key"
+          >
+            <Icon name="material-symbols:article-outline-rounded" aria-hidden="true" />
+            Details
+          </Button>
+        </span>
+
+        <Button
+          v-if="row.homepageUri"
+          as-child
+          variant="ghost"
+          size="sm"
+          :aria-label="`${row.name} website (opens in a new tab)`"
+        >
+          <NuxtLink :to="row.homepageUri" external target="_blank" rel="noopener noreferrer">
+            Website
+            <Icon name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+          </NuxtLink>
+        </Button>
+      </DefineActions>
+
       <div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <section class="py-2">
-          <h1 class="text-3xl font-semibold tracking-tight text-default sm:text-4xl">
+        <header class="flex flex-col gap-2">
+          <h1 class="m-0 font-display text-[clamp(28px,4.5vw,40px)] leading-[1.1] font-bold wrap-anywhere">
             {{ user?.gitHubLogin ? `Welcome back, ${user.gitHubLogin}` : 'Explore' }}
           </h1>
-          <p class="mt-2 text-base text-muted">
-            Discover hackathons and workshops, pick up where you left off, and jump into your events.
+          <p class="m-0 max-w-[65ch] text-gh-muted">
+            Find hackathons and workshops, pick up where you left off, and jump into your events.
           </p>
-        </section>
+        </header>
 
-        <section class="space-y-3">
+        <!-- search, filters, sort, view -->
+        <section
+          class="flex flex-col gap-3"
+          aria-label="Search and filter events"
+        >
           <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
-            <UInput
-              v-model="searchQuery"
-              icon="i-lucide-search"
-              placeholder="Search events, venues, or short codes"
-              class="lg:flex-1"
-            />
-            <USelect
-              v-model="activeAudience"
-              :items="audienceFilters"
-              icon="i-lucide-user"
-              class="lg:w-44"
-              aria-label="Filter by participation"
-            />
-            <USelect
-              v-model="activeSort"
-              :items="sortOptions"
-              icon="i-lucide-arrow-down-up"
-              class="lg:w-52"
-              aria-label="Sort events"
-            />
+            <InputGroup class="lg:flex-[1_1_auto]">
+              <InputGroupInput
+                v-model="searchQuery"
+                type="search"
+                placeholder="Search events, venues or short codes"
+                aria-label="Search events"
+              />
+              <InputGroupAddon>
+                <Icon name="material-symbols:search-rounded" aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
+            <Select v-model="activeAudience">
+              <SelectTrigger aria-label="Filter by whether you've joined" class="lg:flex-[0_0_11rem]">
+                <Icon name="material-symbols:person-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in audienceFilters"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Select v-model="activeSort">
+              <SelectTrigger aria-label="Sort events" class="lg:flex-[0_0_14rem]">
+                <Icon name="material-symbols:swap-vert-rounded" aria-hidden="true" />
+                <SelectValue placeholder="Select" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="item in sortOptions"
+                  :key="String(item.value)"
+                  :value="item.value"
+                >
+                  {{ item.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-1">
-              <UButton
-                v-for="filter in eventTypeFilters"
-                :key="filter.value"
-                :icon="filter.icon"
-                size="sm"
-                :aria-pressed="activeEventType === filter.value"
-                :color="activeEventType === filter.value ? 'primary' : 'neutral'"
-                :variant="activeEventType === filter.value ? 'soft' : 'ghost'"
-                @click="activeEventType = filter.value"
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Tabs v-model="eventTypeModel" :unmount-on-hide="false">
+              <TabsList size="sm" aria-label="Event type">
+                <TabsTrigger
+                  v-for="item in eventTypeFilters"
+                  :key="item.value"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                >
+                  <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                  {{ item.label }}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p
+                class="m-0 text-sm text-gh-muted tabular-nums"
+                aria-live="polite"
               >
-                {{ filter.label }}
-              </UButton>
-            </div>
-            <div class="flex items-center gap-3 text-xs text-muted">
-              <span>{{ visibleEvents.length }} of {{ eventRows.length }} events</span>
-              <UButton
+                {{ visibleEvents.length }} of {{ eventRows.length }} events
+              </p>
+              <Button
                 v-if="hasActiveFilters"
-                size="xs"
-                variant="link"
-                color="neutral"
-                icon="i-lucide-x"
+                variant="ghost"
+                size="sm"
                 @click="resetFilters"
               >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
                 Clear filters
-              </UButton>
-              <div class="flex gap-0.5">
-                <UButton
-                  size="xs"
-                  icon="i-lucide-list"
-                  aria-label="List view"
-                  :aria-pressed="viewMode === 'list'"
-                  :color="viewMode === 'list' ? 'primary' : 'neutral'"
-                  :variant="viewMode === 'list' ? 'soft' : 'ghost'"
-                  @click="viewMode = 'list'"
-                />
-                <UButton
-                  size="xs"
-                  icon="i-lucide-layout-grid"
-                  aria-label="Card view"
-                  :aria-pressed="viewMode === 'card'"
-                  :color="viewMode === 'card' ? 'primary' : 'neutral'"
-                  :variant="viewMode === 'card' ? 'soft' : 'ghost'"
-                  @click="viewMode = 'card'"
-                />
-              </div>
+              </Button>
+              <Tabs v-model="viewModeModel" :unmount-on-hide="false">
+                <TabsList size="sm" aria-label="View">
+                  <TabsTrigger
+                    v-for="item in viewModes"
+                    :key="item.value"
+                    :value="item.value"
+                    :disabled="item.disabled"
+                  >
+                    <Icon v-if="item.icon" :name="item.icon" aria-hidden="true" />
+                    {{ item.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
           </div>
         </section>
 
-        <section :class="viewMode === 'card' ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'">
-          <div
-            v-if="isLoadingUser || isLoadingHackathons || (!!user?.id && isLoadingStandaloneEvents)"
-            class="col-span-full space-y-2"
+        <!-- events -->
+        <div
+          v-if="isLoadingEvents"
+          class="group/list m-0 list-none p-0 *:min-w-0"
+          :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3'"
+          :data-view="viewMode"
+          aria-busy="true"
+        >
+          <span class="sr-only">Loading events…</span>
+          <Skeleton
+            v-for="index in 4"
+            :key="index"
+            class="block h-[120px] rounded-gh-lg group-data-[view=card]/list:h-[260px]"
+          />
+        </div>
+
+        <template v-else>
+          <Alert
+            v-if="!user?.id && activeEventType !== 'hackathons'"
           >
-            <USkeleton
-              v-for="index in 4"
-              :key="index"
-              class="h-24 w-full"
-            />
-          </div>
+            <Icon name="material-symbols:login-rounded" aria-hidden="true" />
+            <AlertTitle>Sign in to see workshops</AlertTitle>
+            <AlertDescription>Workshops show up here once you're signed in.</AlertDescription>
+          </Alert>
 
-          <template v-else>
-            <UAlert
-              v-if="!user?.id && activeEventType !== 'hackathons'"
-              color="neutral"
-              variant="soft"
-              icon="i-lucide-log-in"
-              class="col-span-full"
-              title="Sign in to explore workshops"
-              description="Workshop discovery is available after sign-in."
-            />
+          <Empty
+            v-if="!visibleEvents.length"
+            class="border-dashed"
+          >
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Icon name="material-symbols:search-off-rounded" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>{{ eventRows.length ? 'No events match' : 'Nothing on right now' }}</EmptyTitle>
+              <EmptyDescription>{{ eventRows.length ? 'Try a different search, or clear your filters.' : 'New hackathons and workshops will show up here.' }}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent v-if="hasActiveFilters">
+              <Button
+                variant="secondary"
+                @click="resetFilters"
+              >
+                <Icon name="material-symbols:close-rounded" aria-hidden="true" />
+                Clear filters
+              </Button>
+            </EmptyContent>
+          </Empty>
 
-            <UAlert
-              v-if="!visibleEvents.length"
-              color="neutral"
-              variant="soft"
-              icon="i-lucide-search-x"
-              class="col-span-full"
-              title="No matching events"
-              description="Try a different search term or clear your filters."
-            />
-
-            <div
+          <!-- list view below lg: one box of divided rows, tighter and without descriptions, so it differs from the cards -->
+          <ul
+            v-else
+            class="group/list m-0 list-none p-0 *:min-w-0"
+            :class="viewMode === 'card' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'flex flex-col gap-3 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-gh-lg max-lg:border-gh max-lg:border-gh-line max-lg:bg-gh-surface max-lg:*:border-gh-t max-lg:*:border-gh-line max-lg:*:first:border-t-0'"
+            :data-view="viewMode"
+          >
+            <li
               v-for="row in visibleEvents"
               :key="row.key"
-              class="rounded-lg border border-default bg-default p-4 transition hover:border-primary/40 hover:shadow-sm"
-              :class="viewMode === 'card' ? 'flex flex-col gap-4' : 'grid gap-3 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_19rem] lg:items-center'"
             >
-              <div class="min-w-0 space-y-1.5">
-                <div
-                  class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide"
-                  :class="row.kind === 'hackathon' ? 'text-primary' : 'text-info'"
-                >
-                  <UIcon
-                    :name="row.kind === 'hackathon' ? 'i-lucide-trophy' : 'i-lucide-brain-circuit'"
-                    class="size-3.5 shrink-0"
-                  />
-                  <span>{{ row.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}</span>
-                </div>
-                <h3 class="truncate text-base font-semibold text-default">
-                  {{ row.name }}
-                </h3>
-                <p
-                  class="text-sm text-muted"
-                  :class="viewMode === 'card' ? 'line-clamp-3' : 'line-clamp-1'"
-                >
-                  {{ row.description }}
-                </p>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <UBadge
-                    v-if="row.hackathonCard"
-                    :color="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).color"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    {{ formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).label }}
-                  </UBadge>
-                  <UBadge
-                    v-else
-                    color="success"
-                    variant="subtle"
-                    size="sm"
-                  >
-                    Open
-                  </UBadge>
-                  <UBadge
-                    v-if="row.needsAttention"
-                    color="warning"
-                    variant="soft"
-                    icon="i-lucide-circle-alert"
-                    size="sm"
-                  >
-                    Registration incomplete
-                  </UBadge>
-                  <UBadge
-                    :color="row.isOngoing ? 'success' : 'info'"
-                    variant="outline"
-                    size="sm"
-                  >
-                    {{ row.isOngoing ? 'Ongoing' : 'Upcoming' }}
-                  </UBadge>
-                </div>
-                <UAlert
-                  v-if="row.hackathonCard?.status?.status === 'Rejected' && row.hackathonCard.status.reviewReason"
-                  color="error"
-                  variant="soft"
-                  icon="i-lucide-circle-alert"
-                  :description="`Reason: ${row.hackathonCard.status.reviewReason}`"
-                />
-              </div>
-
-              <div class="grid gap-1.5 text-sm text-muted">
-                <div class="flex items-center gap-2">
-                  <UIcon
-                    name="i-lucide-calendar-days"
-                    class="size-4 shrink-0"
-                  />
-                  <span>{{ eventDateRange(row.start, row.end) }}</span>
-                </div>
-                <div
-                  v-if="row.location"
-                  class="flex items-center gap-2"
-                >
-                  <UIcon
-                    name="i-lucide-map-pin"
-                    class="size-4 shrink-0"
-                  />
-                  <span class="truncate">{{ row.location }}</span>
-                </div>
-              </div>
-
-              <div
-                class="flex flex-wrap items-center gap-2"
-                :class="viewMode === 'card' ? 'mt-auto' : 'lg:justify-end'"
+              <!-- registration left unfinished: a yellow edge so it stands out in the list -->
+              <article
+                class="grid h-full grid-cols-1 gap-4 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 max-lg:group-data-[view=list]/list:gap-3 max-lg:group-data-[view=list]/list:rounded-none max-lg:group-data-[view=list]/list:border-0 max-lg:group-data-[view=list]/list:bg-transparent max-lg:group-data-[view=list]/list:px-4 max-lg:group-data-[view=list]/list:py-3.5 group-data-[view=card]/list:grid-rows-[1fr_auto_auto] lg:group-data-[view=list]/list:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_auto] lg:group-data-[view=list]/list:items-center lg:group-data-[view=list]/list:gap-6"
+                :class="{ 'shadow-[inset_6px_0_0_var(--gh-accent)]': row.needsAttention }"
+                :aria-labelledby="`ex-${row.key}`"
               >
-                <template v-if="row.hackathonCard">
-                  <UButton
-                    v-if="!row.hackathonCard.status?.isParticipant"
-                    icon="i-lucide-user-plus"
-                    size="sm"
-                    :loading="joinMutation.isPending.value"
-                    @click="joinHackathon({ id: row.hackathonCard.hackathon.id!, shortCode: row.hackathonCard.hackathon.shortCode! })"
+                <div class="flex min-w-0 flex-col gap-2">
+                  <p class="m-0 inline-flex items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>*]:size-4 [&>*]:flex-none">
+                    <Icon
+                      :name="row.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
+                      aria-hidden="true"
+                    />
+                    {{ row.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
+                  </p>
+                  <h2
+                    :id="`ex-${row.key}`"
+                    class="m-0 font-display text-xl leading-[1.2] font-bold wrap-anywhere"
                   >
-                    Join event
-                  </UButton>
-                  <UButton
-                    v-else-if="!row.hackathonCard.registrationComplete"
-                    :to="`/${row.shortCode}/registration`"
-                    icon="i-lucide-clipboard-pen-line"
-                    size="sm"
+                    {{ row.name }}
+                  </h2>
+                  <GMarkdown
+                    inline
+                    :value="row.descriptionMarkdown"
+                    class="m-0 line-clamp-3 text-sm text-gh-muted lg:group-data-[view=list]/list:line-clamp-1 max-lg:group-data-[view=list]/list:hidden"
+                  />
+                  <div class="flex flex-wrap gap-1.5">
+                    <Badge
+                      v-if="row.hackathonCard"
+                      :variant="badgeVariant(formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).tone)"
+                    >
+                      <Icon v-if="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).icon" :name="formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).icon" aria-hidden="true" />
+                      {{ formatParticipantStatus(row.hackathonCard.status?.status ?? null, row.hackathonCard.status?.isParticipant).label }}
+                    </Badge>
+                    <Badge
+                      v-else
+                      variant="success"
+                    >
+                      <Icon name="material-symbols:lock-open-right-rounded" aria-hidden="true" />
+                      Open
+                    </Badge>
+                    <Badge
+                      v-if="row.needsAttention"
+                      variant="pending"
+                    >
+                      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                      Registration incomplete
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                    >
+                      {{ row.isOngoing ? 'Happening now' : 'Upcoming' }}
+                    </Badge>
+                  </div>
+                  <Alert
+                    v-if="row.hackathonCard?.status?.status === 'Rejected' && row.hackathonCard.status.reviewReason"
+                    variant="destructive"
                   >
-                    Continue registration
-                  </UButton>
-                  <UButton
-                    v-else-if="row.hackathonCard.status?.status !== 'Accepted'"
-                    :to="`/dash/${row.hackathonCard.hackathon.id}/participant`"
-                    icon="i-lucide-file-check"
-                    size="sm"
-                  >
-                    View status
-                  </UButton>
-                  <UButton
-                    v-else
-                    :to="`/${row.shortCode}/team`"
-                    icon="i-lucide-arrow-right"
-                    trailing
-                    size="sm"
-                  >
-                    Open event portal
-                  </UButton>
-                </template>
-                <UButton
-                  v-else-if="row.shortCode"
-                  :to="`/workshops/${row.shortCode}`"
-                  icon="i-lucide-clipboard-pen-line"
-                  size="sm"
-                >
-                  Register
-                </UButton>
+                    <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+                    <AlertTitle>Reason</AlertTitle>
+                    <AlertDescription>{{ row.hackathonCard.status.reviewReason }}</AlertDescription>
+                  </Alert>
+                </div>
 
-                <UButton
-                  v-if="row.homepageUri"
-                  :to="row.homepageUri"
-                  target="_blank"
-                  color="neutral"
-                  variant="outline"
-                  icon="i-lucide-external-link"
-                  size="sm"
-                >
-                  Website
-                </UButton>
-              </div>
-            </div>
-          </template>
-        </section>
+                <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
+                  <div>
+                    <dt class="sr-only">
+                      When
+                    </dt>
+                    <dd>
+                      <Icon
+                        name="material-symbols:calendar-today-rounded"
+                        aria-hidden="true"
+                      />
+                      <span>{{ eventDateRange(row.start, row.end) }}</span>
+                    </dd>
+                  </div>
+                  <div v-if="row.location">
+                    <dt class="sr-only">
+                      Where
+                    </dt>
+                    <dd>
+                      <Icon
+                        name="material-symbols:location-on-rounded"
+                        aria-hidden="true"
+                      />
+                      <span>{{ row.location }}</span>
+                    </dd>
+                  </div>
+                </dl>
+
+                <div class="flex flex-wrap items-center justify-start gap-2 lg:group-data-[view=list]/list:flex-col lg:group-data-[view=list]/list:flex-nowrap lg:group-data-[view=list]/list:items-end lg:group-data-[view=list]/list:gap-1.5">
+                  <ReuseActions
+                    :row="row"
+                    :details="true"
+                  />
+                </div>
+              </article>
+            </li>
+          </ul>
+        </template>
       </div>
+      <Dialog v-model:open="detailsOpen">
+        <DialogContent class="max-w-[760px]">
+          <DialogHeader>
+            <DialogTitle>{{ shownDetailsRow?.name || 'Event details' }}</DialogTitle>
+          </DialogHeader>
+          <div
+            v-if="shownDetailsRow"
+            class="flex flex-col gap-3"
+          >
+            <p class="m-0 inline-flex items-center gap-1.5 text-xs font-bold tracking-gh-caps text-gh-muted uppercase [&>*]:size-4 [&>*]:flex-none">
+              <Icon
+                :name="shownDetailsRow.kind === 'hackathon' ? 'material-symbols:trophy-rounded' : 'material-symbols:school-rounded'"
+                aria-hidden="true"
+              />
+              {{ shownDetailsRow.kind === 'hackathon' ? 'Hackathon' : 'Workshop' }}
+            </p>
+            <dl class="m-0 flex flex-col gap-1.5 text-sm [&_dd]:m-0 [&_dd]:flex [&_dd]:items-start [&_dd]:gap-2 [&_dd]:wrap-anywhere [&_dd>:first-child]:mt-px [&_dd>:first-child]:size-[18px] [&_dd>:first-child]:flex-none [&_dd>:first-child]:text-gh-muted">
+              <div>
+                <dt class="sr-only">
+                  When
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:calendar-today-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ eventDateRange(shownDetailsRow.start, shownDetailsRow.end) }}</span>
+                </dd>
+              </div>
+              <div v-if="shownDetailsRow.location">
+                <dt class="sr-only">
+                  Where
+                </dt>
+                <dd>
+                  <Icon
+                    name="material-symbols:location-on-rounded"
+                    aria-hidden="true"
+                  />
+                  <span>{{ shownDetailsRow.location }}</span>
+                </dd>
+              </div>
+            </dl>
+            <GMarkdown
+              :value="shownDetailsRow.descriptionMarkdown"
+              :heading-level="3"
+              class="mt-1 border-gh-t border-gh-line-soft pt-4"
+            />
+          </div>
+
+          <DialogFooter v-if="shownDetailsRow">
+            <div class="flex w-full flex-wrap justify-end gap-2">
+              <ReuseActions :row="shownDetailsRow" />
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </template>
-  </UDashboardPanel>
+  </GPanel>
 </template>

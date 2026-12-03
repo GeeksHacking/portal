@@ -37,7 +37,15 @@ watch([isOrganizer, isLoadingUser, isLoadingOrganizers], ([organizer, loadingUse
 </script>
 
 <template>
-  <div class="p-4 text-sm text-(--ui-text-muted)">
-    Redirecting...
-  </div>
+  <Empty
+    role="status"
+    aria-live="polite"
+  >
+    <EmptyHeader>
+      <Spinner class="size-6" aria-hidden="true" />
+      <EmptyDescription class="font-semibold">
+        Opening the event…
+      </EmptyDescription>
+    </EmptyHeader>
+  </Empty>
 </template>

@@ -1,502 +1,628 @@
 <script setup lang="ts">
 import {
+  geeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpointQueryKey,
+  useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsCreateEndpoint,
+  useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsGetMineEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
-import { computed, ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, nextTick, reactive, ref } from 'vue'
+import { toast } from 'vue-sonner'
+import { HACKATHON_TIME_ZONE, HACKATHON_TIME_ZONE_LABEL } from '~/utils/hackathon-date-time'
 
+// ids for label/control wiring
+const uid = useId()
+
+/**
+ * The event's Submission page. One submission per team, final once sent, so the form ends in a
+ * review step. States: event not started / no team / submitted (read-only) / not submitted
+ * (form, disabled until the window opens; gone once it closes).
+ */
 const route = useRoute()
 const routeHackathonId = computed(() => (route.params.hackathonId as string) ?? '')
 const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: routeHackathonId.value })) })
 const hackathonId = computed(() => hackathon.value?.id ?? '')
-const toast = useToast()
+const shortCode = computed(() => hackathon.value?.shortCode ?? routeHackathonId.value)
+const queryClient = useQueryClient()
 
-// Fetch participation status
-const { data: statusData } = useGeeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value ?? '' })) })
-
-// Fetch current user's team
-const { data: teamData, isLoading: isLoadingTeam } = useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsGetMineEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value && !!statusData.value?.isParticipant) } })
-
+const { data: statusData, isLoading: isLoadingStatus } = useGeeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value) } })
 const isParticipant = computed(() => !!statusData.value?.isParticipant)
-const hasTeam = computed(() => !!teamData.value?.id)
 
-const teamId = computed(() => teamData.value?.id ?? null)
+const { data: teamData, isLoading: isLoadingTeam } = useGeeksHackingPortalApiEndpointsParticipantsHackathonTeamsGetMineEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value && isParticipant.value) } })
+const teamId = computed(() => teamData.value?.id ?? '')
+const hasTeam = computed(() => !!teamId.value)
 const challengeId = computed(() => teamData.value?.challengeId ?? null)
-const eventStartDate = computed(() => hackathon.value?.eventStartDate ?? null)
-const submissionsStartDate = computed(() => hackathon.value?.submissionsStartDate ?? null)
-const submissionsEndDate = computed(() => hackathon.value?.submissionsEndDate ?? null)
 
-// Check if hackathon has started
-const hasHackathonStarted = computed(() => {
-  if (!eventStartDate.value)
-    return true // If no start date, show content
-  return new Date() >= new Date(eventStartDate.value)
+const submissionsPath = computed(() => ({ hackathonId: hackathonId.value, teamId: teamId.value }))
+const { data: submissionsData, isLoading: isLoadingSubmissions } = useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpoint({ path: submissionsPath }, { query: { enabled: computed(() => !!hackathonId.value && hasTeam.value) } })
+const listedSubmission = computed(() => submissionsData.value?.submissions?.[0] ?? null)
+
+// The list endpoint returns its links as null (its SQL projection drops the Uri columns), so the
+// links come from the single-submission endpoint, which maps the full row.
+const submissionId = computed(() => listedSubmission.value?.id ?? '')
+const { data: submissionDetail, isLoading: isLoadingDetail } = useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsGetEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value, submissionId: submissionId.value })) }, { query: { enabled: computed(() => !!hackathonId.value && !!submissionId.value) } })
+const submission = computed(() => {
+  const listed = listedSubmission.value
+  if (!listed)
+    return null
+  const detail = submissionDetail.value
+  return {
+    ...listed,
+    repoUri: listed.repoUri ?? detail?.repositoryUri ?? null,
+    slidesUri: listed.slidesUri ?? detail?.slidesUri ?? null,
+    demoUri: listed.demoUri ?? detail?.demoUri ?? null,
+  }
 })
 
-// Computed submission status based on dates
-const submissionStatus = computed(() => {
+const { data: challengesData } = useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value })) }, { query: { enabled: computed(() => !!hackathonId.value && hasTeam.value) } })
+function challengeTitle(id: string | null | undefined) {
+  const challenge = challengesData.value?.challenges?.find(c => c.id === id)
+  if (!challenge?.title)
+    return null
+  return challenge.sponsor ? `${challenge.title} (${challenge.sponsor})` : challenge.title
+}
+const teamChallenge = computed(() => challengeTitle(challengeId.value))
+const submittedChallenge = computed(() => challengeTitle(submission.value?.challengeId))
+
+const isLoading = computed(() => !hackathonId.value || isLoadingStatus.value || (isParticipant.value && isLoadingTeam.value) || (hasTeam.value && isLoadingSubmissions.value) || (!!submissionId.value && isLoadingDetail.value))
+
+// ---- dates (shown in event time) -------------------------------------------------------------
+const dateFormatter = new Intl.DateTimeFormat('en-SG', { timeZone: HACKATHON_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+function toDate(value: string | Date | null | undefined) {
+  return value ? new Date(value) : null
+}
+function formatWhen(date: Date | null) {
+  return date ? `${dateFormatter.format(date)} ${HACKATHON_TIME_ZONE_LABEL}` : ''
+}
+
+const eventStart = computed(() => toDate(hackathon.value?.eventStartDate))
+const opensAt = computed(() => toDate(hackathon.value?.submissionsStartDate))
+const closesAt = computed(() => toDate(hackathon.value?.submissionsEndDate))
+const hasHackathonStarted = computed(() => !eventStart.value || new Date() >= eventStart.value)
+
+const windowState = computed<'upcoming' | 'open' | 'closed'>(() => {
   const now = new Date()
-  if (!submissionsStartDate.value)
+  if (!opensAt.value || now < opensAt.value)
     return 'upcoming'
-  if (now < new Date(submissionsStartDate.value))
-    return 'upcoming'
-  if (submissionsEndDate.value && now > new Date(submissionsEndDate.value))
+  if (closesAt.value && now > closesAt.value)
     return 'closed'
   return 'open'
 })
+const isOpen = computed(() => windowState.value === 'open')
 
-// Fetch existing submissions for the team
-const { data: submissionsData } = useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value ?? '', teamId: teamId.value ?? '' })) })
+// ---- form ------------------------------------------------------------------------------------
+type Field = 'title' | 'summary' | 'repoUri' | 'slidesUri' | 'demoUri'
+const form = reactive<Record<Field, string>>({ title: '', summary: '', repoUri: '', slidesUri: '', demoUri: '' })
+const errors = reactive<Record<Field, string>>({ title: '', summary: '', repoUri: '', slidesUri: '', demoUri: '' })
+const fields: Field[] = ['title', 'summary', 'repoUri', 'slidesUri', 'demoUri']
 
-// Check if team has any existing submissions
-const hasExistingSubmissions = computed(() => {
-  return (submissionsData.value?.submissions?.length ?? 0) > 0
-})
-
-// Get the existing submission (for displaying submitted values)
-const existingSubmission = computed(() => {
-  return submissionsData.value?.submissions?.[0] ?? null
-})
-
-// Form disabled when submissions not open
-const isFormDisabled = computed(() =>
-  submissionStatus.value !== 'open',
-)
-
-// Confirmation modal state
-const showConfirmModal = ref(false)
-
-// Form fields
-const title = ref('')
-const summary = ref('')
-const repoUri = ref('')
-const demoUri = ref('')
-const slidesUri = ref('')
-const location = ref('')
-
-// URL validation
-function isValidUrl(url: string): boolean {
-  if (!url.trim())
-    return true // Empty is valid (optional field)
+function isHttpUrl(value: string) {
   try {
-    new URL(url)
-    return true
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
   }
   catch {
     return false
   }
 }
 
-// Mutation to create submission
-const createSubmissionMutation = useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsCreateEndpoint()
+function validate() {
+  const title = form.title.trim()
+  const summary = form.summary.trim()
+  const repo = form.repoUri.trim()
+  const slides = form.slidesUri.trim()
+  const demo = form.demoUri.trim()
+  errors.title = title ? '' : 'Give your project a title.'
+  errors.summary = summary ? '' : 'Describe your project in a few sentences.'
+  errors.repoUri = !repo ? 'Add the link to your code repository.' : isHttpUrl(repo) ? '' : 'Enter a full link starting with https://'
+  errors.slidesUri = !slides ? 'Add the link to your slides.' : isHttpUrl(slides) ? '' : 'Enter a full link starting with https://'
+  errors.demoUri = !demo || isHttpUrl(demo) ? '' : 'Enter a full link starting with https://'
+  return fields.every(field => !errors[field])
+}
 
-const isSubmitting = computed(() => createSubmissionMutation.isPending.value)
+const formEl = ref<HTMLFormElement | null>(null)
+async function focusFirstError() {
+  await nextTick()
+  formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
 
-// Validates form and opens confirmation modal
-function openConfirmModal() {
-  if (!title.value.trim()) {
-    toast.add({
-      title: 'Title is required',
-      description: 'Please enter a title for your submission.',
-      color: 'error',
-    })
+const showReview = ref(false)
+const submitError = ref('')
+
+function review() {
+  submitError.value = ''
+  if (!isOpen.value || !challengeId.value)
+    return
+  if (!validate()) {
+    focusFirstError()
     return
   }
+  showReview.value = true
+}
 
-  if (!summary.value.trim()) {
-    toast.add({
-      title: 'Summary is required',
-      description: 'Please enter a summary for your submission.',
-      color: 'error',
-    })
+const createSubmission = useGeeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsCreateEndpoint()
+
+async function confirmSubmit() {
+  if (!challengeId.value || !hackathonId.value || !teamId.value)
     return
-  }
-
-  if (!repoUri.value.trim()) {
-    toast.add({
-      title: 'Repository URL is required',
-      description: 'Please enter a repository URL for your submission.',
-      color: 'error',
+  submitError.value = ''
+  try {
+    await createSubmission.mutateAsync({
+      path: { hackathonId: hackathonId.value, teamId: teamId.value },
+      body: {
+        challengeId: challengeId.value,
+        title: form.title.trim(),
+        summary: form.summary.trim(),
+        repoUri: form.repoUri.trim(),
+        slidesUri: form.slidesUri.trim(),
+        demoUri: form.demoUri.trim() || undefined,
+      },
     })
-    return
+    await queryClient.invalidateQueries({ queryKey: geeksHackingPortalApiEndpointsParticipantsHackathonSubmissionsListEndpointQueryKey({ path: submissionsPath }) })
+    showReview.value = false
+    toast.success('Project submitted', { description: `${teamData.value?.name ?? 'Your team'}'s submission is in. Good luck!` })
   }
-
-  if (!slidesUri.value.trim()) {
-    toast.add({
-      title: 'Slides URL is required',
-      description: 'Please enter a slides URL for your submission.',
-      color: 'error',
-    })
-    return
-  }
-
-  if (!challengeId.value) {
-    toast.add({
-      title: 'No challenge selected',
-      description: 'Please select a challenge before submitting.',
-      color: 'error',
-    })
-    return
-  }
-
-  // Validate URLs
-  const urlFields = [
-    { name: 'Repository URL', value: repoUri.value },
-    { name: 'Demo URL', value: demoUri.value },
-    { name: 'Slides URL', value: slidesUri.value },
-  ]
-
-  for (const field of urlFields) {
-    if (!isValidUrl(field.value)) {
-      toast.add({
-        title: 'Invalid URL',
-        description: `${field.name} is not a valid URL.`,
-        color: 'error',
-      })
+  catch (error) {
+    // field problems (e.g. the repository check) go back to the form, next to the field
+    const bag = getApiValidationErrors(error)
+    let onField = false
+    for (const field of fields) {
+      const message = getApiFieldError(bag, field)
+      if (message) {
+        errors[field] = message
+        onField = true
+      }
+    }
+    if (onField) {
+      showReview.value = false
+      focusFirstError()
       return
     }
+    submitError.value = getApiErrorMessage(error, 'We couldn\'t send your submission. Try again.')
   }
-
-  // All validation passed, show confirmation modal
-  showConfirmModal.value = true
 }
 
-// Performs actual submission
-function confirmSubmit() {
-  if (!challengeId.value)
-    return
-
-  if (!hackathonId.value || !teamId.value)
-    return
-
-  createSubmissionMutation.mutate({
-    path: { hackathonId: hackathonId.value, teamId: teamId.value },
-    body: {
-      challengeId: challengeId.value,
-      title: title.value.trim(),
-      summary: summary.value.trim() || undefined,
-      repoUri: repoUri.value.trim() || undefined,
-      demoUri: demoUri.value.trim() || undefined,
-      slidesUri: slidesUri.value.trim() || undefined,
-      location: location.value.trim() || undefined,
-    },
-  }, {
-    onSuccess() {
-      showConfirmModal.value = false
-      toast.add({
-        title: 'Submission successful',
-        description: 'Your submission has been received successfully.',
-        color: 'success',
-      })
-    },
-    onError(error) {
-      toast.add({
-        title: 'Failed to submit',
-        description: error instanceof Error ? error.message : 'Please try again.',
-        color: 'error',
-      })
-    },
-  })
+// The API stores a placeholder when no demo link was given: don't show it as a real link
+function isPlaceholder(uri: string | null | undefined) {
+  if (!uri)
+    return true
+  try {
+    return new URL(uri).hostname === 'example.com'
+  }
+  catch {
+    return false
+  }
 }
+const submittedLinks = computed(() => {
+  const s = submission.value
+  if (!s)
+    return []
+  return [
+    { label: 'Repository', icon: 'material-symbols:code-rounded', href: s.repoUri },
+    { label: 'Slides', icon: 'material-symbols:slideshow-rounded', href: s.slidesUri },
+    { label: 'Demo', icon: 'material-symbols:play-circle-rounded', href: s.demoUri },
+  ].filter((link): link is { label: string, icon: string, href: string } => !isPlaceholder(link.href))
+})
 </script>
 
 <template>
-  <section class="w-full">
-    <!-- Section header -->
-    <header class="h-18 flex items-center justify-center bg-[linear-gradient(to_right,#FBFFAA_0%,#FFCD7D_94%,#FFFEAA_100%)] border-y border-y-black" style="border-image: linear-gradient(to right, black, transparent) 1">
-      <h2 class="font-['Zalando_Sans_Expanded'] text-black text-center m-0 text-2xl">
-        SUBMISSION
-      </h2>
-    </header>
-
-    <!-- Loading state -->
-    <div
-      v-if="isLoadingTeam"
-      class="p-8 lg:py-16 lg:px-28"
+  <section
+    class="flex w-full flex-col gap-5"
+    aria-label="Submission"
+  >
+    <Empty
+      v-if="isLoading"
+      role="status"
+      aria-live="polite"
     >
-      Loading...
-    </div>
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">
+          Loading your submission…
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <!-- Hackathon hasn't started yet -->
-    <div
+    <Empty
       v-else-if="!hasHackathonStarted"
-      class="flex flex-col items-center p-8 lg:py-16 lg:px-28 mx-auto lg:max-w-300"
+      class="border-dashed"
     >
-      <p class="font-['Raleway'] text-base lg:text-xl text-center">
-        Submission will be available when the hackathon begins.
-      </p>
-    </div>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:schedule-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Submissions open once the hackathon begins</EmptyTitle>
+        <EmptyDescription>{{ eventStart ? `The event starts ${formatWhen(eventStart)}.` : undefined }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <!-- Not a participant or no team -->
-    <div
+    <Empty
       v-else-if="!isParticipant || !hasTeam"
-      class="flex flex-col items-center p-8 lg:py-16 lg:px-28 mx-auto lg:max-w-300"
+      class="border-dashed"
     >
-      <p class="font-['Raleway'] text-base lg:text-xl">
-        You need to be part of a team to submit a project.
-      </p>
-    </div>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:group-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>You need a team to submit</EmptyTitle>
+        <EmptyDescription>Projects are submitted per team. Start or join one first.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button
+          as-child
+        >
+          <NuxtLink :to="`/${shortCode}/team`">
+            <Icon name="material-symbols:group-add-rounded" aria-hidden="true" />
+            Go to your team
+          </NuxtLink>
+        </Button>
+      </EmptyContent>
+    </Empty>
 
-    <!-- Has team -->
-    <div
-      v-else
-      class="flex flex-col items-center p-8 lg:py-16 lg:px-28 mx-auto lg:max-w-300"
-    >
-      <div class="w-full text-black text-left">
-        <!-- Submitted: show submission details -->
-        <template v-if="hasExistingSubmissions">
-          <div class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
-            <UIcon name="i-lucide-circle-check" class="text-green-600 size-5 shrink-0" />
-            <p class="font-['Raleway'] text-base lg:text-xl text-green-800">
-              Your team has successfully submitted a project.
-            </p>
-          </div>
+    <!-- submitted -->
+    <template v-else-if="submission">
+      <Alert
+        variant="success"
+      >
+        <Icon name="material-symbols:check-circle-rounded" aria-hidden="true" />
+        <AlertTitle>Your team has submitted</AlertTitle>
+        <AlertDescription>{{ `Sent ${formatWhen(toDate(submission.submittedAt))}. Submissions can't be changed; talk to the organisers if something is wrong.` }}</AlertDescription>
+      </Alert>
 
-          <div class="mt-8 space-y-5">
-            <div>
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Project Title
-              </h3>
-              <p class="font-['Raleway'] text-base lg:text-xl">
-                {{ existingSubmission?.title }}
-              </p>
-            </div>
-
-            <div v-if="existingSubmission?.summary">
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Summary
-              </h3>
-              <p class="font-['Raleway'] text-base lg:text-xl whitespace-pre-line">
-                {{ existingSubmission.summary }}
-              </p>
-            </div>
-
-            <div v-if="existingSubmission?.repoUri">
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Repository URL
-              </h3>
-              <a :href="existingSubmission.repoUri" target="_blank" rel="noopener noreferrer" class="font-['Raleway'] text-base lg:text-xl text-blue-600 underline break-all">
-                {{ existingSubmission.repoUri }}
-              </a>
-            </div>
-
-            <div v-if="existingSubmission?.slidesUri">
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Slides URL
-              </h3>
-              <a :href="existingSubmission.slidesUri" target="_blank" rel="noopener noreferrer" class="font-['Raleway'] text-base lg:text-xl text-blue-600 underline break-all">
-                {{ existingSubmission.slidesUri }}
-              </a>
-            </div>
-
-            <div v-if="existingSubmission?.demoUri">
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Demo URL
-              </h3>
-              <a :href="existingSubmission.demoUri" target="_blank" rel="noopener noreferrer" class="font-['Raleway'] text-base lg:text-xl text-blue-600 underline break-all">
-                {{ existingSubmission.demoUri }}
-              </a>
-            </div>
-
-            <div v-if="existingSubmission?.location">
-              <h3 class="font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-1">
-                Location
-              </h3>
-              <p class="font-['Raleway'] text-base lg:text-xl">
-                {{ existingSubmission.location }}
-              </p>
-            </div>
-          </div>
-        </template>
-
-        <!-- Not yet submitted -->
-        <template v-else>
-          <!-- Status messages -->
-          <div
-            v-if="submissionStatus === 'upcoming'"
-            class="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg"
-          >
-            <p class="font-['Raleway'] text-base lg:text-xl text-yellow-800">
-              Project submissions are not open yet.
-            </p>
-          </div>
-
-          <div
-            v-else-if="submissionStatus === 'closed'"
-            class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg"
-          >
-            <p class="font-['Raleway'] text-base lg:text-xl text-gray-600">
-              Submission period has closed.
-            </p>
-          </div>
-
-          <!-- No challenge selected warning -->
-          <div
-            v-if="!challengeId"
-            class="mt-6 p-4 bg-orange-50 border border-orange-200 rounded-lg"
-          >
-            <p class="font-['Raleway'] text-base lg:text-xl text-orange-800">
-              Please select a challenge statement in the Team section above before submitting.
-            </p>
-          </div>
-
-          <!-- Submission form -->
-          <div class="mt-8 space-y-6">
-            <!-- Title -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Project Title *
-              </label>
-              <input
-                v-model="title"
-                type="text"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="Enter your project title"
-                :disabled="isFormDisabled"
-              >
-            </div>
-
-            <!-- Summary -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Summary *
-              </label>
-              <textarea
-                v-model="summary"
-                rows="3"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="Describe your project briefly..."
-                :disabled="isFormDisabled"
-              />
-            </div>
-
-            <!-- Repository URL -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Repository URL *
-              </label>
-              <input
-                v-model="repoUri"
-                type="url"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="https://github.com/your-repo"
-                :disabled="isFormDisabled"
-              >
-            </div>
-
-            <!-- Slides URL -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Slides URL *
-              </label>
-              <input
-                v-model="slidesUri"
-                type="url"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="https://slides.google.com/..."
-                :disabled="isFormDisabled"
-              >
-            </div>
-
-            <!-- Demo URL -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Demo URL <span class="font-normal text-black/50">(optional)</span>
-              </label>
-              <input
-                v-model="demoUri"
-                type="url"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="https://your-demo-link.com"
-                :disabled="isFormDisabled"
-              >
-            </div>
-
-            <!-- Location -->
-            <div>
-              <label class="block font-['Zalando_Sans_Expanded'] text-base lg:text-xl font-bold mb-2">
-                Location
-              </label>
-              <input
-                v-model="location"
-                type="text"
-                class="w-full bg-transparent border border-black/20 rounded px-4 py-3 font-['Raleway'] text-base lg:text-xl focus:outline-none focus:border-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="e.g., Event Hall 2-1"
-                :disabled="isFormDisabled"
-              >
-            </div>
-
-            <!-- Submit Button -->
-            <div class="flex gap-4 mt-8">
-              <button
-                class="flex-1 py-3 bg-linear-to-r from-[#4B8BF5] via-[#7DB4FF] to-[#AAD4FF] text-black rounded font-['Zalando_Sans_Expanded'] text-base lg:text-xl hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
-                :disabled="isFormDisabled || isSubmitting || !challengeId"
-                @click="openConfirmModal"
-              >
-                Submit
-              </button>
-            </div>
-          </div>
-        </template>
-      </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <UModal v-model:open="showConfirmModal">
-      <template #content>
-        <div class="p-6">
-          <h3 class="font-['Zalando_Sans_Expanded'] text-lg font-bold mb-2">
-            Confirm Submission
-          </h3>
-          <p class="font-['Raleway'] text-base mb-1 text-gray-600">
-            Please review your submission details carefully.
+      <article class="flex min-w-0 flex-col gap-[18px] rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6">
+        <div class="flex flex-col gap-1">
+          <p class="m-0 text-xs font-bold tracking-gh-label text-gh-muted uppercase">
+            {{ teamData?.name }}
           </p>
-          <p class="font-['Raleway'] text-base mb-4 text-red-600">
-            This cannot be changed after submission.
+          <h2 class="m-0 font-display text-[clamp(24px,3vw,30px)] leading-[1.15] font-bold wrap-anywhere">
+            {{ submission.title }}
+          </h2>
+          <p
+            v-if="submittedChallenge"
+            class="m-0 inline-flex items-center gap-1.5 self-start text-sm font-semibold"
+          >
+            <Icon
+              name="material-symbols:flag-rounded"
+              aria-hidden="true"
+            />
+            {{ submittedChallenge }}
           </p>
-
-          <!-- Submission Details -->
-          <div class="space-y-3 mb-6 font-['Raleway'] text-sm break-all">
-            <div>
-              <span class="font-bold">Project Title:</span> {{ title }}
-            </div>
-            <div v-if="summary">
-              <span class="font-bold">Summary:</span> {{ summary }}
-            </div>
-            <div v-if="repoUri">
-              <span class="font-bold">Repository:</span> {{ repoUri }}
-            </div>
-            <div v-if="slidesUri">
-              <span class="font-bold">Slides:</span> {{ slidesUri }}
-            </div>
-            <div v-if="demoUri">
-              <span class="font-bold">Demo:</span> {{ demoUri }}
-            </div>
-            <div v-if="location">
-              <span class="font-bold">Location:</span> {{ location }}
-            </div>
-          </div>
-
-          <div class="flex gap-3 justify-end font-['Raleway']">
-            <UButton
-              color="neutral"
-              variant="outline"
-              @click="showConfirmModal = false"
-            >
-              Cancel
-            </UButton>
-            <UButton
-              :loading="isSubmitting"
-              @click="confirmSubmit"
-            >
-              Confirm Submission
-            </UButton>
-          </div>
         </div>
-      </template>
-    </UModal>
+
+        <p
+          v-if="submission.summary"
+          class="m-0 max-w-[70ch] whitespace-pre-line wrap-anywhere"
+        >
+          {{ submission.summary }}
+        </p>
+
+        <!-- minmax(0, …): long URLs truncate instead of widening the tile past the card.
+             From md, one equal column per tile, so two or three tiles always fill the card. -->
+        <ul
+          v-if="submittedLinks.length"
+          class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2.5 p-0 md:auto-cols-[minmax(0,1fr)] md:grid-flow-col md:grid-cols-none"
+        >
+          <li
+            v-for="link in submittedLinks"
+            :key="link.label"
+          >
+            <a
+              :href="link.href"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex h-full items-center gap-2.5 rounded-gh-sm border-gh border-gh-line px-3.5 py-3 text-gh-text no-underline hover:border-gh-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+            >
+              <Icon
+                :name="link.icon"
+                class="size-[22px] flex-none"
+                aria-hidden="true"
+              />
+              <span class="min-w-0">
+                <span class="block font-bold">{{ link.label }}<span class="sr-only"> (opens in a new tab)</span></span>
+                <span class="block truncate text-gh-sm text-gh-muted">{{ link.href }}</span>
+              </span>
+              <Icon
+                name="material-symbols:open-in-new-rounded"
+                class="ml-auto size-[18px] flex-none text-gh-muted"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        </ul>
+      </article>
+    </template>
+
+    <!-- closed without a submission -->
+    <Empty
+      v-else-if="windowState === 'closed'"
+      class="border-dashed"
+    >
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:lock-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Submissions have closed</EmptyTitle>
+        <EmptyDescription>{{ `${teamData?.name ?? 'Your team'} didn't submit a project${closesAt ? ` before ${formatWhen(closesAt)}` : ''}. Talk to the organisers if you think this is wrong.` }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+
+    <!-- form -->
+    <template v-else>
+      <div class="flex flex-col gap-1">
+        <h2 class="m-0 font-display text-[clamp(24px,3vw,30px)] leading-[1.15] font-bold">
+          Submit your project
+        </h2>
+        <p class="m-0 max-w-[65ch] text-gh-muted [&_strong]:whitespace-nowrap [&_strong]:text-gh-text">
+          One submission per team, and it's final once sent.
+          <template v-if="closesAt">
+            Submit by <strong>{{ formatWhen(closesAt) }}</strong>.
+          </template>
+        </p>
+      </div>
+
+      <Alert
+        v-if="windowState === 'upcoming'"
+      >
+        <Icon name="material-symbols:info-rounded" aria-hidden="true" />
+        <AlertTitle>Submissions aren't open yet</AlertTitle>
+        <AlertDescription>{{ opensAt ? `You can submit from ${formatWhen(opensAt)}.` : 'The organisers will open submissions during the event.' }}</AlertDescription>
+      </Alert>
+
+      <Alert
+        v-if="!challengeId"
+        variant="attention"
+      >
+        <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+        <AlertTitle>Pick a challenge first</AlertTitle>
+        <AlertDescription>Your submission is judged under your team's challenge statement. Choose one on the Team page.</AlertDescription>
+        <div class="col-start-2 mt-2.5 flex flex-wrap gap-2">
+          <Button
+            as-child
+            variant="secondary"
+            size="sm"
+          >
+            <NuxtLink :to="`/${shortCode}/team`">
+              Choose a challenge
+              <Icon name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+            </NuxtLink>
+          </Button>
+        </div>
+      </Alert>
+
+      <form
+        ref="formEl"
+        class="flex min-w-0 flex-col gap-[18px] rounded-gh-lg border-gh border-gh-line bg-gh-surface p-5 sm:p-6"
+        novalidate
+        aria-label="Project submission"
+        @submit.prevent="review"
+      >
+        <p
+          v-if="teamChallenge"
+          class="m-0 inline-flex items-center gap-1.5 self-start text-sm font-semibold"
+        >
+          <Icon
+            name="material-symbols:flag-rounded"
+            aria-hidden="true"
+          />
+          <span><span class="sr-only">Challenge: </span>{{ teamChallenge }}</span>
+        </p>
+
+        <Field
+          :data-invalid="!!errors.title || undefined"
+          :data-disabled="!isOpen || undefined"
+        >
+          <FieldLabel :for="`${uid}-project-title`">
+            Project title<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
+          <Input
+            :id="`${uid}-project-title`"
+            v-model="form.title"
+            autocomplete="off"
+            :aria-describedby="describedBy(errors.title && `${uid}-project-title-error`)"
+            required
+            :disabled="!isOpen"
+            :aria-invalid="!!errors.title || undefined"
+          />
+          <FieldError v-if="errors.title" :id="`${uid}-project-title-error`">
+            {{ errors.title }}
+          </FieldError>
+        </Field>
+
+        <Field
+          :data-invalid="!!errors.summary || undefined"
+          :data-disabled="!isOpen || undefined"
+        >
+          <FieldLabel :for="`${uid}-summary`">
+            Summary<span class="text-gh-err" aria-hidden="true"> *</span>
+          </FieldLabel>
+          <Textarea
+            :id="`${uid}-summary`"
+            v-model="form.summary"
+            class="min-h-[calc(4*1.5em+22px)] max-h-[calc(12*1.5em+22px)]"
+            :aria-describedby="describedBy(`${uid}-summary-hint`, errors.summary && `${uid}-summary-error`)"
+            required
+            :disabled="!isOpen"
+            :aria-invalid="!!errors.summary || undefined"
+          />
+          <FieldDescription :id="`${uid}-summary-hint`">
+            What it does, who it's for and how you built it.
+          </FieldDescription>
+          <FieldError v-if="errors.summary" :id="`${uid}-summary-error`">
+            {{ errors.summary }}
+          </FieldError>
+        </Field>
+
+        <div class="grid grid-cols-1 gap-[18px] md:grid-cols-2">
+          <Field
+            :data-invalid="!!errors.repoUri || undefined"
+            :data-disabled="!isOpen || undefined"
+          >
+            <FieldLabel :for="`${uid}-repository-link`">
+              Repository link<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
+            <Input
+              :id="`${uid}-repository-link`"
+              v-model="form.repoUri"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
+              placeholder="https://github.com/…"
+              :aria-describedby="describedBy(`${uid}-repository-link-hint`, errors.repoUri && `${uid}-repository-link-error`)"
+              required
+              :disabled="!isOpen"
+              :aria-invalid="!!errors.repoUri || undefined"
+            />
+            <FieldDescription :id="`${uid}-repository-link-hint`">
+              GitHub or another public repository.
+            </FieldDescription>
+            <FieldError v-if="errors.repoUri" :id="`${uid}-repository-link-error`">
+              {{ errors.repoUri }}
+            </FieldError>
+          </Field>
+
+          <Field
+            :data-invalid="!!errors.slidesUri || undefined"
+            :data-disabled="!isOpen || undefined"
+          >
+            <FieldLabel :for="`${uid}-slides-link`">
+              Slides link<span class="text-gh-err" aria-hidden="true"> *</span>
+            </FieldLabel>
+            <Input
+              :id="`${uid}-slides-link`"
+              v-model="form.slidesUri"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
+              placeholder="https://"
+              :aria-describedby="describedBy(`${uid}-slides-link-hint`, errors.slidesUri && `${uid}-slides-link-error`)"
+              required
+              :disabled="!isOpen"
+              :aria-invalid="!!errors.slidesUri || undefined"
+            />
+            <FieldDescription :id="`${uid}-slides-link-hint`">
+              Make sure anyone with the link can view it.
+            </FieldDescription>
+            <FieldError v-if="errors.slidesUri" :id="`${uid}-slides-link-error`">
+              {{ errors.slidesUri }}
+            </FieldError>
+          </Field>
+        </div>
+
+        <Field
+          :data-invalid="!!errors.demoUri || undefined"
+          :data-disabled="!isOpen || undefined"
+        >
+          <FieldLabel :for="`${uid}-demo-link`">
+            Demo link
+          </FieldLabel>
+          <Input
+            :id="`${uid}-demo-link`"
+            v-model="form.demoUri"
+            type="url"
+            inputmode="url"
+            autocomplete="url"
+            spellcheck="false"
+            placeholder="https://"
+            :aria-describedby="describedBy(`${uid}-demo-link-hint`, errors.demoUri && `${uid}-demo-link-error`)"
+            :disabled="!isOpen"
+            :aria-invalid="!!errors.demoUri || undefined"
+          />
+          <FieldDescription :id="`${uid}-demo-link-hint`">
+            Optional. A live site or a video walkthrough.
+          </FieldDescription>
+          <FieldError v-if="errors.demoUri" :id="`${uid}-demo-link-error`">
+            {{ errors.demoUri }}
+          </FieldError>
+        </Field>
+
+        <Button
+          :disabled="!isOpen || !challengeId"
+          type="submit"
+          class="self-start"
+        >
+          <Icon name="material-symbols:fact-check-rounded" aria-hidden="true" />
+          Review and submit
+        </Button>
+      </form>
+    </template>
+
+    <!-- review -->
+    <Dialog v-model:open="showReview">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Submit this project?</DialogTitle>
+          <DialogDescription>Check everything carefully. You can't edit the submission after it's sent.</DialogDescription>
+        </DialogHeader>
+        <dl class="m-0 flex flex-col gap-3 [&_dd]:mt-0.5 [&_dd]:mb-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:font-bold [&_dt]:tracking-gh-caps [&_dt]:text-gh-muted [&_dt]:uppercase">
+          <div>
+            <dt>Team</dt>
+            <dd>{{ teamData?.name }}</dd>
+          </div>
+          <div v-if="teamChallenge">
+            <dt>Challenge</dt>
+            <dd>{{ teamChallenge }}</dd>
+          </div>
+          <div>
+            <dt>Title</dt>
+            <dd>{{ form.title.trim() }}</dd>
+          </div>
+          <div>
+            <dt>Summary</dt>
+            <dd class="whitespace-pre-line">
+              {{ form.summary.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Repository</dt>
+            <dd class="font-mono text-sm">
+              {{ form.repoUri.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Slides</dt>
+            <dd class="font-mono text-sm">
+              {{ form.slidesUri.trim() }}
+            </dd>
+          </div>
+          <div>
+            <dt>Demo</dt>
+            <dd :class="form.demoUri.trim() ? 'font-mono text-sm' : 'text-gh-muted'">
+              {{ form.demoUri.trim() || 'None' }}
+            </dd>
+          </div>
+        </dl>
+        <Alert
+          v-if="submitError"
+          variant="destructive"
+          class="mt-4"
+        >
+          <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+          <AlertTitle>Not submitted</AlertTitle>
+          <AlertDescription>{{ submitError }}</AlertDescription>
+        </Alert>
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            @click="showReview = false"
+          >
+            Keep editing
+          </Button>
+          <Button
+            :disabled="createSubmission.isPending.value"
+            @click="confirmSubmit"
+          >
+            <Spinner v-if="createSubmission.isPending.value" aria-label="Submitting" />
+            Submit project
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </section>
 </template>

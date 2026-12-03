@@ -2,6 +2,7 @@
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonRegistrationQuestionsListEndpointQueryOptions,
   useGeeksHackingPortalApiEndpointsOrganizersActivitiesRegistrationQuestionsInitializeEndpoint1,
+  useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonJoinEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonStatusEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
@@ -9,6 +10,8 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 const props = defineProps<{
   hackathonId?: string | null
+  /** inside the portal shell (dash): no standalone header or full-height page */
+  embedded?: boolean
 }>()
 
 useHead({
@@ -16,6 +19,13 @@ useHead({
 })
 
 const hackathonId = computed(() => props.hackathonId ?? null)
+
+// for "About {hackathon}" while someone decides whether to join
+const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({
+  path: computed(() => ({ hackathonIdOrShortCode: hackathonId.value ?? '' })),
+}, {
+  query: { enabled: computed(() => !!hackathonId.value) },
+})
 
 const setupComplete = ref(false)
 const setupError = ref<string | null>(null)
@@ -73,7 +83,11 @@ watch(
     }
     catch (error) {
       console.error('[FORM] Registration setup failed:', error)
-      setupError.value = 'Failed to initialize registration. Please try again.'
+      // only organisers can set up the questions: a participant arriving first just has to wait
+      const status = (error as { status?: number } | null)?.status
+      setupError.value = status === 401 || status === 403
+        ? 'Registration isn\'t open yet: the organisers are still setting up the questions. Try again later.'
+        : 'Failed to initialize registration. Please try again.'
     }
   },
   { immediate: true },
@@ -102,103 +116,122 @@ async function joinHackathonFromRegistration() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-(--ui-bg) text-(--ui-text) font-raleway">
-    <RegistrationFormHeader :hackathon-id="hackathonId" />
-
-    <div v-if="!hackathonId" class="mx-auto max-w-xl px-4 py-8">
-      <UAlert
-        color="warning"
-        variant="soft"
-        title="Unable to load registration"
-        description="Please return to the website and try again."
-      />
-      <UButton
-        to="/"
-        variant="link"
-        color="neutral"
-        class="mt-3 px-0"
-      >
-        Return to GeeksHacking Portal
-      </UButton>
-    </div>
+  <div
+    class="flex flex-col font-body tracking-gh text-gh-text"
+    :class="embedded ? 'min-h-0' : 'min-h-dvh bg-gh-bg'"
+  >
+    <RegistrationFormHeader
+      v-if="!embedded"
+      :hackathon-id="hackathonId"
+    />
 
     <div
-      v-else-if="isLoadingStatus || isLoading"
-      class="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center"
+      v-if="!hackathonId"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
-      <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-primary" />
-      <p class="text-sm font-medium text-(--ui-text-muted)">
-        Loading registration questions...
-      </p>
+      <Alert
+        variant="attention"
+      >
+        <Icon name="material-symbols:warning-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't load this registration</AlertTitle>
+        <AlertDescription>Go back to the portal and open the registration link again.</AlertDescription>
+      </Alert>
+      <Button
+        as-child
+        variant="secondary"
+        class="self-start"
+      >
+        <NuxtLink to="/">
+          Back to the portal
+        </NuxtLink>
+      </Button>
     </div>
+
+    <Empty
+      v-else-if="isLoadingStatus || isLoading"
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">
+          Loading registration questions…
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <div
       v-else-if="statusError"
-      class="mx-auto max-w-xl px-4 py-8"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
-      <UAlert
-        color="error"
-        variant="soft"
-        title="Unable to load your participation status"
-        description="Please return to the dashboard and try again."
-      />
+      <Alert
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't check your registration</AlertTitle>
+        <AlertDescription>Go back to the portal and try again.</AlertDescription>
+      </Alert>
     </div>
 
-    <!-- Setup Error State -->
     <div
       v-else-if="setupError"
-      class="mx-auto max-w-xl px-4 py-8 text-center"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
-      <UAlert
-        color="error"
-        variant="soft"
-        title="Registration unavailable"
-        :description="setupError"
-      />
-      <div
-        v-if="canJoinFromHere"
-        class="mt-4"
+      <Alert
+        :variant="alertVariant(canJoinFromHere ? 'attention' : 'err')"
       >
-        <UButton
-          color="neutral"
-          variant="solid"
-          :loading="joinMutation.isPending.value"
-          @click="joinHackathonFromRegistration"
-        >
-          Join hackathon
-        </UButton>
-      </div>
+        <Icon :name="alertIcon[canJoinFromHere ? 'attention' : 'err']" aria-hidden="true" />
+        <AlertTitle>{{ canJoinFromHere ? 'You\'re not taking part in this hackathon' : 'Registration unavailable' }}</AlertTitle>
+        <AlertDescription>{{ setupError }}</AlertDescription>
+      </Alert>
+      <Button
+        v-if="canJoinFromHere"
+        :disabled="joinMutation.isPending.value"
+        class="self-start"
+        @click="joinHackathonFromRegistration"
+      >
+        <Spinner v-if="joinMutation.isPending.value" aria-label="Joining" />
+        Join hackathon
+      </Button>
+      <RegistrationAboutEvent
+        v-if="canJoinFromHere && !embedded"
+        :name="hackathon?.name"
+        :description="hackathon?.description"
+        class="mt-2"
+      />
     </div>
 
-    <div
+    <Empty
       v-else-if="!setupComplete"
-      class="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center"
+      role="status"
+      aria-live="polite"
     >
-      <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-primary" />
-      <p class="text-sm font-medium text-(--ui-text-muted)">
-        Preparing your registration form...
-      </p>
-    </div>
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">
+          Preparing your registration form…
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <!-- Error State -->
     <div
       v-else-if="error"
-      class="mx-auto max-w-xl px-4 py-8"
+      class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-8"
     >
-      <UAlert
-        color="error"
-        variant="soft"
-        title="Error loading questions"
-        :description="error.message"
-      />
+      <Alert
+        variant="destructive"
+      >
+        <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+        <AlertTitle>We couldn't load the questions</AlertTitle>
+        <AlertDescription>{{ error.message }}</AlertDescription>
+      </Alert>
     </div>
 
-    <!-- Render Form with Questions -->
-    <div v-else-if="questions">
-      <RegistrationDynamicForm
-        :questions="questions"
-        :hackathon-id="hackathonId!"
-      />
-    </div>
+    <RegistrationDynamicForm
+      v-else-if="questions"
+      :questions="questions"
+      :hackathon-id="hackathonId!"
+      :embedded="embedded"
+    />
   </div>
 </template>

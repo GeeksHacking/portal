@@ -18,8 +18,7 @@ export default defineNuxtPlugin(async () => {
   // Preview origins cannot rely on that cookie (third-party blocking), so also
   // attach the bearer minted by /auth/handoff.
   client.interceptors.request.use((request) => {
-    if (request.credentials == null)
-      request.credentials = 'include'
+    request.credentials ??= 'include'
     const headers = new Headers(request.headers)
     applyPreviewSession(headers)
     request.headers = Object.fromEntries(headers.entries())

@@ -1,9 +1,4 @@
 <script setup lang="ts">
-interface TemplateRow {
-  key: string
-  templateId: string
-}
-
 const props = withDefaults(defineProps<{
   modelValue?: Record<string, string>
   eventKind?: 'hackathon' | 'standalone'
@@ -16,17 +11,34 @@ const emit = defineEmits<{
   'update:modelValue': [value: Record<string, string>]
 }>()
 
+// ids for label/control wiring
+const uid = useId()
+
+/**
+ * Which Postmark template to send for each email the portal triggers for this event.
+ * `v-model` is `{ [eventKey]: templateAliasOrId }`; rows missing either half are left out.
+ *
+ * - One row per email: event key + template alias/ID, with Remove.
+ * - "Emails this event sends" lists the known keys; "Add" fills in a row for one.
+ * - "Template variables" lists the model keys a Postmark template can use.
+ */
+interface TemplateRow {
+  id: number
+  key: string
+  templateId: string
+}
+
 const knownTemplateKeys = [
   {
     key: 'participant.review.accepted',
     label: 'Participant accepted',
-    description: 'Sent when an organizer approves a hackathon participant.',
+    description: 'Sent when an organiser accepts a participant.',
     scope: 'hackathon',
   },
   {
     key: 'participant.review.rejected',
-    label: 'Participant rejected',
-    description: 'Sent when an organizer rejects a hackathon participant.',
+    label: 'Participant not accepted',
+    description: 'Sent when an organiser rejects a participant.',
     scope: 'hackathon',
   },
 ] as const
@@ -46,131 +58,172 @@ const templateVariables = [
   'has_reason',
 ]
 
+let nextId = 0
 const rows = ref<TemplateRow[]>([])
 
+function toValue(list: TemplateRow[]) {
+  return Object.fromEntries(
+    list
+      .map(row => [row.key.trim().toLowerCase(), row.templateId.trim()] as const)
+      .filter(([key, templateId]) => key && templateId),
+  )
+}
+
+// take the parent's value, unless it's just our own rows coming back (keeps half-filled rows)
 watch(
   () => props.modelValue,
   (value) => {
-    rows.value = Object.entries(value ?? {}).map(([key, templateId]) => ({ key, templateId }))
+    if (JSON.stringify(value ?? {}) === JSON.stringify(toValue(rows.value)))
+      return
+    rows.value = Object.entries(value ?? {}).map(([key, templateId]) => ({ id: nextId++, key, templateId }))
   },
   { immediate: true },
 )
 
+watch(rows, (list) => {
+  const value = toValue(list)
+  if (JSON.stringify(value) !== JSON.stringify(props.modelValue ?? {}))
+    emit('update:modelValue', value)
+}, { deep: true })
+
 const availableTemplateKeys = computed(() =>
-  knownTemplateKeys.filter(item => item.scope === 'all' || item.scope === props.eventKind),
+  knownTemplateKeys.filter(item => item.scope === props.eventKind),
 )
 
-function emitRows() {
-  emit(
-    'update:modelValue',
-    Object.fromEntries(
-      rows.value
-        .map(row => [row.key.trim().toLowerCase(), row.templateId.trim()] as const)
-        .filter(([key, templateId]) => key && templateId),
-    ),
-  )
-}
-
 function addTemplate(key = '') {
-  rows.value = [...rows.value, { key, templateId: '' }]
+  rows.value = [...rows.value, { id: nextId++, key, templateId: '' }]
 }
 
-function removeTemplate(index: number) {
-  rows.value = rows.value.filter((_, rowIndex) => rowIndex !== index)
-  emitRows()
+function removeTemplate(id: number) {
+  rows.value = rows.value.filter(row => row.id !== id)
 }
 
-function useTemplateKey(key: string) {
-  const existing = rows.value.find(row => row.key === key)
-  if (existing)
-    return
-
-  addTemplate(key)
+function hasKey(key: string) {
+  return rows.value.some(row => row.key.trim().toLowerCase() === key)
 }
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="grid gap-2">
-      <div
+  <div class="flex flex-col gap-3">
+    <ul
+      v-if="rows.length"
+      class="m-0 flex list-none flex-col gap-3 p-0"
+    >
+      <li
         v-for="(row, index) in rows"
-        :key="`${row.key}-${index}`"
-        class="grid gap-2 rounded-md border border-(--ui-border) p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+        :key="row.id"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
       >
-        <UInput
-          v-model="row.key"
-          placeholder="event key"
-          @blur="emitRows"
-          @change="emitRows"
-        />
-        <UInput
-          v-model="row.templateId"
-          placeholder="Postmark template alias or ID"
-          @blur="emitRows"
-          @change="emitRows"
-        />
-        <UButton
-          type="button"
-          icon="i-lucide-trash-2"
-          color="error"
+        <Field class="col-start-1">
+          <FieldLabel :for="`${uid}-email-${row.id}`" class="sr-only">
+            Email
+          </FieldLabel>
+          <Input
+            :id="`${uid}-email-${row.id}`"
+            v-model="row.key"
+            placeholder="participant.review.accepted"
+            spellcheck="false"
+            autocapitalize="off"
+          />
+        </Field>
+        <Field class="col-start-1 sm:col-start-2">
+          <FieldLabel :for="`${uid}-postmark-template-alias-${row.id}`" class="sr-only">
+            Postmark template alias or ID
+          </FieldLabel>
+          <Input
+            :id="`${uid}-postmark-template-alias-${row.id}`"
+            v-model="row.templateId"
+            placeholder="participant-accepted"
+            spellcheck="false"
+            autocapitalize="off"
+          />
+        </Field>
+        <Button
           variant="ghost"
-          :aria-label="`Remove template ${row.key || index + 1}`"
-          @click="removeTemplate(index)"
-        />
-      </div>
-    </div>
+          size="icon"
+          :aria-label="`Remove ${row.key || `email ${index + 1}`}`"
+          title="Remove"
+          class="col-start-2 row-[1/span_2] self-center sm:col-start-3 sm:row-auto sm:self-end"
+          @click="removeTemplate(row.id)"
+        >
+          <Icon name="material-symbols:delete-rounded" aria-hidden="true" />
+        </Button>
+      </li>
+    </ul>
+    <p
+      v-else
+      class="m-0 text-sm text-gh-muted"
+    >
+      No templates yet. Without one, an email isn't sent.
+    </p>
 
-    <UButton
-      type="button"
-      size="xs"
-      variant="outline"
-      icon="i-lucide-plus"
+    <Button
+      variant="secondary"
+      size="sm"
+      class="self-start"
       @click="addTemplate()"
     >
+      <Icon name="material-symbols:add-rounded" aria-hidden="true" />
       Add template
-    </UButton>
+    </Button>
 
-    <div class="grid gap-3 rounded-md border border-(--ui-border) bg-(--ui-bg-muted) p-3 lg:grid-cols-2">
-      <div class="space-y-2">
-        <p class="text-sm font-medium">
-          Available event keys
-        </p>
-        <div class="space-y-2">
-          <button
+    <div class="mt-1 grid grid-cols-1 gap-4 rounded-gh-sm border-gh border-gh-line-soft bg-gh-sunken p-4">
+      <div class="flex min-w-0 flex-col gap-2">
+        <h3 class="m-0 text-sm font-bold">
+          Emails this event sends
+        </h3>
+        <ul
+          v-if="availableTemplateKeys.length"
+          class="m-0 flex list-none flex-col gap-2 p-0"
+        >
+          <li
             v-for="item in availableTemplateKeys"
             :key="item.key"
-            type="button"
-            class="block w-full rounded-md border border-(--ui-border) bg-(--ui-bg) p-2 text-left transition-colors hover:border-primary"
-            @click="useTemplateKey(item.key)"
+            class="flex flex-wrap items-start justify-between gap-2 rounded-gh-sm border-gh border-gh-line-soft bg-gh-surface px-3 py-2.5"
           >
-            <span class="block text-sm font-medium">{{ item.label }}</span>
-            <span class="block font-mono text-xs text-primary">{{ item.key }}</span>
-            <span class="block text-xs text-(--ui-text-muted)">{{ item.description }}</span>
-          </button>
-          <p
-            v-if="availableTemplateKeys.length === 0"
-            class="rounded-md border border-dashed border-(--ui-border) p-2 text-xs text-(--ui-text-muted)"
-          >
-            No notification templates are currently triggered for this event type.
-          </p>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <p class="text-sm font-medium">
-          Postmark model keys
+            <div class="min-w-0 flex-[1_1_15rem]">
+              <p class="m-0 text-sm font-bold">
+                {{ item.label }}
+              </p>
+              <p class="mt-0.5 mb-1 text-gh-sm text-gh-muted">
+                {{ item.description }}
+              </p>
+              <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ item.key }}</code>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="hasKey(item.key)"
+              :aria-label="hasKey(item.key) ? `${item.label} added` : `Add ${item.label}`"
+              @click="addTemplate(item.key)"
+            >
+              <Icon :name="hasKey(item.key) ? 'material-symbols:check-rounded' : 'material-symbols:add-rounded'" aria-hidden="true" />
+              {{ hasKey(item.key) ? 'Added' : 'Add' }}
+            </Button>
+          </li>
+        </ul>
+        <p
+          v-else
+          class="m-0 text-sm text-gh-muted"
+        >
+          Workshops don't send any template emails yet.
         </p>
-        <div class="flex flex-wrap gap-1">
-          <UBadge
+      </div>
+      <div class="flex min-w-0 flex-col gap-2">
+        <h3 class="m-0 text-sm font-bold">
+          Template variables
+        </h3>
+        <p class="m-0 text-sm text-gh-muted">
+          Use these in the Postmark template, e.g. <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ '{' }}{{ '{' }}participant_first_name}}</code>.
+        </p>
+        <ul class="m-0 flex list-none flex-wrap gap-1.5 p-0">
+          <li
             v-for="variable in templateVariables"
             :key="variable"
-            variant="subtle"
-            color="neutral"
-            class="font-mono"
           >
-            {{ variable }}
-          </UBadge>
-        </div>
+            <code class="rounded-[4px] border-gh border-gh-line-soft bg-gh-surface px-1.5 py-px font-mono text-xs wrap-anywhere">{{ variable }}</code>
+          </li>
+        </ul>
       </div>
     </div>
   </div>

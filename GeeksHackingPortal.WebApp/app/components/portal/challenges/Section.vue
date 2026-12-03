@@ -1,258 +1,207 @@
 <script setup lang="ts">
 import {
   geeksHackingPortalApiEndpointsParticipantsHackathonChallengesGetEndpointQueryOptions,
-  useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
   useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint,
+  useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint,
 } from '@geekshacking/portal-sdk/hooks'
 import { useQueries } from '@tanstack/vue-query'
-import { useLocalStorage } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useLocalStorage, useMediaQuery } from '@vueuse/core'
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+import { computed, nextTick, watch } from 'vue'
 
+/**
+ * Challenge statements: a list of challenges (sponsor, title, how many teams picked it)
+ * and the selected one's full statement. Tabs underneath, so arrow keys move through the list.
+ * Below 1024px the list is a horizontal row above the statement.
+ */
 const route = useRoute()
 const routeHackathonId = computed(() => (route.params.hackathonId as string) ?? '')
 const { data: hackathon } = useGeeksHackingPortalApiEndpointsParticipantsHackathonGetEndpoint({ path: computed(() => ({ hackathonIdOrShortCode: routeHackathonId.value })) })
 const hackathonId = computed(() => hackathon.value?.id ?? '')
 
-// Fetch challenges list for the hackathon
-const { data: challengesData, isLoading } = useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint({ path: computed(() => ({ hackathonId: hackathonId.value ?? '' })) })
+// Team counts move while teams pick challenges, so refresh every 30s
+const { data: challengesData, isLoading, error } = useGeeksHackingPortalApiEndpointsParticipantsHackathonChallengesListEndpoint(
+  { path: computed(() => ({ hackathonId: hackathonId.value })) },
+  { query: { enabled: computed(() => !!hackathonId.value), refetchInterval: 30_000 } },
+)
 const challenges = computed(() => [...(challengesData.value?.challenges ?? [])].reverse())
 
-// Prefetch all challenge details on load for instant display when selected
+// Prefetch every challenge's details so switching is instant
 const detailsQueries = useQueries({
   queries: computed(() =>
     challenges.value.map(challenge =>
-      geeksHackingPortalApiEndpointsParticipantsHackathonChallengesGetEndpointQueryOptions({ path: { hackathonId: hackathonId.value ?? '', challengeId: challenge.id ?? '' } }),
+      geeksHackingPortalApiEndpointsParticipantsHackathonChallengesGetEndpointQueryOptions({ path: { hackathonId: hackathonId.value, challengeId: challenge.id ?? '' } }),
     ),
   ),
 })
 
-// Track selected challenge and get its description from prefetched data
-const selectedIndex = useLocalStorage<number>('challenge-selected-index', 0, { serializer: { read: v => Number(v), write: v => String(v) } })
-const selectedDescription = computed(() =>
-  detailsQueries.value[selectedIndex.value]?.data?.description ?? null,
-)
-const selectedChallengeTitle = computed(() =>
-  challenges.value[selectedIndex.value]?.title ?? null,
-)
-
-// Sponsor colour gradients: [start, middle, end]
-const sponsorColours: Record<string, string[]> = {
-  'GovTech': ['#FFC1AA', '#FF5B84', '#FFC1AA'],
-  'Ahrefs': ['#B4E2FB', '#81CAF6', '#B4E2FB'],
-  'Interledger': ['#4BBC7D', '#7DFFA9', '#AAFFEE'],
-  'SP Group': ['#FFF3A0', '#FFD74B', '#FFF3A0'],
-}
-
-// Fallback colours by index
-const fallbackColours = [
-  ['#FFC1AA', '#FF5B84', '#FFC1AA'],
-  ['#B4E2FB', '#81CAF6', '#B4E2FB'],
-  ['#4BBC7D', '#7DFFA9', '#AAFFEE'],
-  ['#FFF3A0', '#FFD74B', '#FFF3A0'],
-]
-
-function getSponsorColours(challenge: { sponsor?: string | null, id?: string | null }, index: number) {
-  if (challenge.sponsor && sponsorColours[challenge.sponsor]) {
-    return sponsorColours[challenge.sponsor]
-  }
-  return fallbackColours[index % fallbackColours.length]
-}
-
-const sponsorLogos: Record<string, { src: string, maxHeight?: string }> = {
-  'GovTech': { src: '/logos/govtech-colored-logo.png' },
-  'Ahrefs': { src: '/logos/ahrefs-colored-logo.svg', maxHeight: '120px' },
-  'Interledger': { src: '/logos/Interledger-Foundation.png' },
-  'SP Group': { src: '/logos/SP_Group_Full_Colour_Logo_Horizontal_RGB.png' },
-}
-
-const selectedSponsorName = computed(() =>
-  challenges.value[selectedIndex.value]?.sponsor || null,
-)
-const selectedSponsorLogo = computed(() => {
-  if (!selectedSponsorName.value)
-    return null
-  return sponsorLogos[selectedSponsorName.value]?.src ?? null
-})
-const selectedSponsorLogoMaxHeight = computed(() => {
-  if (!selectedSponsorName.value)
-    return '200px'
-  return sponsorLogos[selectedSponsorName.value]?.maxHeight ?? '200px'
-})
-
-// Track card title heights for consistent sizing
-const titleHeights = ref<Map<number, number>>(new Map())
-const maxTitleHeight = computed(() => {
-  const heights = Array.from(titleHeights.value.values())
-  return heights.length > 0 ? Math.max(...heights) : 0
-})
-
-function onTitleMounted(index: number, height: number) {
-  titleHeights.value.set(index, height)
-  // Trigger reactivity
-  titleHeights.value = new Map(titleHeights.value)
-}
-
-// Mobile navigation with slide direction tracking
-const mobileIndex = ref(selectedIndex.value)
-
-// Auto-select challenge when loaded (restore from localStorage or default to first)
-watch(challenges, (val) => {
-  if (val.length === 0)
-    return
-  if (selectedIndex.value >= val.length) {
-    selectedIndex.value = 0
-  }
-  mobileIndex.value = selectedIndex.value
+// Remember the last challenge viewed
+const selectedId = useLocalStorage<string>('challenge-selected-id', '')
+watch(challenges, (list) => {
+  if (list.length && !list.some(c => c.id === selectedId.value))
+    selectedId.value = list[0]?.id ?? ''
 }, { immediate: true })
-const slideDirection = ref<'left' | 'right'>('right')
 
-function mobilePrev() {
-  if (challenges.value.length === 0)
-    return
-  slideDirection.value = 'left'
-  mobileIndex.value = (mobileIndex.value - 1 + challenges.value.length) % challenges.value.length
-  selectedIndex.value = mobileIndex.value
-}
-function mobileNext() {
-  if (challenges.value.length === 0)
-    return
-  slideDirection.value = 'right'
-  mobileIndex.value = (mobileIndex.value + 1) % challenges.value.length
-  selectedIndex.value = mobileIndex.value
+function descriptionOf(index: number) {
+  return detailsQueries.value[index]?.data?.description ?? challenges.value[index]?.description ?? ''
 }
 
-// Sync mobileIndex when selectedIndex changes (e.g. from desktop grid click)
-watch(selectedIndex, (val) => {
-  mobileIndex.value = val
-})
+const sponsorLogos: Record<string, string> = {
+  'GovTech': '/logos/govtech-colored-logo.png',
+  'Ahrefs': '/logos/ahrefs-colored-logo.svg',
+  'Interledger': '/logos/Interledger-Foundation.png',
+  'SP Group': '/logos/SP_Group_Full_Colour_Logo_Horizontal_RGB.png',
+}
+
+function teamLabel(count: number | undefined) {
+  const n = count ?? 0
+  return n === 1 ? '1 team' : `${n} teams`
+}
+
+const isWide = useMediaQuery('(min-width: 1024px)')
+
+// keep the selected challenge visible in the scrolling row on small screens
+watch([selectedId, () => challenges.value.length], async () => {
+  await nextTick()
+  document.querySelector<HTMLElement>('.challenges__tab[data-state=active]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}, { immediate: true })
 </script>
 
 <template>
-  <section>
-    <!-- Section header -->
-    <header class="h-18 flex items-center justify-center bg-linear-to-r from-[#ffc1aa] via-[#ff5b84] to-[#ffc1aa] border-y border-y-black" style="border-image: linear-gradient(to right, black, transparent) 1">
-      <h2 class="font-['Zalando_Sans_Expanded'] text-black text-center m-0 text-2xl">
-        CHALLENGES
-      </h2>
-    </header>
+  <section
+    class="w-full"
+    aria-label="Challenge statements"
+  >
+    <Empty
+      v-if="isLoading || !hackathonId"
+      role="status"
+      aria-live="polite"
+    >
+      <EmptyHeader>
+        <Spinner class="size-6" aria-hidden="true" />
+        <EmptyDescription class="font-semibold">
+          Loading challenges…
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <div v-if="isLoading">
-      Loading challenges...
-    </div>
+    <Alert
+      v-else-if="error"
+      variant="destructive"
+    >
+      <Icon name="material-symbols:error-rounded" aria-hidden="true" />
+      <AlertTitle>We couldn't load the challenges</AlertTitle>
+      <AlertDescription>Refresh the page to try again.</AlertDescription>
+    </Alert>
 
-    <div
+    <Empty
       v-else-if="challenges.length === 0"
-      class="flex flex-col items-center p-8 lg:py-16 lg:px-28 mx-auto lg:max-w-300"
+      class="border-dashed"
     >
-      <p class="font-['Raleway'] text-base lg:text-xl text-center">
-        Challenge statements will be released soon!
-      </p>
-    </div>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Icon name="material-symbols:flag-rounded" aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Challenge statements aren't out yet</EmptyTitle>
+        <EmptyDescription>They'll appear here once the organisers release them. Check back closer to the event.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
-    <div
+    <TabsRoot
       v-else
-      class="flex flex-col items-center p-8 lg:py-16 lg:px-28 mx-auto lg:max-w-300"
+      v-model="selectedId"
+      :orientation="isWide ? 'vertical' : 'horizontal'"
+      activation-mode="automatic"
+      class="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(260px,340px)_1fr] lg:items-start lg:gap-8"
     >
-      <!-- Challenge cards: single card with arrows on mobile -->
-      <div class="relative w-full max-w-sm mx-auto md:hidden">
-        <button
-          class="absolute left-2 top-1/2 -translate-y-1/2 z-10 size-9 flex items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm active:scale-95 transition-transform"
-          @click="mobilePrev"
+      <div class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-0">
+        <p class="m-0 text-gh-sm text-gh-muted">
+          {{ challenges.length }} challenge statements. Team counts update every 30 seconds.
+        </p>
+        <!-- a scrolling row of cards on small screens, a column on wide ones -->
+        <TabsList
+          variant="custom"
+          class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-1 pb-2 lg:m-0 lg:flex-col lg:overflow-visible lg:p-0"
+          aria-label="Challenges"
         >
-          <UIcon name="i-lucide-chevron-left" class="size-5" />
-        </button>
-        <div class="relative overflow-hidden p-1">
-          <Transition :name="`slide-${slideDirection}`" mode="out-in">
-            <PortalChallengesCard
-              v-if="challenges[mobileIndex]"
-              :key="mobileIndex"
-              :title="challenges[mobileIndex].sponsor || (challenges[mobileIndex].title ?? '')"
-              :team-count="challenges[mobileIndex].teamCount ?? 0"
-              :selected="true"
-              :colours="getSponsorColours(challenges[mobileIndex], mobileIndex)"
-              @select="selectedIndex = mobileIndex"
+          <TabsTrigger
+            v-for="challenge in challenges"
+            :key="challenge.id!"
+            :value="challenge.id!"
+            class="group flex flex-[0_0_min(260px,78%)] snap-start flex-col items-start gap-1.5 rounded-gh border-gh border-gh-line bg-gh-surface px-4 py-3.5 text-left font-normal text-gh-text transition-[background-color] duration-(--gh-dur-fast) ease-gh not-data-[state=active]:hover:bg-gh-ghost-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus data-[state=active]:border-gh-ink data-[state=active]:bg-gh-accent data-[state=active]:text-gh-on-accent lg:flex-none"
+          >
+            <span
+              v-if="challenge.sponsor"
+              class="text-[11px] font-bold tracking-gh-caps text-gh-muted uppercase group-data-[state=active]:text-gh-on-accent"
+            >{{ challenge.sponsor }}</span>
+            <span class="font-display text-base leading-[1.25] font-bold">{{ challenge.title }}</span>
+            <span class="inline-flex items-center gap-1 text-gh-sm font-semibold text-gh-muted group-data-[state=active]:text-gh-on-accent">
+              <Icon
+                name="material-symbols:groups-rounded"
+                aria-hidden="true"
+              />
+              {{ teamLabel(challenge.teamCount) }}
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent
+        v-for="(challenge, index) in challenges"
+        :key="challenge.id!"
+        :value="challenge.id!"
+        class="flex min-w-0 flex-col gap-6 rounded-gh-lg border-gh border-gh-line bg-gh-surface p-6 focus-visible:rounded-gh-lg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gh-focus"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4 border-gh-b border-gh-line-soft pb-5">
+          <div class="flex min-w-0 flex-col items-start gap-2">
+            <GLabelStrip
+              :label="`Challenge ${index + 1} of ${challenges.length}`"
+              size="sm"
             />
-          </Transition>
-        </div>
-        <button
-          class="absolute right-2 top-1/2 -translate-y-1/2 z-10 size-9 flex items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm active:scale-95 transition-transform"
-          @click="mobileNext"
-        >
-          <UIcon name="i-lucide-chevron-right" class="size-5" />
-        </button>
-      </div>
-      <div class="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-        <PortalChallengesCard
-          v-for="(challenge, index) in challenges"
-          :key="challenge.id!"
-          :title="challenge.sponsor || (challenge.title ?? '')"
-          :team-count="challenge.teamCount ?? 0"
-          :selected="selectedIndex === index"
-          :title-height="maxTitleHeight > 0 ? maxTitleHeight : undefined"
-          :colours="getSponsorColours(challenge, index)"
-          @select="selectedIndex = index"
-          @title-mounted="(height) => onTitleMounted(index, height)"
-        />
-      </div>
-
-      <!-- Challenge details -->
-      <div class="mt-8 lg:mt-16 w-full text-left flex flex-col-reverse md:flex-row gap-8">
-        <div class="flex-1 md:flex-[2] min-h-[320px] md:min-h-0 overflow-y-auto">
-          <h3
-            v-if="selectedChallengeTitle"
-            class="font-['Zalando_Sans_Expanded'] text-xl lg:text-[32px] font-bold mb-4"
+            <h2 class="m-0 font-display text-[clamp(24px,3vw,32px)] leading-[1.15] font-bold">
+              {{ challenge.title }}
+            </h2>
+            <p
+              v-if="challenge.sponsor"
+              class="m-0 text-sm font-semibold text-gh-muted"
+            >
+              Set by {{ challenge.sponsor }} · {{ teamLabel(challenge.teamCount) }}
+            </p>
+          </div>
+          <!-- logos are full colour: always on white -->
+          <div
+            v-if="challenge.sponsor && sponsorLogos[challenge.sponsor]"
+            class="grid h-20 w-40 flex-none place-items-center rounded-gh border-gh border-gh-line-soft bg-white px-3.5 py-2.5 [&_img]:max-h-full [&_img]:max-w-full [&_img]:object-contain"
           >
-            {{ selectedChallengeTitle }}
+            <img
+              :src="sponsorLogos[challenge.sponsor]"
+              :alt="challenge.sponsor"
+            >
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h3 class="m-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase">
+            Challenge statement
           </h3>
-          <p class="font-['Zalando_Sans_Expanded'] text-lg lg:text-2xl mb-2">
-            Challenge Statement
+          <p class="m-0 max-w-[70ch] text-base leading-[1.65] whitespace-pre-line">
+            {{ descriptionOf(index) || 'The full statement will be posted soon.' }}
           </p>
-          <p class="font-['Raleway'] text-base lg:text-xl whitespace-pre-line">
-            {{ selectedDescription ?? `Each sponsor has designed a unique challenge for this hackathon, reflecting their goals and areas of focus. Browse through the challenges to find the one that excites you the most or best matches your skills!
+        </div>
 
-The dashboard updates live. Feel free to use this dashboard to help you choose your challenge statement!` }}
+        <!-- the stored criteria is a rule the API checks on submit; only describe the ones we can put into words -->
+        <div
+          v-if="describeChallengeRule(challenge.selectionCriteriaStmt, true)"
+          class="flex flex-col gap-2"
+        >
+          <h3 class="m-0 text-xs font-bold tracking-gh-caps text-gh-muted uppercase">
+            Who can pick it
+          </h3>
+          <p class="m-0 max-w-[70ch] text-base leading-[1.65] whitespace-pre-line">
+            {{ describeChallengeRule(challenge.selectionCriteriaStmt, true) }}
           </p>
         </div>
-        <!-- Sponsor Logo -->
-        <div
-          v-if="selectedSponsorLogo"
-          class="flex items-center justify-center h-[120px] md:h-auto md:flex-1"
-        >
-          <img
-            :src="selectedSponsorLogo"
-            :alt="selectedSponsorName ?? 'Sponsor logo'"
-            class="max-w-full h-full md:h-auto object-contain"
-            :style="{ maxHeight: selectedSponsorLogoMaxHeight }"
-          >
-        </div>
-      </div>
-    </div>
+      </TabsContent>
+    </TabsRoot>
   </section>
 </template>
-
-<style scoped>
-.slide-right-enter-active,
-.slide-right-leave-active,
-.slide-left-enter-active,
-.slide-left-leave-active {
-  transition: transform 0.25s ease, opacity 0.25s ease;
-}
-
-.slide-right-enter-from {
-  transform: translateX(100%);
-  opacity: 0;
-}
-.slide-right-leave-to {
-  transform: translateX(-100%);
-  opacity: 0;
-}
-
-.slide-left-enter-from {
-  transform: translateX(-100%);
-  opacity: 0;
-}
-.slide-left-leave-to {
-  transform: translateX(100%);
-  opacity: 0;
-}
-</style>

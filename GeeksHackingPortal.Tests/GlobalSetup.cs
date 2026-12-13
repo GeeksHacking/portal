@@ -14,6 +14,8 @@ namespace GeeksHackingPortal.Tests;
 
 public class GlobalHooks
 {
+    public static string RoleClientId { get; } = $"role-test-{Guid.NewGuid():N}";
+    public static string VolunteerClientId { get; } = $"volunteer-test-{Guid.NewGuid():N}";
     public static DistributedApplication? App { get; private set; }
     public static ResourceNotificationService? NotificationService { get; private set; }
     public static HttpClient? ApiClient { get; private set; }
@@ -44,6 +46,10 @@ public class GlobalHooks
         {
             appHost.CreateResourceBuilder<ProjectResource>(resourceName).WithEnvironment("TZ", "Asia/Singapore");
         }
+
+        appHost.CreateResourceBuilder<ProjectResource>("api")
+            .WithEnvironment("OpenIddict__OrganizerRoleClients__0", RoleClientId)
+            .WithEnvironment("OpenIddict__OrganizerRoleClients__1", VolunteerClientId);
 
         appHost.Services.ConfigureHttpClientDefaults(clientBuilder =>
         {

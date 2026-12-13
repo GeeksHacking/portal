@@ -30,6 +30,36 @@ aspire run -d
 
 Visit the Aspire dashboard link after startup to open the web UI.
 
+## Hackathon organizer lookup
+
+Portal operators can allow a trusted OAuth application to read the signed-in
+user's organizer role for a hackathon. The list starts empty. Set
+`OpenIddict__OrganizerRoleClients__0` to the exact client ID and use subsequent
+indices for additional clients. Each approved client can query any hackathon
+ID for its own signed-in user.
+
+Request `openid roles` in the authorization code flow. Send the resulting
+user access token as a bearer token to
+`GET /connect/userinfo?hackathon_id=<uuid>`. The response includes the usual
+UserInfo claims and two extra fields.
+
+```json
+{
+  "sub": "fd7be927-120c-4fa8-8813-9bb13c2b15ed",
+  "hackathon_id": "69c27256-cfbe-4ace-9581-6e44cf830fec",
+  "organizer_role": "Volunteer"
+}
+```
+
+Check that `sub` matches the signed-in user and `hackathon_id` matches the
+configured event. Portal reads the membership on every lookup. Only explicit
+`Admin` and `Volunteer` memberships count. A missing membership or unknown
+hackathon returns `null`, including for Portal root users. Treat missing or
+unrecognized roles and failed requests as no organizer access.
+
+Omit `hackathon_id` for ordinary UserInfo. A malformed or repeated ID returns
+400. A valid token without the required scopes or client approval returns 403.
+
 ## Database migrations
 
 This repository includes a `GeeksHackingPortal.DbMigrator` tool to inspect and apply schema changes. Typical workflow:

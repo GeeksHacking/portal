@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Web;
 using GeeksHackingPortal.Tests.Data;
+using GeeksHackingPortal.Tests.Helpers;
 
 namespace GeeksHackingPortal.Tests.Endpoints.Oidc;
 
@@ -493,17 +494,105 @@ public class OAuthRedirectFlowSecurityTests
         await Assert.That(target!.Host).IsEqualTo("localhost");
     }
 
+    [Test]
+    public async Task UserInfo_OrganizerRoleRequiresAllowedClientAndRolesScope()
+    {
+        var allowed = await CreateApplicationAsync("Web", [RedirectUri], clientId: GlobalHooks.RoleClientId);
+        var other = await CreateApplicationAsync("Web", [RedirectUri]);
+        var hackathon = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
+        var query = $"?hackathon_id={hackathon.Id}";
+
+        var noScope = await UserTokenAsync(allowed, "openid profile");
+        var wrongClient = await UserTokenAsync(other, "openid roles");
+        foreach (var token in new[] { noScope, wrongClient })
+        {
+            var denied = await GetUserInfoAsync(token, query);
+            await Assert.That(denied.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+        }
+
+        var admin = await UserTokenAsync(allowed, "openid roles");
+        var ordinary = await ReadUserInfoAsync(admin, "");
+        await Assert.That(ordinary.TryGetProperty("organizer_role", out _)).IsFalse();
+        var membership = await ReadUserInfoAsync(admin, query);
+        await Assert.That(membership.GetProperty("hackathon_id").GetGuid()).IsEqualTo(hackathon.Id);
+        await Assert.That(membership.GetProperty("organizer_role").GetString()).IsEqualTo("Admin");
+        await Assert.That(membership.TryGetProperty("email", out _)).IsFalse();
+
+        foreach (var invalid in new[] { "?hackathon_id=bad", query + "&hackathon_id=" + hackathon.Id })
+        {
+            var response = await GetUserInfoAsync(admin, invalid);
+            await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        }
+    }
+
+    [Test]
+    public async Task UserInfo_ReflectsVolunteerInvitationOnlyForTheRequestedHackathon()
+    {
+        var allowed = await CreateApplicationAsync(
+            "Web", [RedirectUri], clientId: GlobalHooks.VolunteerClientId
+        );
+        var hackathon = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
+        var query = $"?hackathon_id={hackathon.Id}";
+        var otherEvent = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        await using var volunteer = new AuthenticatedNoRedirectHttpClientDataClass
+        {
+            GitHubLogin = $"volunteer-{suffix}",
+            GitHubId = Random.Shared.NextInt64(1000000, long.MaxValue),
+            Email = $"volunteer-{suffix}@example.com",
+        };
+        await volunteer.InitializeAsync();
+        var tokenForVolunteer = await UserTokenAsync(allowed, "openid roles", volunteer.HttpClient);
+        var before = await ReadUserInfoAsync(tokenForVolunteer, query);
+        await Assert.That(before.GetProperty("organizer_role").ValueKind).IsEqualTo(JsonValueKind.Null);
+
+        var invite = await AuthenticatedClient.HttpClient.PostAsJsonAsync(
+            $"/organizers/hackathons/{hackathon.Id}/organizers/invites",
+            new { Type = "Volunteer" }
+        );
+        var code = (await invite.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("code").GetString();
+        var acceptance = await volunteer.HttpClient.PostAsJsonAsync("/organizers/accept-invite", new { code });
+        acceptance.EnsureSuccessStatusCode();
+
+        var after = await ReadUserInfoAsync(tokenForVolunteer, query);
+        await Assert.That(after.GetProperty("organizer_role").GetString()).IsEqualTo("Volunteer");
+        var unrelated = await ReadUserInfoAsync(tokenForVolunteer, $"?hackathon_id={otherEvent.Id}");
+        await Assert.That(unrelated.GetProperty("organizer_role").ValueKind).IsEqualTo(JsonValueKind.Null);
+    }
+
+    private async Task<string> UserTokenAsync(OAuthApplication application, string scope, HttpClient? browser = null)
+    {
+        var pkce = CreatePkce();
+        var response = await (browser ?? AuthenticatedClient.HttpClient).GetAsync(
+            AuthorizeUrl(application.ClientId, RedirectUri, pkce.Challenge, scope: scope)
+        );
+        var code = await AssertRedirectedWithCodeAsync(response, RedirectUri);
+        var tokens = await RedeemCodeAsync(
+            application.ClientId, application.ClientSecret, code, RedirectUri, pkce.Verifier
+        );
+        return (await tokens.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("access_token").GetString()!;
+    }
+
+    private async Task<JsonElement> ReadUserInfoAsync(string token, string query)
+    {
+        var response = await GetUserInfoAsync(token, query);
+        return await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+    }
+
     private async Task<OAuthApplication> CreateApplicationAsync(
         string platform,
         string[] redirectUris,
-        string[]? postLogoutRedirectUris = null
+        string[]? postLogoutRedirectUris = null,
+        string? clientId = null
     )
     {
         var response = await AuthenticatedClient.HttpClient.PostAsJsonAsync(
             "/admin/oauth-applications",
             new
             {
-                ClientId = $"test-redirect-{Guid.NewGuid():N}",
+                ClientId = clientId ?? $"test-redirect-{Guid.NewGuid():N}",
                 DisplayName = "Redirect flow security test application",
                 Platform = platform,
                 RedirectUris = redirectUris,
@@ -554,9 +643,9 @@ public class OAuthRedirectFlowSecurityTests
         return AnonymousClient.HttpClient.PostAsync("/connect/token", new FormUrlEncodedContent(form));
     }
 
-    private Task<HttpResponseMessage> GetUserInfoAsync(string accessToken)
+    private Task<HttpResponseMessage> GetUserInfoAsync(string accessToken, string query = "")
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo" + query);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return AnonymousClient.HttpClient.SendAsync(request);
     }
@@ -565,14 +654,15 @@ public class OAuthRedirectFlowSecurityTests
         string clientId,
         string? redirectUri,
         string? codeChallenge,
-        string responseType = "code"
+        string responseType = "code",
+        string scope = "openid profile"
     ) =>
         WithQuery(
             "/connect/authorize",
             ("client_id", clientId),
             ("redirect_uri", redirectUri),
             ("response_type", responseType),
-            ("scope", "openid profile"),
+            ("scope", scope),
             ("state", State),
             ("nonce", "nonce-value"),
             ("code_challenge", codeChallenge),

@@ -33,6 +33,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
+const string RoleClientClaim = "portal_role_client";
 var startupStopwatch = Stopwatch.StartNew();
 var startupPhaseTimestamp = Stopwatch.GetTimestamp();
 LogStartupPhase("process-started", startupStopwatch, ref startupPhaseTimestamp);
@@ -591,6 +592,13 @@ app.MapMethods(
             identity.SetClaim(Claims.Email, user.Email);
             identity.SetClaim(Claims.EmailVerified, "true");
 
+            // Only a user authorization can bind a client to a role lookup. A client
+            // credentials token can also have a GUID subject.
+            if (request.HasScope(Scopes.OpenId) && request.HasScope(Scopes.Roles))
+            {
+                identity.SetClaim(RoleClientClaim, request.ClientId);
+            }
+
             var principal = new ClaimsPrincipal(identity);
             principal.SetScopes(request.GetScopes());
 
@@ -714,6 +722,28 @@ app.MapMethods(
                 return Results.Unauthorized();
             }
 
+            Guid? hackathonId = null;
+            if (httpContext.Request.Query.TryGetValue("hackathon_id", out var ids))
+            {
+                var clientId = result.Principal.GetClaim(RoleClientClaim);
+                var allowedClients = app.Configuration
+                    .GetSection("OpenIddict:OrganizerRoleClients")
+                    .Get<string[]>() ?? [];
+                if (!result.Principal.HasScope(Scopes.Roles)
+                    || string.IsNullOrEmpty(clientId)
+                    || !allowedClients.Contains(clientId, StringComparer.Ordinal))
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                if (ids.Count != 1 || !Guid.TryParseExact(ids[0], "D", out var id) || id == Guid.Empty)
+                {
+                    return Results.BadRequest(new { error = "invalid_request" });
+                }
+
+                hackathonId = id;
+            }
+
             var claims = new Dictionary<string, object?> { [Claims.Subject] = subject };
 
             if (Guid.TryParse(subject, out var userId))
@@ -721,6 +751,16 @@ app.MapMethods(
                 var user = await sql.Queryable<User>().Where(u => u.Id == userId).FirstAsync();
                 if (user is not null)
                 {
+                    if (hackathonId is Guid eventId)
+                    {
+                        // Only explicit membership counts, even for Portal root users.
+                        var organizer = await sql.Queryable<Organizer>()
+                            .Where(o => o.UserId == userId && o.HackathonId == eventId)
+                            .FirstAsync(httpContext.RequestAborted);
+                        claims["hackathon_id"] = eventId;
+                        claims["organizer_role"] = organizer?.Type.ToString();
+                    }
+
                     if (result.Principal.HasScope(Scopes.Profile))
                     {
                         claims[Claims.Name] = user.Name;

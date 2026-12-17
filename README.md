@@ -30,6 +30,36 @@ aspire run -d
 
 Visit the Aspire dashboard link after startup to open the web UI.
 
+## Event organizer roles in UserInfo
+
+Portal operators can allow trusted OAuth clients to read all the signed-in
+user's event organizer memberships. The allowlist starts empty. Set
+`OpenIddict__OrganizerRoleClients__0` to the exact client ID and use subsequent
+indices for additional clients.
+
+Request `openid roles` in the authorization code flow and send the user access
+token to `GET /connect/userinfo` as a bearer token. Approved clients receive
+an additional `organizer_roles` array.
+
+```json
+{
+  "sub": "fd7be927-120c-4fa8-8813-9bb13c2b15ed",
+  "organizer_roles": [
+    { "event_id": "69c27256-cfbe-4ace-9581-6e44cf830fec", "role": "Volunteer" },
+    { "event_id": "f409a547-7884-43b3-8462-232ab23063a0", "role": "Admin" }
+  ]
+}
+```
+
+Portal reads current memberships on each request. An empty array means the
+user has no explicit memberships. Portal root access alone grants no event
+role. Clients without approval or the required scopes receive the usual
+UserInfo response without `organizer_roles`.
+
+Verify that `sub` matches the signed-in user. Grant organizer access only
+for a matching `event_id` with a recognized role (`Admin` or `Volunteer`).
+Deny organizer access if the request fails or the field is missing.
+
 ## Database migrations
 
 This repository includes a `GeeksHackingPortal.DbMigrator` tool to inspect and apply schema changes. Typical workflow:

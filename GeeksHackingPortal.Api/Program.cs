@@ -33,6 +33,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
+const string RoleClientClaim = "portal_role_client";
 var startupStopwatch = Stopwatch.StartNew();
 var startupPhaseTimestamp = Stopwatch.GetTimestamp();
 LogStartupPhase("process-started", startupStopwatch, ref startupPhaseTimestamp);
@@ -591,6 +592,13 @@ app.MapMethods(
             identity.SetClaim(Claims.Email, user.Email);
             identity.SetClaim(Claims.EmailVerified, "true");
 
+            // Only a user authorization can bind a client to a role lookup. A client
+            // credentials token can also have a GUID subject.
+            if (request.HasScope(Scopes.OpenId) && request.HasScope(Scopes.Roles))
+            {
+                identity.SetClaim(RoleClientClaim, request.ClientId);
+            }
+
             var principal = new ClaimsPrincipal(identity);
             principal.SetScopes(request.GetScopes());
 
@@ -721,6 +729,24 @@ app.MapMethods(
                 var user = await sql.Queryable<User>().Where(u => u.Id == userId).FirstAsync();
                 if (user is not null)
                 {
+                    var clientId = result.Principal.GetClaim(RoleClientClaim);
+                    if (result.Principal.HasScope(Scopes.Roles)
+                        && !string.IsNullOrEmpty(clientId)
+                        && app.Configuration.GetSection("OpenIddict:OrganizerRoleClients")
+                            .Get<string[]>()?.Contains(clientId, StringComparer.Ordinal) == true)
+                    {
+                        // Only explicit memberships count, even for Portal root users.
+                        var memberships = await sql.Queryable<Organizer>()
+                            .Where(o => o.UserId == userId)
+                            .Select(o => new { o.HackathonId, o.Type })
+                            .ToListAsync(httpContext.RequestAborted);
+                        claims["organizer_roles"] = memberships.Select(o => new
+                        {
+                            event_id = o.HackathonId,
+                            role = o.Type.ToString(),
+                        });
+                    }
+
                     if (result.Principal.HasScope(Scopes.Profile))
                     {
                         claims[Claims.Name] = user.Name;

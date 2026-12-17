@@ -722,28 +722,6 @@ app.MapMethods(
                 return Results.Unauthorized();
             }
 
-            Guid? hackathonId = null;
-            if (httpContext.Request.Query.TryGetValue("hackathon_id", out var ids))
-            {
-                var clientId = result.Principal.GetClaim(RoleClientClaim);
-                var allowedClients = app.Configuration
-                    .GetSection("OpenIddict:OrganizerRoleClients")
-                    .Get<string[]>() ?? [];
-                if (!result.Principal.HasScope(Scopes.Roles)
-                    || string.IsNullOrEmpty(clientId)
-                    || !allowedClients.Contains(clientId, StringComparer.Ordinal))
-                {
-                    return Results.StatusCode(StatusCodes.Status403Forbidden);
-                }
-
-                if (ids.Count != 1 || !Guid.TryParseExact(ids[0], "D", out var id) || id == Guid.Empty)
-                {
-                    return Results.BadRequest(new { error = "invalid_request" });
-                }
-
-                hackathonId = id;
-            }
-
             var claims = new Dictionary<string, object?> { [Claims.Subject] = subject };
 
             if (Guid.TryParse(subject, out var userId))
@@ -751,14 +729,22 @@ app.MapMethods(
                 var user = await sql.Queryable<User>().Where(u => u.Id == userId).FirstAsync();
                 if (user is not null)
                 {
-                    if (hackathonId is Guid eventId)
+                    var clientId = result.Principal.GetClaim(RoleClientClaim);
+                    if (result.Principal.HasScope(Scopes.Roles)
+                        && !string.IsNullOrEmpty(clientId)
+                        && app.Configuration.GetSection("OpenIddict:OrganizerRoleClients")
+                            .Get<string[]>()?.Contains(clientId, StringComparer.Ordinal) == true)
                     {
-                        // Only explicit membership counts, even for Portal root users.
-                        var organizer = await sql.Queryable<Organizer>()
-                            .Where(o => o.UserId == userId && o.HackathonId == eventId)
-                            .FirstAsync(httpContext.RequestAborted);
-                        claims["hackathon_id"] = eventId;
-                        claims["organizer_role"] = organizer?.Type.ToString();
+                        // Only explicit memberships count, even for Portal root users.
+                        var memberships = await sql.Queryable<Organizer>()
+                            .Where(o => o.UserId == userId)
+                            .Select(o => new { o.HackathonId, o.Type })
+                            .ToListAsync(httpContext.RequestAborted);
+                        claims["organizer_roles"] = memberships.Select(o => new
+                        {
+                            event_id = o.HackathonId,
+                            role = o.Type.ToString(),
+                        });
                     }
 
                     if (result.Principal.HasScope(Scopes.Profile))

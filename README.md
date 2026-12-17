@@ -30,35 +30,35 @@ aspire run -d
 
 Visit the Aspire dashboard link after startup to open the web UI.
 
-## Hackathon organizer lookup
+## Event organizer roles in UserInfo
 
-Portal operators can allow a trusted OAuth application to read the signed-in
-user's organizer role for a hackathon. The list starts empty. Set
+Portal operators can allow trusted OAuth clients to read all the signed-in
+user's event organizer memberships. The allowlist starts empty. Set
 `OpenIddict__OrganizerRoleClients__0` to the exact client ID and use subsequent
-indices for additional clients. Each approved client can query any hackathon
-ID for its own signed-in user.
+indices for additional clients.
 
-Request `openid roles` in the authorization code flow. Send the resulting
-user access token as a bearer token to
-`GET /connect/userinfo?hackathon_id=<uuid>`. The response includes the usual
-UserInfo claims and two extra fields.
+Request `openid roles` in the authorization code flow and send the user access
+token to `GET /connect/userinfo` as a bearer token. Approved clients receive
+an additional `organizer_roles` array.
 
 ```json
 {
   "sub": "fd7be927-120c-4fa8-8813-9bb13c2b15ed",
-  "hackathon_id": "69c27256-cfbe-4ace-9581-6e44cf830fec",
-  "organizer_role": "Volunteer"
+  "organizer_roles": [
+    { "event_id": "69c27256-cfbe-4ace-9581-6e44cf830fec", "role": "Volunteer" },
+    { "event_id": "f409a547-7884-43b3-8462-232ab23063a0", "role": "Admin" }
+  ]
 }
 ```
 
-Check that `sub` matches the signed-in user and `hackathon_id` matches the
-configured event. Portal reads the membership on every lookup. Only explicit
-`Admin` and `Volunteer` memberships count. A missing membership or unknown
-hackathon returns `null`, including for Portal root users. Treat missing or
-unrecognized roles and failed requests as no organizer access.
+Portal reads current memberships on each request. An empty array means the
+user has no explicit memberships. Portal root access alone grants no event
+role. Clients without approval or the required scopes receive the usual
+UserInfo response without `organizer_roles`.
 
-Omit `hackathon_id` for ordinary UserInfo. A malformed or repeated ID returns
-400. A valid token without the required scopes or client approval returns 403.
+Verify that `sub` matches the signed-in user. Grant organizer access only
+for a matching `event_id` with a recognized role (`Admin` or `Volunteer`).
+Deny organizer access if the request fails or the field is missing.
 
 ## Database migrations
 

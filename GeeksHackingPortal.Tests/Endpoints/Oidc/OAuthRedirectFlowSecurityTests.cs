@@ -499,41 +499,36 @@ public class OAuthRedirectFlowSecurityTests
     {
         var allowed = await CreateApplicationAsync("Web", [RedirectUri], clientId: GlobalHooks.RoleClientId);
         var other = await CreateApplicationAsync("Web", [RedirectUri]);
-        var hackathon = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
-        var query = $"?hackathon_id={hackathon.Id}";
+        var firstEvent = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
+        var secondEvent = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
 
         var noScope = await UserTokenAsync(allowed, "openid profile");
         var wrongClient = await UserTokenAsync(other, "openid roles");
         foreach (var token in new[] { noScope, wrongClient })
         {
-            var denied = await GetUserInfoAsync(token, query);
-            await Assert.That(denied.StatusCode).IsEqualTo(HttpStatusCode.Forbidden);
+            var ordinary = await ReadUserInfoAsync(token);
+            await Assert.That(ordinary.TryGetProperty("sub", out _)).IsTrue();
+            await Assert.That(ordinary.TryGetProperty("organizer_roles", out _)).IsFalse();
         }
 
         var admin = await UserTokenAsync(allowed, "openid roles");
-        var ordinary = await ReadUserInfoAsync(admin, "");
-        await Assert.That(ordinary.TryGetProperty("organizer_role", out _)).IsFalse();
-        var membership = await ReadUserInfoAsync(admin, query);
-        await Assert.That(membership.GetProperty("hackathon_id").GetGuid()).IsEqualTo(hackathon.Id);
-        await Assert.That(membership.GetProperty("organizer_role").GetString()).IsEqualTo("Admin");
-        await Assert.That(membership.TryGetProperty("email", out _)).IsFalse();
-
-        foreach (var invalid in new[] { "?hackathon_id=bad", query + "&hackathon_id=" + hackathon.Id })
+        var info = await ReadUserInfoAsync(admin);
+        await Assert.That(info.TryGetProperty("email", out _)).IsFalse();
+        var memberships = info.GetProperty("organizer_roles").EnumerateArray().ToArray();
+        foreach (var id in new[] { firstEvent.Id, secondEvent.Id })
         {
-            var response = await GetUserInfoAsync(admin, invalid);
-            await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+            var membership = memberships.Single(m => m.GetProperty("event_id").GetGuid() == id);
+            await Assert.That(membership.GetProperty("role").GetString()).IsEqualTo("Admin");
         }
     }
 
     [Test]
-    public async Task UserInfo_ReflectsVolunteerInvitationOnlyForTheRequestedHackathon()
+    public async Task UserInfo_ReflectsOnlyTheSignedInUsersCurrentEventMemberships()
     {
         var allowed = await CreateApplicationAsync(
             "Web", [RedirectUri], clientId: GlobalHooks.VolunteerClientId
         );
-        var hackathon = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
-        var query = $"?hackathon_id={hackathon.Id}";
-        var otherEvent = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
+        var eventData = await TestDataHelper.CreateHackathonAsync(AuthenticatedClient.HttpClient);
         var suffix = Guid.NewGuid().ToString("N")[..8];
         await using var volunteer = new AuthenticatedNoRedirectHttpClientDataClass
         {
@@ -543,11 +538,11 @@ public class OAuthRedirectFlowSecurityTests
         };
         await volunteer.InitializeAsync();
         var tokenForVolunteer = await UserTokenAsync(allowed, "openid roles", volunteer.HttpClient);
-        var before = await ReadUserInfoAsync(tokenForVolunteer, query);
-        await Assert.That(before.GetProperty("organizer_role").ValueKind).IsEqualTo(JsonValueKind.Null);
+        var before = await ReadUserInfoAsync(tokenForVolunteer);
+        await Assert.That(before.GetProperty("organizer_roles").GetArrayLength()).IsEqualTo(0);
 
         var invite = await AuthenticatedClient.HttpClient.PostAsJsonAsync(
-            $"/organizers/hackathons/{hackathon.Id}/organizers/invites",
+            $"/organizers/hackathons/{eventData.Id}/organizers/invites",
             new { Type = "Volunteer" }
         );
         var code = (await invite.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>())
@@ -555,10 +550,10 @@ public class OAuthRedirectFlowSecurityTests
         var acceptance = await volunteer.HttpClient.PostAsJsonAsync("/organizers/accept-invite", new { code });
         acceptance.EnsureSuccessStatusCode();
 
-        var after = await ReadUserInfoAsync(tokenForVolunteer, query);
-        await Assert.That(after.GetProperty("organizer_role").GetString()).IsEqualTo("Volunteer");
-        var unrelated = await ReadUserInfoAsync(tokenForVolunteer, $"?hackathon_id={otherEvent.Id}");
-        await Assert.That(unrelated.GetProperty("organizer_role").ValueKind).IsEqualTo(JsonValueKind.Null);
+        var after = await ReadUserInfoAsync(tokenForVolunteer);
+        var membership = after.GetProperty("organizer_roles").EnumerateArray().Single();
+        await Assert.That(membership.GetProperty("event_id").GetGuid()).IsEqualTo(eventData.Id);
+        await Assert.That(membership.GetProperty("role").GetString()).IsEqualTo("Volunteer");
     }
 
     private async Task<string> UserTokenAsync(OAuthApplication application, string scope, HttpClient? browser = null)
@@ -575,9 +570,9 @@ public class OAuthRedirectFlowSecurityTests
             .GetProperty("access_token").GetString()!;
     }
 
-    private async Task<JsonElement> ReadUserInfoAsync(string token, string query)
+    private async Task<JsonElement> ReadUserInfoAsync(string token)
     {
-        var response = await GetUserInfoAsync(token, query);
+        var response = await GetUserInfoAsync(token);
         return await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
     }
 
@@ -643,9 +638,9 @@ public class OAuthRedirectFlowSecurityTests
         return AnonymousClient.HttpClient.PostAsync("/connect/token", new FormUrlEncodedContent(form));
     }
 
-    private Task<HttpResponseMessage> GetUserInfoAsync(string accessToken, string query = "")
+    private Task<HttpResponseMessage> GetUserInfoAsync(string accessToken)
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo" + query);
+        var request = new HttpRequestMessage(HttpMethod.Get, "/connect/userinfo");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return AnonymousClient.HttpClient.SendAsync(request);
     }

@@ -50,6 +50,10 @@ dotnet run --project GeeksHackingPortal.DbMigrator -- apply --seed-development-t
 
 `apply` will stop on potentially destructive changes unless `--allow-destructive` is specified.
 
+## GeekyKey NFC ownership
+
+See the [service API and deployment checklist](docs/nfc-ownership.md) for client registration, schema changes and rollout decisions.
+
 ## Dates and times
 
 - The database stores every timestamp as UTC, and the API returns every timestamp as UTC (ISO 8601, e.g. `2026-03-07T01:00:00Z`), regardless of the host's `TZ`.

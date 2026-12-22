@@ -33,6 +33,18 @@ public class ApplyCommand(
             seedDevelopmentTemplate
         );
 
+        // A legacy row has no source for its UID or claim time. MySQL can silently
+        // populate new NOT NULL columns with defaults, even on a single-row table.
+        if (sql.DbMaintenance.IsAnyTable(nameof(NfcTag), false)
+            && (!sql.DbMaintenance.IsAnyColumn(nameof(NfcTag), nameof(NfcTag.Uid), false)
+                || !sql.DbMaintenance.IsAnyColumn(nameof(NfcTag), nameof(NfcTag.ClaimedAt), false))
+            && sql.Queryable<NfcTag>().Any())
+        {
+            throw new InvalidOperationException(
+                "NfcTag contains legacy rows without ownership data. Review them before applying the schema."
+            );
+        }
+
         logger.LogInformation("Applying pending OpenIddict database migrations.");
         await openIddictDbContext.Database.MigrateAsync(cancellationToken);
         logger.LogInformation("OpenIddict database migrations were applied.");
@@ -66,6 +78,19 @@ public class ApplyCommand(
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        // SqlSugar's column diff can be clean even when a partial migration left
+        // out the unique key that serializes claims. A composite key is insufficient.
+        var uniqueUid = sql.Ado.GetInt("""
+            SELECT COUNT(*) FROM (
+                SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'NfcTag' AND NON_UNIQUE = 0
+                GROUP BY INDEX_NAME
+                HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'Uid' AND MAX(SUB_PART) IS NULL
+            ) AS uid_keys
+            """);
+        if (uniqueUid == 0)
+            throw new InvalidOperationException("NfcTag requires a unique index on the full Uid column.");
+
         BackfillActivities(sql, logger, cancellationToken);
 
         if (seedDevelopmentTemplate)

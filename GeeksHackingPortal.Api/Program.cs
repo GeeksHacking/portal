@@ -1,4 +1,5 @@
 using GeeksHackingPortal.Api.Endpoints.Auth;
+using GeeksHackingPortal.Api.Endpoints.Nfc;
 using FastEndpoints;
 using FastEndpoints.Security;
 using FastEndpoints.Swagger;
@@ -226,7 +227,7 @@ builder
         options.AllowClientCredentialsFlow();
         options.AllowRefreshTokenFlow();
 
-        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles);
+        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, NfcOwnership.Scope);
 
         // Register stable signing and encryption credentials in production so
         // authorization codes can be redeemed across Cloud Run instances.
@@ -252,6 +253,14 @@ builder
             .EnableEndSessionEndpointPassthrough()
             .EnableTokenEndpointPassthrough()
             .EnableUserInfoEndpointPassthrough();
+    })
+    .AddValidation(options =>
+    {
+        options.UseLocalServer();
+        options.AddAudiences(NfcOwnership.Audience);
+        options.UseAspNetCore()
+            .DisableAccessTokenExtractionFromBodyForm()
+            .DisableAccessTokenExtractionFromQueryString();
     });
 
 builder.Services.PostConfigure<OpenIddict.Client.AspNetCore.OpenIddictClientAspNetCoreOptions>(options =>
@@ -653,6 +662,10 @@ app.MapPost(
 
                 var principal = new ClaimsPrincipal(identity);
                 principal.SetScopes(request.GetScopes());
+                if (clientId == NfcOwnership.ClientId && principal.HasScope(NfcOwnership.Scope))
+                {
+                    principal.SetResources(NfcOwnership.Audience);
+                }
 
                 return Results.SignIn(
                     principal,
@@ -760,6 +773,8 @@ app.MapMethods(
     )
     .AllowAnonymous()
     .ExcludeFromDescription();
+
+app.MapNfcOwnership();
 
 app.UseFastEndpoints(c =>
 {

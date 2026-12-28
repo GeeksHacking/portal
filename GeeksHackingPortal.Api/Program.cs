@@ -226,7 +226,7 @@ builder
         options.AllowClientCredentialsFlow();
         options.AllowRefreshTokenFlow();
 
-        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles);
+        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, AttendanceUserInfo.Scope);
 
         // Register stable signing and encryption credentials in production so
         // authorization codes can be redeemed across Cloud Run instances.
@@ -584,6 +584,12 @@ app.MapMethods(
                 Claims.Role
             );
 
+            // Bind only user authorizations. A client credentials subject can also be a GUID.
+            if (request.HasScope(Scopes.OpenId) && request.HasScope(AttendanceUserInfo.Scope))
+            {
+                identity.SetClaim(AttendanceUserInfo.ClientClaim, request.ClientId);
+            }
+
             identity.SetClaim(Claims.Subject, user.Id.ToString());
             identity.SetClaim(Claims.Name, user.Name);
             identity.SetClaim(Claims.GivenName, user.FirstName);
@@ -726,6 +732,13 @@ app.MapMethods(
                         claims[Claims.Name] = user.Name;
                         claims[Claims.GivenName] = user.FirstName;
                         claims[Claims.FamilyName] = user.LastName;
+                    }
+
+                    if (AttendanceUserInfo.IsApproved(result.Principal, app.Configuration))
+                    {
+                        claims["attended_events"] = await AttendanceUserInfo.ReadAsync(
+                            sql, userId, httpContext.RequestAborted
+                        );
                     }
 
                     if (result.Principal.HasScope(Scopes.Email))

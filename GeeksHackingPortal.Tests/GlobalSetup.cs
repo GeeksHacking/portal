@@ -19,6 +19,8 @@ public class GlobalHooks
     public static HttpClient? ApiClient { get; private set; }
     public static ServerLogCollector? ServerLogs { get; private set; }
 
+    public static string AttendanceClientId { get; } = $"attendance-test-{Guid.NewGuid():N}";
+
     [Before(TestSession)]
     public static async Task SetUp()
     {
@@ -37,6 +39,9 @@ public class GlobalHooks
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<GeeksHackingPortal_AppHost>([
             "UseVolumes=false", // We do not want DB data to be persisted and conflict with local development data
         ]);
+
+        appHost.CreateResourceBuilder<ProjectResource>("api")
+            .WithEnvironment("OpenIddict__AttendanceClients__0", AttendanceClientId);
 
         // Production runs with a non-UTC host time zone. Mirror it so that timestamps are verified to be stored
         // and returned in UTC regardless of the host's local time zone.

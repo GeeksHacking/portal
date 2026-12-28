@@ -1,3 +1,4 @@
+using GeeksHackingPortal.Api.Services;
 using System.Security.Cryptography;
 using System.Text.Json;
 using OpenIddict.Abstractions;
@@ -57,6 +58,7 @@ public static class OAuthApplicationMapper
                 Permissions.Scopes.Email,
                 Permissions.Scopes.Profile,
                 Permissions.Scopes.Roles,
+                Permissions.Prefixes.Scope + AttendanceUserInfo.Scope,
             ]
         );
 

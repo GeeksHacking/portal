@@ -31,6 +31,89 @@ public class OAuthRedirectFlowSecurityTests
 
     private readonly List<string> _createdApplicationIds = [];
 
+    [Test]
+    public async Task UserInfo_AttendanceRequiresApprovalAndScopeAndTracksOnlySubjectVisits()
+    {
+        var allowed = await CreateApplicationAsync("Web", [RedirectUri], clientId: GlobalHooks.AttendanceClientId);
+        var other = await CreateApplicationAsync("Web", [RedirectUri]);
+        var organizer = AuthenticatedClient.HttpClient;
+        var activity = await Helpers.TestDataHelper.CreateHackathonAsync(organizer);
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        await using var attendee = new AuthenticatedNoRedirectHttpClientDataClass
+        {
+            GitHubLogin = $"attendee-{suffix}",
+            GitHubId = Random.Shared.NextInt64(1000000, long.MaxValue),
+            Email = $"attendee-{suffix}@example.com",
+        };
+        await attendee.InitializeAsync();
+        var browser = attendee.HttpClient;
+        var user = await browser.GetFromJsonAsync<JsonElement>("/auth/whoami");
+        var userId = user.GetProperty("id").GetGuid();
+
+        async Task<string> SignIn(OAuthApplication app, string scope, HttpClient client)
+        {
+            var pkce = CreatePkce();
+            var response = await client.GetAsync(
+                AuthorizeUrl(app.ClientId, RedirectUri, pkce.Challenge, scope: scope)
+            );
+            var code = await AssertRedirectedWithCodeAsync(response, RedirectUri);
+            var tokens = await RedeemCodeAsync(app.ClientId, app.ClientSecret, code, RedirectUri, pkce.Verifier);
+            return (await tokens.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("access_token").GetString()!;
+        }
+
+        async Task<JsonElement> Info(string token)
+        {
+            var response = await GetUserInfoAsync(token);
+            return await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+        }
+
+        var token = await SignIn(allowed, "openid attendance", browser);
+        var participantPath = $"/participants/hackathons/{activity.Id}";
+        var venue = $"/organizers/hackathons/{activity.Id}/participants/{userId}/venue";
+        (await browser.PostAsync($"{participantPath}/join", null)).EnsureSuccessStatusCode();
+        var registered = await Info(token);
+        await Assert.That(registered.GetProperty("sub").GetGuid()).IsEqualTo(userId);
+        await Assert.That(registered.GetProperty("attended_events").GetArrayLength()).IsEqualTo(0);
+
+        (await organizer.PostAsJsonAsync($"{venue}/check-in", new { })).EnsureSuccessStatusCode();
+        (await browser.PostAsJsonAsync($"{participantPath}/venue/check-out", new { })).EnsureSuccessStatusCode();
+        var history = await organizer.GetFromJsonAsync<JsonElement>($"{venue}/history");
+        var first = history.GetProperty("history")[0].GetProperty("checkInTime").GetDateTimeOffset();
+
+        async Task AssertFirstVisit(string accessToken)
+        {
+            var info = await Info(accessToken);
+            await Assert.That(info.EnumerateObject().Count()).IsEqualTo(2);
+            var visit = info.GetProperty("attended_events").EnumerateArray().Single();
+            await Assert.That(visit.EnumerateObject().Count()).IsEqualTo(2);
+            await Assert.That(visit.GetProperty("event_id").GetGuid()).IsEqualTo(activity.Id);
+            var time = visit.GetProperty("first_checked_in_at").GetDateTimeOffset();
+            await Assert.That(time.Offset).IsEqualTo(TimeSpan.Zero);
+            await Assert.That(time).IsEqualTo(first);
+        }
+
+        await AssertFirstVisit(token);
+        (await organizer.PostAsJsonAsync($"{venue}/check-in", new { })).EnsureSuccessStatusCode();
+        await AssertFirstVisit(token);
+        await AssertFirstVisit(await SignIn(allowed, "openid attendance roles", browser));
+
+        foreach (var denied in new[]
+        {
+            await SignIn(allowed, "openid roles", browser),
+            await SignIn(other, "openid attendance", browser),
+            await SignIn(allowed, "attendance", browser),
+        })
+        {
+            var info = await Info(denied);
+            await Assert.That(info.TryGetProperty("attended_events", out _)).IsFalse();
+        }
+
+        var organizerInfo = await Info(await SignIn(allowed, "openid attendance", organizer));
+        await Assert.That(organizerInfo.GetProperty("attended_events").EnumerateArray()
+            .Any(e => e.GetProperty("event_id").GetGuid() == activity.Id)).IsFalse();
+    }
+
     [After(Test)]
     public async Task DeleteCreatedApplications()
     {
@@ -496,14 +579,15 @@ public class OAuthRedirectFlowSecurityTests
     private async Task<OAuthApplication> CreateApplicationAsync(
         string platform,
         string[] redirectUris,
-        string[]? postLogoutRedirectUris = null
+        string[]? postLogoutRedirectUris = null,
+        string? clientId = null
     )
     {
         var response = await AuthenticatedClient.HttpClient.PostAsJsonAsync(
             "/admin/oauth-applications",
             new
             {
-                ClientId = $"test-redirect-{Guid.NewGuid():N}",
+                ClientId = clientId ?? $"test-redirect-{Guid.NewGuid():N}",
                 DisplayName = "Redirect flow security test application",
                 Platform = platform,
                 RedirectUris = redirectUris,
@@ -565,14 +649,15 @@ public class OAuthRedirectFlowSecurityTests
         string clientId,
         string? redirectUri,
         string? codeChallenge,
-        string responseType = "code"
+        string responseType = "code",
+        string scope = "openid profile"
     ) =>
         WithQuery(
             "/connect/authorize",
             ("client_id", clientId),
             ("redirect_uri", redirectUri),
             ("response_type", responseType),
-            ("scope", "openid profile"),
+            ("scope", scope),
             ("state", State),
             ("nonce", "nonce-value"),
             ("code_challenge", codeChallenge),

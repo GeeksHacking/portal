@@ -17,6 +17,9 @@ public class NfcTag
     [SugarColumn(ColumnDataType = "datetime(6)")]
     public DateTimeOffset ClaimedAt { get; set; }
 
+    [SugarColumn(ColumnDataType = "datetime(6)", IsNullable = true)]
+    public DateTimeOffset? VerifiedFrom { get; set; }
+
     [Navigate(NavigateType.ManyToOne, nameof(UserId))]
     public User User { get; set; } = null!;
 }

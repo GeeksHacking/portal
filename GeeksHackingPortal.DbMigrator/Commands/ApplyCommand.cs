@@ -91,6 +91,13 @@ public class ApplyCommand(
         if (uniqueUid == 0)
             throw new InvalidOperationException("NfcTag requires a unique index on the full Uid column.");
 
+        // Older writers timestamped before acquiring the UID lock. Establish a
+        // conservative lower bound at cutover without changing their public timestamp.
+        sql.Ado.ExecuteCommand("""
+            UPDATE NfcTag SET VerifiedFrom = UTC_TIMESTAMP(6)
+            WHERE VerifiedFrom IS NULL AND ClaimedAt <= UTC_TIMESTAMP(6)
+            """);
+
         BackfillActivities(sql, logger, cancellationToken);
 
         if (seedDevelopmentTemplate)

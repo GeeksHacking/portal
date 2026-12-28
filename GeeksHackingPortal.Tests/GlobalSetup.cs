@@ -45,6 +45,8 @@ public class GlobalHooks
             appHost.CreateResourceBuilder<ProjectResource>(resourceName).WithEnvironment("TZ", "Asia/Singapore");
         }
 
+        appHost.CreateResourceBuilder<ProjectResource>("api").WithEnvironment("Nfc__RetentionDays", "7");
+
         appHost.Services.ConfigureHttpClientDefaults(clientBuilder =>
         {
             clientBuilder.ConfigurePrimaryHttpMessageHandler(() =>

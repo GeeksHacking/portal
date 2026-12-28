@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using GeeksHackingPortal.Api.Entities;
 using GeeksHackingPortal.Api.Extensions;
@@ -29,6 +30,7 @@ public static class NfcOwnership
         });
 
         group.MapPost("/owners", Owners);
+        group.MapPost("/owners-at", OwnersAt);
         group.MapPost("/tokens/{uid}/claim", Claim);
         group.MapPost("/tokens/{uid}/release", Release);
         group.MapGet("/users/{userId}/tokens", Tokens);
@@ -58,6 +60,86 @@ public static class NfcOwnership
         return Results.Ok(new { owners });
     }
 
+    public record Point(string Uid, string At);
+    public record HistoricalRequest(Point[] Lookups);
+
+    private static async Task<IResult> OwnersAt(
+        HistoricalRequest request, NfcHistory history, ISqlSugarClient sql, CancellationToken ct
+    )
+    {
+        if (request.Lookups is not { Length: <= 500 } points)
+            return Results.BadRequest();
+
+        var times = new DateTime[points.Length];
+        for (var i = 0; i < points.Length; i++)
+        {
+            if (points[i] is not { } point || !ValidUid(point.Uid)
+                || point.At is null || point.At.EndsWith(".Z", StringComparison.Ordinal)
+                || !DateTime.TryParseExact(point.At, ["yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'"],
+                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out times[i]) || times[i].Year < 1000 || times[i].Ticks % 10 != 0)
+                return Results.BadRequest();
+        }
+
+        if (history.RetentionDays is not int days)
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        if (points.Length == 0)
+            return Results.Ok(new { owners = Array.Empty<object>() });
+
+        // Sample before locking. A release already in flight must finish before we
+        // treat an open interval as evidence. Later mutations cannot predate now.
+        var now = await sql.Ado.GetDateTimeAsync("SELECT UTC_TIMESTAMP(6)");
+        var cutoff = now.AddDays(-days);
+        var uids = points.Select(p => p.Uid).Distinct().ToArray();
+        var transaction = await sql.Ado.UseTranAsync(async () =>
+        {
+            var active = await sql.Queryable<NfcTag>()
+                .Where(t => uids.Contains(t.Uid))
+                .TranLock(DbLockType.Wait)
+                .ToListAsync(ct);
+            var current = active.ToDictionary(t => t.Uid);
+
+            // Bind values separately. Only ordinal numbers enter the SQL text.
+            var parameters = new List<SugarParameter>();
+            var selects = new List<string>();
+            for (var i = 0; i < points.Length; i++)
+            {
+                parameters.Add(new SugarParameter($"@uid{i}", points[i].Uid));
+                parameters.Add(new SugarParameter($"@at{i}", times[i]));
+                selects.Add($"SELECT {i} AS Item, @uid{i} AS Uid, @at{i} AS Instant");
+            }
+            var closed = await sql.Ado.SqlQueryAsync<Match>($"""
+                SELECT p.Item, c.UserId
+                FROM ({string.Join(" UNION ALL ", selects)}) p
+                JOIN NfcReleasedClaim c ON c.Uid = p.Uid
+                  AND c.VerifiedFrom <= p.Instant AND p.Instant < c.ReleasedAt
+                FOR UPDATE
+                """, parameters.ToArray());
+            var matches = closed.ToLookup(m => m.Item, m => m.UserId);
+            var owners = points.Select((point, i) =>
+            {
+                var candidates = matches[i];
+                if (current.TryGetValue(point.Uid, out var tag) && tag.VerifiedFrom >= tag.ClaimedAt
+                    && tag.VerifiedFrom <= times[i])
+                    candidates = candidates.Append(tag.UserId);
+                // Even two intervals for the same user are conflicting evidence.
+                Guid? owner = times[i] >= cutoff && times[i] <= now && candidates.Take(2).ToArray() is [var id]
+                    && id != Guid.Empty ? id : null;
+                return new { uid = point.Uid, at = point.At, user_id = owner };
+            }).ToArray();
+            return Results.Ok(new { owners });
+        });
+        if (!transaction.IsSuccess)
+            throw transaction.ErrorException;
+        return transaction.Data;
+    }
+
+    private sealed class Match
+    {
+        public int Item { get; set; }
+        public Guid UserId { get; set; }
+    }
+
     private static async Task<IResult> Claim(
         string uid,
         ClaimRequest request,
@@ -85,6 +167,13 @@ public static class NfcOwnership
                 """,
                 new { id, uid, userId = request.UserId }
             );
+            // UTC_TIMESTAMP is fixed at statement start, including lock waits.
+            // Replace the provisional timestamp only on a newly inserted row.
+            await sql.Ado.ExecuteCommandAsync(
+                """
+                UPDATE NfcTag SET ClaimedAt = UTC_TIMESTAMP(6), VerifiedFrom = UTC_TIMESTAMP(6)
+                WHERE Id = @id AND Uid = @uid
+                """, new { id, uid });
             var tag = await sql.Queryable<NfcTag>()
                 .Where(t => t.Uid == uid)
                 .TranLock(DbLockType.Wait)
@@ -104,6 +193,7 @@ public static class NfcOwnership
     private static async Task<IResult> Release(
         string uid,
         ReleaseRequest request,
+        NfcHistory history,
         ISqlSugarClient sql,
         CancellationToken ct
     )
@@ -111,10 +201,33 @@ public static class NfcOwnership
         if (!ValidUid(uid) || request.OwnerId == Guid.Empty)
             return Results.BadRequest();
 
-        var deleted = await sql.Deleteable<NfcTag>()
-            .Where(tag => tag.Uid == uid && tag.UserId == request.OwnerId)
-            .ExecuteCommandAsync(ct);
-        return Results.Ok(new { result = deleted == 1 ? "released" : "not_owner" });
+        var transaction = await sql.Ado.UseTranAsync(async () =>
+        {
+            var tag = await sql.Queryable<NfcTag>()
+                .Where(t => t.Uid == uid)
+                .TranLock(DbLockType.Wait)
+                .SingleAsync();
+            if (tag is null || tag.UserId != request.OwnerId)
+                return Results.Ok(new { result = "not_owner" });
+
+            if (history.RetentionDays.HasValue && tag.VerifiedFrom.HasValue)
+            {
+                var archived = await sql.Ado.ExecuteCommandAsync("""
+                    INSERT INTO NfcReleasedClaim (Id, Uid, UserId, VerifiedFrom, ReleasedAt)
+                    SELECT Id, Uid, UserId, VerifiedFrom, UTC_TIMESTAMP(6)
+                    FROM NfcTag WHERE Id = @id AND VerifiedFrom <= UTC_TIMESTAMP(6)
+                    """, new { id = tag.Id });
+                if (archived != 1)
+                    throw new InvalidOperationException("Invalid NFC release interval.");
+            }
+            var deleted = await sql.Deleteable<NfcTag>().Where(t => t.Id == tag.Id).ExecuteCommandAsync(ct);
+            if (deleted != 1)
+                throw new InvalidOperationException("Locked NFC claim disappeared.");
+            return Results.Ok(new { result = "released" });
+        });
+        if (!transaction.IsSuccess)
+            throw transaction.ErrorException;
+        return transaction.Data;
     }
 
     private static async Task<IResult> Tokens(Guid userId, ISqlSugarClient sql, CancellationToken ct)

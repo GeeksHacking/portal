@@ -85,6 +85,8 @@ builder.Services.AddOptions<PostmarkOptions>().Bind(builder.Configuration.GetSec
 
 builder.Services.AddSingleton<ICacheService, InMemoryCacheService>();
 
+builder.Services.AddSingleton(NfcHistory.FromConfiguration(builder.Configuration));
+builder.Services.AddHostedService<NfcHistoryCleanup>();
 builder.Services.AddSingleton<ISqlSugarClient>(s =>
 {
     var connectionString =

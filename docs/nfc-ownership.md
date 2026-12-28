@@ -37,28 +37,81 @@ input before calling Portal. Times are UTC ISO 8601 strings ending in `Z`.
   A missing Portal account on claim returns 404.
 - Release deletes only the matching UID and current owner. Missing and reassigned
   claims return `not_owner`. A release cannot distinguish a later claim by the
-  same person. No history is stored.
+  same person. Reconcile before retrying a timed-out release.
 - User tokens are ordered by claim time, then UID. No claims yields an empty list.
 - Invalid input returns 400, including a batch containing any invalid UID.
   Missing or invalid bearer credentials return 401. Treat all non-2xx responses,
   malformed results and timeouts as unavailable. A timed-out mutation may have
   committed. Reconcile current ownership before taking further action.
 
+## Historical lookup for offline reconciliation
+
+`POST /nfc/v1/owners-at` uses the same scoped machine token and no-store policy.
+Send 0–500 points. Each point supplies a normalized UID and an exact UTC instant
+with seconds and optional fractional seconds at microsecond precision. A seventh
+fractional digit is accepted only if zero. One invalid point rejects the batch
+with 400. Results preserve input order and duplicates.
+
+```json
+{"lookups":[{"uid":"04A1B2C3D4E5F6","at":"2026-12-01T10:00:00Z"}]}
+```
+
+```json
+{"owners":[{"uid":"04A1B2C3D4E5F6","at":"2026-12-01T10:00:00Z","user_id":null}]}
+```
+
+A GUID means exactly one verified interval included that instant. Database UTC
+time after acquiring the UID lock determines both boundaries. The start is
+inclusive and release is exclusive. Release archives and deletes the current
+claim atomically. Reclaim creates a distinct interval even for the same owner.
+Retries of an active claim keep its original start. A gap, missing evidence,
+overlap, future point or point outside retention yields null. Portal exposes
+neither interval boundaries nor a history listing.
+
+GeekyKey must hold ambiguous offline rewards for reconciliation. Never substitute
+the current owner. A match alone cannot establish the accuracy of a reader clock
+or prove when a scan happened. Hold even a positive match if the timestamp is
+untrusted or its uncertainty could span an ownership change. Failed requests
+and unexpected responses also require reconciliation.
+
+### Retention and upgrade
+
+- Agree on a retention period covering the supported offline and reconciliation
+  windows before enabling history. Configure the same positive whole number of
+  days in `Nfc__RetentionDays` on every API instance. No production expiry is
+  assumed. Without this setting, historical lookup returns 503, releases keep
+  no archive and the cleanup worker is inactive. Keep cleanup configured while
+  archived data remains. Removing the setting does not purge existing data.
+- The query cutoff is inclusive and applies to active and closed intervals.
+  The worker deletes closed claims ending at or before the cutoff on startup
+  and hourly in batches of 1,000. Monitor cleanup errors and backlog. Active
+  claims stay available to current callers. Extending the window cannot restore
+  deleted evidence.
+- Drain old writers before applying the schema. For an existing UID-aware
+  installation, preserve IDs, owners and public claim timestamps. The migrator
+  sets nullable `NfcTag.VerifiedFrom` once at cutover because earlier claim
+  timestamps could precede lock acquisition. Review future-dated rows left
+  unverified. No closed intervals are reconstructed. Check the new
+  `NfcReleasedClaim` primary key on claim ID and indexes on (Uid, ReleasedAt)
+  and ReleasedAt. Run apply again and verify existing starts stay unchanged.
+  Keep database clocks synchronized and avoid mixed writer versions.
+
 ## Deployment checklist
 
-1. Start empty per GeekyKey ADR 0004. Never import Firebase showcase claims.
-   Check any existing `NfcTag` table for rows before applying the schema. Stop
-   for review if populated because the old table has no hardware UID or claim
-   time. The migrator refuses that upgrade even with `--allow-destructive`.
+1. For new installations start empty per GeekyKey ADR 0004. Never import
+   Firebase showcase claims. For an existing `NfcTag` table, check its columns
+   and rows first. If populated and missing either UID or claim time, stop for
+   review. The migrator refuses that upgrade even with `--allow-destructive`.
+   For UID-aware tables follow the cutover procedure above.
    Supply the migrator's `ConnectionStrings__db` and
    `ConnectionStrings__openiddict`. Run the repository's `diff` and review it,
-   then `apply` and repeat `diff`. An empty legacy table produced this MySQL
-   diff locally.
+   then `apply` and repeat `diff`. Expect these additions for an empty legacy table.
 
    ```text
-   NfcTag: +2 ~0 -0 remarks:0
+   NfcTag: +3 ~0 -0 remarks:0
      Uid        varchar(20) NOT NULL
      ClaimedAt  datetime(6) NOT NULL
+     VerifiedFrom datetime(6) NULL
    ```
 
    Run `apply` even if the column diff is clean. It checks for a full-column
@@ -77,7 +130,7 @@ input before calling Portal. Times are UTC ISO 8601 strings ending in `Z`.
    Plan rotation through the OpenIddict application manager. Previously issued
    bearer tokens may remain valid until expiry.
 3. Use the same signing and encryption certificates across API instances.
-   Verify token issuance, a denied unrelated client and all four operations in
+   Verify token issuance, a denied unrelated client and all five operations in
    staging. Keep credentials, UIDs and user IDs out of request logs where possible.
 4. Before switching traffic, resolve [#237](https://github.com/GeeksHacking/portal/issues/237)
    and measure cold starts and concurrent traffic on the deployment database.
@@ -87,9 +140,9 @@ input before calling Portal. Times are UTC ISO 8601 strings ending in `Z`.
 ## Decisions before cutover
 
 - Agree where token kinds live and how GeekyKey combines them with owners for
-  hand-off and admin operations. This API implements only the four ownership
-  calls in GeekyKey's `Claims` interface. Its current parser accepts an omitted
-  kind as null. No kind data or kind-management routes move here.
+  hand-off and admin operations. This API implements the four current ownership
+  calls in GeekyKey's `Claims` interface plus historical lookup. The current
+  parser accepts an omitted kind as null. No kind data or kind-management routes move here.
 - Decide whether account deletion releases tokens and how to invalidate cached
   ownership. The current navigation adds no cascading delete. Claims can outlive
   a deleted user until explicitly released. Before any manual account deletion,

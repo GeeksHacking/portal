@@ -120,7 +120,6 @@ builder
     .AddCore(options => { options.UseEntityFrameworkCore().UseDbContext<OpenIddictDbContext>(); })
     .AddClient(options =>
     {
-        options.RegisterScopes(AttendanceUserInfo.Scope);
         options.AllowAuthorizationCodeFlow();
         if (builder.Environment.IsProduction())
         {

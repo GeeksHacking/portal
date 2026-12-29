@@ -64,6 +64,40 @@ dotnet run --project GeeksHackingPortal.DbMigrator -- apply --seed-development-t
 - Organizer views, participant emails and OIDC `given_name` / `family_name` claims all read the profile name.
 - Names are never registration answers: the `first_name` and `last_name` question keys are reserved.
 
+## GeekyKey attendance in UserInfo
+
+Register GeekyKey as a web client in Portal. For a client created before
+the `attendance` scope was added, save its settings again in Portal admin
+to grant the scope permission. Set `OpenIddict__AttendanceClients__0` on
+the API to its exact, case-sensitive client ID and restart the API. Use
+subsequent indices for additional approved clients. The list defaults to
+empty and is independent of organizer role access.
+
+Request `openid attendance` in the authorization code flow with PKCE.
+Send the user's access token as a bearer token to `GET /connect/userinfo`
+and verify that `sub` matches the signed-in account.
+
+```json
+{
+  "sub": "fd7be927-120c-4fa8-8813-9bb13c2b15ed",
+  "attended_events": [
+    {
+      "event_id": "69c27256-cfbe-4ace-9581-6e44cf830fec",
+      "first_checked_in_at": "2026-12-17T01:30:00Z"
+    }
+  ]
+}
+```
+
+Each event appears once with its earliest venue check-in in UTC, including
+after checkout. Registration alone does not count. An empty array means
+no recorded visits. A missing field means attendance was unavailable to
+this token. Treat a failed request or mismatched subject as unavailable too.
+
+Fetch UserInfo again after a check-in or when refreshing GeekyKey's view.
+The same valid scoped access token sees new visits. If the original login
+omitted the scope, start a new authorization with it.
+
 ## Development
 
 Common helper tasks (see project-specific READMEs for frontend/backend details):

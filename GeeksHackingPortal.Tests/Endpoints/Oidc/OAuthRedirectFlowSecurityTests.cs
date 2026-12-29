@@ -261,6 +261,27 @@ public class OAuthRedirectFlowSecurityTests
     }
 
     [Test]
+    public async Task UserAccessToken_CannotReadNfcOwnership()
+    {
+        var application = await CreateApplicationAsync("Web", [RedirectUri]);
+        var (code, pkce) = await AuthorizeAsync(application, RedirectUri);
+        var response = await RedeemCodeAsync(
+            application.ClientId, application.ClientSecret, code, RedirectUri, pkce.Verifier
+        );
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/nfc/v1/owners")
+        {
+            Content = JsonContent.Create(new { uids = new[] { "04A1B2C3D4E5F6" } }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", body.GetProperty("access_token").GetString()
+        );
+        var lookup = await AuthenticatedClient.HttpClient.SendAsync(request);
+        await Assert.That(lookup.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
     public async Task Token_WithDifferentRegisteredRedirectUri_RejectsCode()
     {
         // Both URIs belong to the application, but a code only redeems with the URI it was issued for.

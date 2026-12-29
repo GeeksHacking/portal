@@ -57,6 +57,8 @@ public class GlobalHooks
             clientBuilder.AddStandardResilienceHandler();
         });
 
+        appHost.CreateResourceBuilder<ProjectResource>("api").WithEnvironment("Nfc__RetentionDays", "7");
+
         App = await appHost.BuildAsync();
         NotificationService = App.Services.GetRequiredService<ResourceNotificationService>();
         await App.StartAsync();

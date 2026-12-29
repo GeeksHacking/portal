@@ -22,6 +22,9 @@ var app = ConsoleApp.Create()
 
         services.AddSingleton<ISqlSugarClient>(_ => SqlSugarClientFactory.Create(connectionString));
 
+        services.AddOpenIddict().AddCore(options =>
+            options.UseEntityFrameworkCore().UseDbContext<OpenIddictDbContext>());
+
         services.AddDbContext<OpenIddictDbContext>(options =>
             options
                 .UseMySql(openIddictConnectionString, new MySqlServerVersion(new Version(8, 4, 6)))
@@ -38,5 +41,6 @@ app.Add<ApplyCommand>();
 
 app.Add<OpenIddictDiffCommand>();
 app.Add<OpenIddictApplyCommand>();
+app.Add<RegisterGeekyKeyCommand>();
 
 await app.RunAsync(args);

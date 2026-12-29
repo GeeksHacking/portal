@@ -50,6 +50,20 @@ dotnet run --project GeeksHackingPortal.DbMigrator -- apply --seed-development-t
 
 `apply` will stop on potentially destructive changes unless `--allow-destructive` is specified.
 
+## Dates and times
+
+- The database stores every timestamp as UTC, and the API returns every timestamp as UTC (ISO 8601, e.g. `2026-03-07T01:00:00Z`), regardless of the host's `TZ`.
+- Requests may use any offset (the web app submits schedule fields with the event's `+08:00` offset); the API converts them to UTC before storing.
+- Presentation is up to the client. The web app formats timestamps in the event time zone (`Asia/Singapore`, see `app/utils/hackathon-date-time.ts`); server-rendered content such as emails uses `EventTimeZone`.
+
+## Participant names
+
+- A participant's name belongs to their user profile (`User.FirstName` / `User.LastName`), not to a hackathon or workshop registration. It is first taken from the GitHub display name and changed with `PATCH /users/me`.
+- Users can view and update their profile name at `/dash/profile`.
+- Signing up confirms the profile name: the hackathon registration form and the workshop "Start registration" step show it, require both parts, and save any edit back to the profile, so the change applies everywhere (see `app/composables/useProfileName.ts`).
+- Organizer views, participant emails and OIDC `given_name` / `family_name` claims all read the profile name.
+- Names are never registration answers: the `first_name` and `last_name` question keys are reserved.
+
 ## GeekyKey attendance in UserInfo
 
 Register GeekyKey as a web client in Portal. For a client created before
@@ -83,20 +97,6 @@ this token. Treat a failed request or mismatched subject as unavailable too.
 Fetch UserInfo again after a check-in or when refreshing GeekyKey's view.
 The same valid scoped access token sees new visits. If the original login
 omitted the scope, start a new authorization with it.
-
-## Dates and times
-
-- The database stores every timestamp as UTC, and the API returns every timestamp as UTC (ISO 8601, e.g. `2026-03-07T01:00:00Z`), regardless of the host's `TZ`.
-- Requests may use any offset (the web app submits schedule fields with the event's `+08:00` offset); the API converts them to UTC before storing.
-- Presentation is up to the client. The web app formats timestamps in the event time zone (`Asia/Singapore`, see `app/utils/hackathon-date-time.ts`); server-rendered content such as emails uses `EventTimeZone`.
-
-## Participant names
-
-- A participant's name belongs to their user profile (`User.FirstName` / `User.LastName`), not to a hackathon or workshop registration. It is first taken from the GitHub display name and changed with `PATCH /users/me`.
-- Users can view and update their profile name at `/dash/profile`.
-- Signing up confirms the profile name: the hackathon registration form and the workshop "Start registration" step show it, require both parts, and save any edit back to the profile, so the change applies everywhere (see `app/composables/useProfileName.ts`).
-- Organizer views, participant emails and OIDC `given_name` / `family_name` claims all read the profile name.
-- Names are never registration answers: the `first_name` and `last_name` question keys are reserved.
 
 ## Development
 

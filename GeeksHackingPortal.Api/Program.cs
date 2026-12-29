@@ -120,6 +120,7 @@ builder
     .AddCore(options => { options.UseEntityFrameworkCore().UseDbContext<OpenIddictDbContext>(); })
     .AddClient(options =>
     {
+        options.RegisterScopes(AttendanceUserInfo.Scope);
         options.AllowAuthorizationCodeFlow();
         if (builder.Environment.IsProduction())
         {
@@ -222,11 +223,12 @@ builder
         options.SetTokenEndpointUris("connect/token");
         options.SetUserInfoEndpointUris("connect/userinfo");
 
+        options.RegisterScopes(AttendanceUserInfo.Scope);
         options.AllowAuthorizationCodeFlow();
         options.AllowClientCredentialsFlow();
         options.AllowRefreshTokenFlow();
 
-        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, AttendanceUserInfo.Scope);
+        options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles);
 
         // Register stable signing and encryption credentials in production so
         // authorization codes can be redeemed across Cloud Run instances.

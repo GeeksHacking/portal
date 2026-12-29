@@ -45,8 +45,6 @@ public class GlobalHooks
             appHost.CreateResourceBuilder<ProjectResource>(resourceName).WithEnvironment("TZ", "Asia/Singapore");
         }
 
-        appHost.CreateResourceBuilder<ProjectResource>("api").WithEnvironment("Nfc__RetentionDays", "7");
-
         appHost.Services.ConfigureHttpClientDefaults(clientBuilder =>
         {
             clientBuilder.ConfigurePrimaryHttpMessageHandler(() =>
@@ -58,6 +56,8 @@ public class GlobalHooks
             );
             clientBuilder.AddStandardResilienceHandler();
         });
+
+        appHost.CreateResourceBuilder<ProjectResource>("api").WithEnvironment("Nfc__RetentionDays", "7");
 
         App = await appHost.BuildAsync();
         NotificationService = App.Services.GetRequiredService<ResourceNotificationService>();
